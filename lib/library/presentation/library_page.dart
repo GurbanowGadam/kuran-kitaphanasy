@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../risale/domain/risale_book.dart';
 import '../domain/book.dart';
 import 'book_cover.dart';
 
@@ -11,8 +12,16 @@ class LibraryPage extends StatelessWidget {
     required this.dark,
     required this.openBook,
     this.books = libraryBooks,
+    this.risale = risaleBooks,
+    this.openRisale,
   });
   final List<LibraryBook> books;
+
+  /// Risale-i Nur collection, shown under Hadyslar when [openRisale] is set.
+  final List<RisaleBookInfo> risale;
+
+  /// Receives this page's context so the reader can be pushed as a route.
+  final void Function(BuildContext context, RisaleBookInfo book)? openRisale;
   final bool dark;
   final ValueChanged<LibraryBook> openBook;
 
@@ -224,6 +233,52 @@ class LibraryPage extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (openRisale != null && risale.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Risale-i Nur',
+                      key: Key('risale-section'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Material(
+                      color: colors.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: colors.outlineVariant),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final book in risale)
+                            ListTile(
+                              key: Key('risale-book-${book.id}'),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 4,
+                              ),
+                              leading: const _RisaleSpine(),
+                              title: Text(
+                                book.title,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${book.author} · ${book.pageCount} sahypa',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => openRisale!(context, book),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -232,4 +287,38 @@ class LibraryPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small offline book spine for Risale-i Nur entries; no publisher artwork.
+class _RisaleSpine extends StatelessWidget {
+  const _RisaleSpine();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 34,
+      height: 46,
+      decoration: BoxDecoration(
+        color: const Color(0xff10392f),
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .18),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(3),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xffd8b56a), width: 1),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: const Center(
+          child: Icon(Icons.auto_stories, size: 16, color: Color(0xffd8b56a)),
+        ),
+      ),
+    ),
+  );
 }

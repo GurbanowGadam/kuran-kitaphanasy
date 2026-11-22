@@ -14,6 +14,10 @@ meal kaynak blokları gerektiğinde birden çok ayeti kapsar, bloklar yeniden ç
 veya keyfî bölünmez. Kapsam ve metin korunumu için `tools/check_full_content.py`
 ve `assets/sources/full-content-manifest.json` esas alınır.
 
+Kitaphana'da Hadyslar'ın altında **Risale-i Nur** bölümü var. Şimdilik yalnız Türkmençe
+"Tebigat hakda hakykat" eklendi (45 basılı sayfa, içindekiler, dipnotlar, yazı boyutu,
+kaldığı sayfayı hatırlama). Bkz. `docs/RISALE.md`.
+
 Alt menü: **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
 (kaza namazları, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık veya özel takip);
 yalnız cihazda tutulur, Sazlamalar'dan panoya yedeklenip geri yüklenebilir.

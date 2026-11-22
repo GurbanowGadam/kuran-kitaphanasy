@@ -23,6 +23,7 @@ README'deki “sahibi izinleri sağladığını beyan etti” kaydı bağımsız
 | Material Icons ve türev uygulama ikonu | Apache 2.0 belgesi resmî kaynakla aynı; depoda mevcut | APK/AAB/IPA/web son kullanıcı lisans/atıf taşımasını açıkça doğrula; depoda olması tek başına yeterli değil |
 | EveryAyah — beş kâri, 75 ZIP | Tamamında koşullu haricî lisans bağlantısı var; bağlantı 404 | Bu kayıtlar için yeniden barındırma/indirtme/çevrimdışı kullanım ve APK gömme kapsamını yazılı teyit et |
 | APK'daki eş-Şatri besmele kaydı | Aynı kârinin 001001.mp3 kaynak baytları; APK içinde gerçekten mevcut | Kısalığı veya ayet olması otomatik izin değil; dağıtım kapsamına ayrıca dahil et |
+| Risale-i Nur — Türkmençe "Tebigat hakda hakykat" (2026-11-22 eklendi) | Metin risaleoku.com eksportundan, hash ile doğrulandı; açık yeniden dağıtım lisansı belgelenmedi | Mağaza yayınından önce çeviri hak sahibinden yazılı izin; bkz. `RISALE.md` |
 | Flutter ve doğrudan Dart paketleri | Yerel LICENSE'larda MIT/BSD türü izinler bulundu | Bildirimleri koru; bu kontrol bütün geçişli/native bağımlılıkların eksiksiz lisans denetimi değildir |
 
 ## 3. Sesler: mevcut kullanım ve yeni olumlu kaynak

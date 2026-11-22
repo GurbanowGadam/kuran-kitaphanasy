@@ -12,6 +12,7 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
           Text(
             'Arapça tekst we süre maglumatlary: Türkiýe Diyanet Işleri Baş müdirliginiň açyk Kuran çeşmesi (kuran.diyanet.gov.tr, textGroup 4).\n\n'
             'Türkmençe many terjimesi, süre atlary, girişler we düşündirişler: Türkmenistanyň Müftüsiniň müdiriýeti tarapyndan taýýarlanan «Kurany Kerim» neşiri (PDF). Çeşmedäki toparlanan aýatlar saklanýar.\n\n'
+            'Risale-i Nur (Bediüzzaman Said Nursi) türkmençe terjimesi: risaleoku.com çeşmesi. Tekst üýtgedilmän berilýär.\n\n'
             'Tekstler we şriftler enjamda saklanýar; okamak üçin internet gerek däl. Hasap, mahabat ýa-da analitika ýok. Okalyş ýagdaýy diňe şu enjamda saklanýar.\n\n'
             'Ses çeşmesi: MP3Quran (mp3quran.net). Asyl süre ýazgylary we aýat wagtlary saklanýar. Sesler diňe ulanyjy ýüklenenden soň enjamdan diňlenýär; awtomatik internet arkaly çalynmaýar. Ýüklemäge taýýarlanylýan ýazgylar entek elýeterli däl.\n\n'
             'Programma wersiýasy: 1.0.0. Material Icons: Apache 2.0.\n\n'

@@ -21,6 +21,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/risale/
     - assets/images/kurany-kerim-cover.jpg
     - assets/audio/yasir-fatiha-original.mp3
     - assets/licenses/MaterialIcons-LICENSE.txt

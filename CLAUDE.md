@@ -13,6 +13,7 @@ textGroup 4) + Türkmençe meal (sahibin PDF'i), notlar, secde işaretleri, yer 
 Ses: MP3Quran kaynaklı tam-sure kayıtları, Google Drive'dan kullanıcı isteğiyle
 indirilir, SHA-256 ile doğrulanır, yerelde ayet zamanlamalarıyla çalınır.
 Kitaphana'da Hadis kitapları yalnızca "ýakynda" yer tutucusudur.
+Altında Risale-i Nur bölümü: şimdilik yalnız "Tebigat hakda hakykat" (Türkmençe, çevrimdışı).
 
 ## Mimari harita
 
@@ -22,6 +23,9 @@ Kitaphana'da Hadis kitapları yalnızca "ýakynda" yer tutucusudur.
   bozuk kayıt üzerine yazılmaz. Anahtar `kuran_kitaphanasy.trackers` değişmemeli. Ayrıntı: docs/HASAPLAR.md
 - `lib/settings/settings_page.dart` — tema, indirilen sesler, hasap yedeği (pano), Hakkında
 - `lib/library/{domain,data,presentation}` — kitap kataloğu, `BookRepository`
+- `lib/risale/{domain,data,presentation}` — Risale-i Nur kitapları (`assets/risale/*.json`, fail-closed,
+  kendi okuyucusu, route ile açılır). Ham kaynak git dışı: `~/kuran-kitaphanasy-kaynak/risale/`.
+  Üretici `tools/risale/build_risale_book.py`. Ayrıntı: docs/RISALE.md
 - `lib/reader/data/reader_data.dart` — 10 JSON dataset'i yükler, **fail-closed** doğrular, indeksler
 - `lib/reader/presentation/reader.dart` + `part` dosyaları (`reader_content`, `reader_bookmarks`,
   `reader_audio`, `../settings/reader_settings_sheet`) — tek büyük `_ReaderState`
