@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../risale/domain/risale_book.dart';
+import '../../books/domain/book_document.dart';
 import '../domain/book.dart';
 import 'book_cover.dart';
 
@@ -12,16 +12,17 @@ class LibraryPage extends StatelessWidget {
     required this.dark,
     required this.openBook,
     this.books = libraryBooks,
-    this.risale = risaleBooks,
-    this.openRisale,
+    this.shelf = shelfBooks,
+    this.openShelfBook,
   });
   final List<LibraryBook> books;
 
-  /// Risale-i Nur collection, shown under Hadyslar when [openRisale] is set.
-  final List<RisaleBookInfo> risale;
+  /// "Namaz we oraza" books, shown under the Kurany Kerim card when
+  /// [openShelfBook] is set.
+  final List<ShelfBook> shelf;
 
   /// Receives this page's context so the reader can be pushed as a route.
-  final void Function(BuildContext context, RisaleBookInfo book)? openRisale;
+  final void Function(BuildContext context, ShelfBook book)? openShelfBook;
   final bool dark;
   final ValueChanged<LibraryBook> openBook;
 
@@ -178,66 +179,11 @@ class LibraryPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Hadyslar',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Material(
-                    color: colors.surfaceContainerLow,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: colors.outlineVariant),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (final title in ['Sahih Muslim', 'Sahih Buhari'])
-                          ListTile(
-                            leading: Icon(
-                              Icons.menu_book_outlined,
-                              color: colors.primary,
-                            ),
-                            title: Text(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: const Text(
-                              'Ýakynda',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            trailing: const Icon(
-                              Icons.schedule_outlined,
-                              size: 20,
-                            ),
-                            onTap: () => showDialog<void>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: Text(title),
-                                content: const Text(
-                                  'Ýakyn wagtda taýýar bolar.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Ýap'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (openRisale != null && risale.isNotEmpty) ...[
+                  if (openShelfBook != null && shelf.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     const Text(
-                      'Risale-i Nur',
-                      key: Key('risale-section'),
+                      shelfTitle,
+                      key: Key('shelf-section'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -253,14 +199,14 @@ class LibraryPage extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
-                          for (final book in risale)
+                          for (final book in shelf)
                             ListTile(
-                              key: Key('risale-book-${book.id}'),
+                              key: Key('shelf-book-${book.id}'),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 4,
                               ),
-                              leading: const _RisaleSpine(),
+                              leading: _BookSpine(id: book.id),
                               title: Text(
                                 book.title,
                                 style: const TextStyle(
@@ -269,11 +215,12 @@ class LibraryPage extends StatelessWidget {
                                 ),
                               ),
                               subtitle: Text(
-                                '${book.author} · ${book.pageCount} sahypa',
+                                '${book.author} · ${book.year} · '
+                                '${book.printedPages} sahypa',
                                 style: const TextStyle(fontSize: 12),
                               ),
                               trailing: const Icon(Icons.chevron_right),
-                              onTap: () => openRisale!(context, book),
+                              onTap: () => openShelfBook!(context, book),
                             ),
                         ],
                       ),
@@ -289,9 +236,10 @@ class LibraryPage extends StatelessWidget {
   }
 }
 
-/// Small offline book spine for Risale-i Nur entries; no publisher artwork.
-class _RisaleSpine extends StatelessWidget {
-  const _RisaleSpine();
+/// Small offline book spine for shelf entries; no publisher artwork.
+class _BookSpine extends StatelessWidget {
+  const _BookSpine({required this.id});
+  final String id;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -299,7 +247,9 @@ class _RisaleSpine extends StatelessWidget {
       width: 34,
       height: 46,
       decoration: BoxDecoration(
-        color: const Color(0xff10392f),
+        color: id == 'oraza'
+            ? const Color(0xff3b2a4f)
+            : const Color(0xff10392f),
         borderRadius: BorderRadius.circular(3),
         boxShadow: [
           BoxShadow(
@@ -315,8 +265,12 @@ class _RisaleSpine extends StatelessWidget {
           border: Border.all(color: const Color(0xffd8b56a), width: 1),
           borderRadius: BorderRadius.circular(2),
         ),
-        child: const Center(
-          child: Icon(Icons.auto_stories, size: 16, color: Color(0xffd8b56a)),
+        child: Center(
+          child: Icon(
+            id == 'oraza' ? Icons.nightlight_round : Icons.mosque_outlined,
+            size: 16,
+            color: const Color(0xffd8b56a),
+          ),
         ),
       ),
     ),

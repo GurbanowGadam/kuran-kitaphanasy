@@ -12,8 +12,9 @@ Flutter (3.47.7 / Dart 3.13.5) çevrimdışı Kur'an okuyucu: 114 sure, 6236 aye
 textGroup 4) + Türkmençe meal (sahibin PDF'i), notlar, secde işaretleri, yer imleri.
 Ses: MP3Quran kaynaklı tam-sure kayıtları, Google Drive'dan kullanıcı isteğiyle
 indirilir, SHA-256 ile doğrulanır, yerelde ayet zamanlamalarıyla çalınır.
-Kitaphana'da Hadis kitapları yalnızca "ýakynda" yer tutucusudur.
-Altında Risale-i Nur bölümü: şimdilik yalnız "Tebigat hakda hakykat" (Türkmençe, çevrimdışı).
+Kitaphana'da Kurany Kerim'in altında "Namaz we oraza" rafı: Müftülüğün Namaz kitaby (2013)
+ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu ve Risale-i Nur
+2026-11-27'de kaldırıldı.)
 
 ## Mimari harita
 
@@ -23,9 +24,10 @@ Altında Risale-i Nur bölümü: şimdilik yalnız "Tebigat hakda hakykat" (Tür
   bozuk kayıt üzerine yazılmaz. Anahtar `kuran_kitaphanasy.trackers` değişmemeli. Ayrıntı: docs/HASAPLAR.md
 - `lib/settings/settings_page.dart` — tema, indirilen sesler, hasap yedeği (pano), Hakkında
 - `lib/library/{domain,data,presentation}` — kitap kataloğu, `BookRepository`
-- `lib/risale/{domain,data,presentation}` — Risale-i Nur kitapları (`assets/risale/*.json`, fail-closed,
-  kendi okuyucusu, route ile açılır). Ham kaynak git dışı: `~/kuran-kitaphanasy-kaynak/risale/`.
-  Üretici `tools/risale/build_risale_book.py`. Ayrıntı: docs/RISALE.md
+- `lib/books/{domain,data,presentation}` — raf kitapları (`assets/kitaplar/<id>/book.json` + Arapça/foto
+  görüntüleri, fail-closed, sayfa/mazmun/arama/dipnot okuyucusu, route ile açılır). Ham PDF git dışı:
+  `~/kuran-kitaphanasy-kaynak/namaz/`. Üretici `tools/kitaplar/build_book.py` (PyMuPDF). Ayrıntı: docs/KITAPLAR.md
+- Risale-i Nur askıda: `tools/risale/` + `assets/risale/` depoda, pakette değil. docs/RISALE.md
 - `lib/reader/data/reader_data.dart` — 10 JSON dataset'i yükler, **fail-closed** doğrular, indeksler
 - `lib/reader/presentation/reader.dart` + `part` dosyaları (`reader_content`, `reader_bookmarks`,
   `reader_audio`, `../settings/reader_settings_sheet`) — tek büyük `_ReaderState`

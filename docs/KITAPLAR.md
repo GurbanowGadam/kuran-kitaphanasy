@@ -1,0 +1,85 @@
+# Namaz we oraza kitaplary
+
+Kitaphana'da "Kurany Kerim" kartının hemen altında **Namaz we oraza** rafı. Kitaplar
+çevrimdışı, pakete gömülü; ağ isteği, yeni izin veya SDK yok.
+
+## Durum (2026-11-27)
+
+| Uygulama id | Kaynak PDF | Başlık | Basılı sayfa | Uygulamadaki sayfa | Görüntü |
+|---|---|---|---|---|---|
+| `namaz` | `namaz_kitaby.pdf` (2013, 186 s.) | Namaz kitaby | 186 | 181 | 143 |
+| `oraza` | `oraza_kitaby.pdf` (2019, 128 s.) | Oraza kitaby | 128 | 126 | 33 |
+
+Atlanan sayfalar JSON'da `skippedPages` alanında açıkça yazılıdır: basılı "Mazmuny"
+sayfaları (namaz 182–185, oraza 124–125; yerlerine dokunulabilir içindekiler var) ve
+namaz s. 123 (boş sayfa). Paket boyutu artışı ~5,7 MB.
+
+Hazırlayan: Türkmenistanyň Müftüsiniň müdiriýeti; yayıncı Türkmen döwlet neşirýat
+gullugy. **Hak durumu:** açık yeniden dağıtım izni belgelenmedi; herkese açık mağaza
+yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`).
+
+## Okuyucu (kullanıcı için)
+
+- Basılı sayfa sayfa gezinme; "Sahypa N / son" basılı kitaptaki numaradır. Etikete
+  dokununca sayfa numarasıyla geçiş.
+- **Mazmuny**: kitabın kendi içindekiler listesi, sayfalara bağlı. Üst çubukta o anki bölüm.
+- **Gözle**: kitap içi arama (büyük/küçük harf duyarsız; başlık, metin, dipnot,
+  görüntü altyazıları). Sonuca dokununca sayfa açılır ve terim vurgulanır.
+- Yazı boyutu; Arapça görüntüler de aynı oranda büyür. Koyu temada Arapça yazı
+  tema rengine boyanır, fotoğraflar değişmez.
+- Dipnotlar sayfanın altında, basılı kitaptaki gibi. Son sayfa ve yazı boyutu
+  `ReaderStore` içinde `kitap-<id>` anahtarıyla (sürüm 1) saklanır.
+
+## Kaynak (git dışı) ve hat
+
+- PDF'ler: `~/kuran-kitaphanasy-kaynak/namaz/` (`KITAP_SOURCE_DIR` ile değiştirilebilir).
+  SHA-256'ları üreticideki `BOOKS` sözlüğünde sabittir; tutmazsa üretici durur.
+- Bağımlılık: `pip install -r tools/kitaplar/requirements.txt` (PyMuPDF yalnız
+  derleme aracıdır, uygulamaya girmez).
+
+```sh
+python3 tools/kitaplar/build_book.py namaz            # assets/kitaplar/namaz/ üret
+python3 tools/kitaplar/build_book.py namaz --check    # depodaki çıktı kaynakla aynı mı
+python3 -m unittest discover -s test -p 'test_kitaplar*.py'
+flutter test test/shelf_books_test.dart
+```
+
+## Dönüştürme kuralları (fail-closed)
+
+- **Türkmençe metin değiştirilmez.** Yalnız satırlar birleştirilir, boşluklar
+  sadeleştirilir ve satır sonu hece tireleri kaldırılır. Her sayfada kaynaktaki
+  (Arapça olmayan) harfler çıktıdaki harflerle sayıca karşılaştırılır; tek harf
+  farkında üretici durur.
+- **Tire kararı:** tire korunur, eğer önünde rakam varsa ("255-nji"), tireli biçim
+  kitapta satır içinde geçiyorsa ("ýa-da", "hem-de"), transliterasyonda Arapça
+  harf-i tarif ise ("minel-", "wes-salä:h") veya iki tam sözcükten bileşikse
+  ("hezzet-hormat"). Diğerleri hece bölmesi sayılır. `KITAP_HYPHEN_REPORT=1` ile
+  bütün kararlar listelenir.
+- **PDF yazı tipi hatası:** Namaz PDF'inin kalın Times New Roman'ında büyük harfler
+  küçük harf olarak kodlanmış ("alla:hu" görünür, basılısı "Alla:hu"). Glif
+  numarasından normal yazı tipindeki karşılığı alınır; yalnız harf büyüklüğü
+  düzeltilir. Glif 277 her iki yazı tipinde "ň" diye kodlanmış ama "Ň"dir
+  (Oraza PDF'indeki aynı yazı tipi doğru eşler).
+- **Arapça metin görüntüdür.** PDF'in Arapça metin katmanı bozuk (harekeler kayıyor,
+  "الله" → "اهلل"). Bu yüzden her Arapça satır/blok PDF'in kendisinden 216 dpi
+  kesilir (saydam PNG; renk uygulamada temadan gelir). Arapça metin tahmin edilmez.
+  Oraza'daki ayetler zaten PDF'te görüntüdür; aynı yolla kesilir. Fotoğraflar JPEG.
+  Görüntülerin içindeki Latin yazılar (ör. "Surat 1", bazı sure başlıkları) `alt`
+  alanında tutulur ve aranabilir.
+- **İçindekiler:** kitabın basılı "Mazmuny"sı esas alınır. Namaz'da sayfa numarası
+  yok: her satır sırayla kitaptaki başlıkla eşlenir. Oraza'da basılı numara
+  ±3 sayfa içinde doğrulanır (2 satırda basılı numara 1 sayfa kayık; gerçek sayfa
+  kullanılır, basılı numara `printedPage` alanında kalır). Kitabın kendi
+  tutarsızlıkları `tocAliases` ile açıkça eşlenir; kitapta karşılığı olmayan
+  "Gündelik durmuşda okalýan dogalar" satırı `tocOmit` ile atlanır.
+- Dipnotlar sayfa altındaki ayırıcı çizgiden tespit edilir; metindeki her üst simge
+  numarasının dipnotu olmalıdır (aksi halde üretici durur). Oraza s. 127'deki
+  "1/16" gibi künye sayıları `plainSupPages` ile dipnot sayılmaz.
+
+## Bilinen sınırlar
+
+- Namaz s. 141–179 (Arapça yazılı sure ve hutbe bölümü) büyük ölçüde görüntüdür;
+  bu bölümdeki bazı başlıklar görüntünün içinde kalır (aramada bulunur).
+- Paragraf girintisi ve başlık tespiti yazı tipi/konum sezgileriyle yapılır;
+  gövde boyutundaki sol hizalı kalın alt başlıklar ("«Sübhaneke» dogasy") kalın
+  paragraf olarak görünür.

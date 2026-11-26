@@ -10,8 +10,8 @@ import '../audio/quran_audio_controller.dart';
 import '../settings/settings_page.dart';
 import '../trackers/data/tracker_book.dart';
 import '../trackers/presentation/trackers_page.dart';
-import '../risale/data/risale_repository.dart';
-import '../risale/presentation/risale_reader_page.dart';
+import '../books/data/book_repository.dart';
+import '../books/presentation/book_reader_page.dart';
 
 class QuranApp extends StatefulWidget {
   const QuranApp({
@@ -46,7 +46,7 @@ class _QuranAppState extends State<QuranApp> {
           ? MemoryReaderStore()
           : SharedPreferencesReaderStore());
   LibraryBook? selectedBook;
-  late final RisaleRepository risaleRepository = RisaleRepository();
+  late final ShelfRepository shelfRepository = ShelfRepository();
 
   /// Bottom navigation: 0 Kitaphana, 1 Hasaplar, 2 Sazlamalar.
   int tab = 0;
@@ -190,12 +190,12 @@ class _QuranAppState extends State<QuranApp> {
                             selectedBook = book;
                             reading = true;
                           }),
-                          openRisale: (context, book) =>
+                          openShelfBook: (context, book) =>
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => RisaleReaderPage(
+                                  builder: (_) => BookReaderPage(
                                     book: book,
-                                    repository: risaleRepository,
+                                    repository: shelfRepository,
                                     store: store,
                                   ),
                                 ),

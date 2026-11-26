@@ -1,5 +1,11 @@
 # Risale-i Nur koleksiyonu
 
+> **TARİHSEL / ASKIDA (2026-11-27):** Sahibin isteğiyle Risale-i Nur bölümü (ve Hadis
+> yer tutucusu) uygulamadan kaldırıldı; yerine "Namaz we oraza" rafı geldi
+> (`KITAPLAR.md`). `lib/risale` silindi (git geçmişinde), `assets/risale/tebigat.json`
+> ve `tools/risale/` depoda duruyor ama JSON pakete girmiyor. Geri eklenirken genel
+> kitap okuyucusu (`lib/books`, şema `kuran_kitaphanasy.book.v1`) kullanılmalı.
+
 Kitaphana'da "Hadyslar"ın hemen altında **Risale-i Nur** bölümü. Kitaplar
 çevrimdışı, pakete gömülü; ağ isteği, yeni izin veya SDK yok.
 

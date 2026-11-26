@@ -14,9 +14,12 @@ meal kaynak blokları gerektiğinde birden çok ayeti kapsar, bloklar yeniden ç
 veya keyfî bölünmez. Kapsam ve metin korunumu için `tools/check_full_content.py`
 ve `assets/sources/full-content-manifest.json` esas alınır.
 
-Kitaphana'da Hadyslar'ın altında **Risale-i Nur** bölümü var. Şimdilik yalnız Türkmençe
-"Tebigat hakda hakykat" eklendi (45 basılı sayfa, içindekiler, dipnotlar, yazı boyutu,
-kaldığı sayfayı hatırlama). Bkz. `docs/RISALE.md`.
+Kitaphana'da Kurany Kerim'in altında **Namaz we oraza** rafı var: Türkmenistanyň
+Müftüsiniň müdiriýeti'nin "Namaz kitaby" (2013) ve "Oraza kitaby" (2019). Basılı
+sayfa numaralarıyla okuma, içindekiler, kitap içi arama, dipnotlar, yazı boyutu ve
+kaldığı sayfayı hatırlama; Arapça dualar PDF'ten kesilmiş görüntülerdir.
+Bkz. `docs/KITAPLAR.md`. (Hadis yer tutucusu ve Risale-i Nur bölümü şimdilik
+kaldırıldı; bkz. `docs/RISALE.md`.)
 
 Alt menü: **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
 (kaza namazları, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık veya özel takip);

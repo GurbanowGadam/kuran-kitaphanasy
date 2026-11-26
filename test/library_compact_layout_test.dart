@@ -31,16 +31,20 @@ void main() {
             ),
             // The app shows the library above the 80dp bottom navigation.
             home: Scaffold(
-              body: LibraryPage(dark: dark, openBook: (_) => opened = true),
+              body: LibraryPage(
+                dark: dark,
+                openBook: (_) => opened = true,
+                openShelfBook: (_, _) {},
+              ),
               bottomNavigationBar: const SizedBox(height: 80),
             ),
           ),
         );
         await t.pumpAndSettle();
         final scroll = t.state<ScrollableState>(find.byType(Scrollable).first);
-        // The new hadith section may scroll on the shortest phone, but the
+        // The Namaz we oraza shelf may scroll on shorter phones, but the
         // Quran action stays immediately reachable. Taller phones still fit.
-        if (size.height >= 832) {
+        if (size.height >= 900) {
           expect(scroll.position.maxScrollExtent, 0);
         }
         final coverRect = t.getRect(find.byType(BookCover));
@@ -48,8 +52,8 @@ void main() {
         expect(find.text('Okap başla').hitTestable(), findsOneWidget);
         await t.tap(find.text('Okap başla'));
         expect(opened, true);
-        await t.ensureVisible(find.text('Sahih Buhari'));
-        expect(find.text('Sahih Buhari').hitTestable(), findsOneWidget);
+        await t.ensureVisible(find.text('Oraza kitaby'));
+        expect(find.text('Oraza kitaby').hitTestable(), findsOneWidget);
         expect(t.takeException(), isNull);
       });
     }
