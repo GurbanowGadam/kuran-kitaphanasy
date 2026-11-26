@@ -11,6 +11,7 @@ import '../../audio/quran_audio_controller.dart';
 import 'surah_opening.dart';
 import 'surah_picker_list.dart';
 import '../settings/reader_preferences.dart';
+import '../settings/reading_look.dart';
 import 'page_scroll.dart';
 import 'reader_paging.dart';
 import 'sajdah_marker.dart';
@@ -272,7 +273,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
     selected = state.page;
     mode = state.mode;
     vertical = state.vertical;
-    bookDark = state.dark;
+    look = state.look;
     arabicSize = state.arabicSize;
     translationSize = state.translationSize;
     alignment = TextAlign.values.firstWhere((a) => a.name == state.alignment);
@@ -290,7 +291,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
         page: selected,
         mode: mode,
         vertical: vertical,
-        dark: bookDark,
+        look: look,
         arabicSize: arabicSize,
         translationSize: translationSize,
         alignment: alignment.name,
@@ -383,38 +384,25 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
     }
   }
 
-  bool? bookDark;
+  /// Reading colours for this book; [ReadingLook.app] follows Sazlamalar.
+  ReadingLook look = ReadingLook.app;
   double arabicSize = 34, translationSize = 20;
   TextAlign alignment = TextAlign.justify;
 
   ThemeData? cachedReaderTheme, cachedInheritedTheme;
-  bool? cachedBookDark;
+  ReadingLook? cachedLook;
 
   ThemeData get readerTheme {
     final inherited = Theme.of(context);
-    if (bookDark == null) return inherited;
+    if (look == ReadingLook.app) return inherited;
     if (cachedReaderTheme != null &&
         identical(cachedInheritedTheme, inherited) &&
-        cachedBookDark == bookDark) {
+        cachedLook == look) {
       return cachedReaderTheme!;
     }
     cachedInheritedTheme = inherited;
-    cachedBookDark = bookDark;
-    final dark = bookDark!;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff18685f),
-      brightness: dark ? Brightness.dark : Brightness.light,
-      surface: dark ? const Color(0xff142320) : const Color(0xfffaf7ef),
-    );
-    return cachedReaderTheme = ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
-      appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
-    );
+    cachedLook = look;
+    return cachedReaderTheme = readingTheme(inherited, look);
   }
 
   void trackActiveSurah() {

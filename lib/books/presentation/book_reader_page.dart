@@ -5,6 +5,7 @@ import '../../reader/settings/reader_preferences.dart';
 import '../data/book_repository.dart';
 import '../domain/book_document.dart';
 import 'book_page_view.dart';
+import '../../reader/settings/reading_look.dart';
 import 'book_reader_settings.dart';
 
 export 'book_page_view.dart' show BookPageView;
@@ -137,7 +138,7 @@ class _BookReaderPageState extends State<BookReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = bookTheme(Theme.of(context), settings.look);
+    final theme = readingTheme(Theme.of(context), settings.look);
     return Theme(
       data: theme,
       // Sheets opened from the reader must use the reader's colours.
@@ -320,14 +321,22 @@ class _BookReaderPageState extends State<BookReaderPage> {
     if (result != null && mounted) goToPage(result);
   }
 
-  Future<void> _showSettings(BuildContext context) =>
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (ctx) =>
-            _SettingsSheet(initial: settings, onChanged: changeSettings),
-      );
+  Future<void> _showSettings(BuildContext context) {
+    // The sheet recolours itself from the app theme as the look changes,
+    // instead of keeping the colours it was opened with.
+    final appTheme = Theme.of(this.context);
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _SettingsSheet(
+        appTheme: appTheme,
+        initial: settings,
+        onChanged: changeSettings,
+      ),
+    );
+  }
 }
 
 /// The contents node shown for [pageNumber]: the first section that starts

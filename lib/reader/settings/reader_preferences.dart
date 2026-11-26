@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'reading_look.dart';
+
 abstract interface class ReaderStore {
   Future<Map<String, dynamic>?> read(String bookId);
   Future<void> write(String bookId, Map<String, dynamic> value);
@@ -54,17 +56,33 @@ class ReaderPreferences {
     this.page = 0,
     this.mode = 'both',
     this.vertical = false,
-    this.dark,
+    bool? dark,
+    ReadingLook? look,
     this.arabicSize = 34,
     this.translationSize = 20,
     this.alignment = 'justify',
     Map<int, double>? offsets,
-  }) : offsets = offsets ?? {};
+  }) : offsets = offsets ?? {},
+       look =
+           look ??
+           switch (dark) {
+             true => ReadingLook.dark,
+             false => ReadingLook.light,
+             null => ReadingLook.app,
+           };
   static const version = 1, offsetLimit = 24;
   final int page;
   final String mode, alignment;
   final bool vertical;
-  final bool? dark;
+
+  /// Reading colours. Older saves only had `dark` (true/false/null); it is
+  /// still written so it keeps meaning light, dark or "follow the app".
+  final ReadingLook look;
+  bool? get dark => switch (look) {
+    ReadingLook.app => null,
+    ReadingLook.dark => true,
+    ReadingLook.light || ReadingLook.sepia => false,
+  };
   final double arabicSize, translationSize;
   final Map<int, double> offsets;
   factory ReaderPreferences.restore(Map<String, dynamic>? raw, int pageCount) {
@@ -98,6 +116,7 @@ class ReaderPreferences {
           : 'both',
       vertical: raw['vertical'] == true,
       dark: raw['dark'] is bool ? raw['dark'] as bool : null,
+      look: ReadingLook.parse(raw['look']),
       arabicSize: size('arabicSize', 34, 24, 48),
       translationSize: size('translationSize', 20, 14, 32),
       alignment: ['center', 'right', 'justify'].contains(raw['alignment'])
@@ -112,6 +131,7 @@ class ReaderPreferences {
     'mode': mode,
     'vertical': vertical,
     'dark': dark,
+    'look': look.name,
     'arabicSize': arabicSize,
     'translationSize': translationSize,
     'alignment': alignment,

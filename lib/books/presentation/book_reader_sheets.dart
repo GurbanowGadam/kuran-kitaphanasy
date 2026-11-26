@@ -422,9 +422,15 @@ class _TocSheetState extends State<_TocSheet> {
   }
 }
 
-/// Reading settings for all shelf books: text size, page turning, colours.
+/// Reading settings for all shelf books. Same groups, names and controls as
+/// the Kurany Kerim sheet (shared widgets in `reading_look.dart`).
 class _SettingsSheet extends StatefulWidget {
-  const _SettingsSheet({required this.initial, required this.onChanged});
+  const _SettingsSheet({
+    required this.appTheme,
+    required this.initial,
+    required this.onChanged,
+  });
+  final ThemeData appTheme;
   final BookReaderSettings initial;
   final ValueChanged<BookReaderSettings> onChanged;
 
@@ -442,94 +448,89 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: colors.onSurfaceVariant,
+    final theme = readingTheme(widget.appTheme, value.look);
+    return Theme(
+      data: theme,
+      child: Material(
+        key: const Key('book-settings-surface'),
+        color: theme.colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
-      ),
-    );
-    return SafeArea(
-      child: SingleChildScrollView(
-        key: const Key('book-settings-sheet'),
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Okaýyş sazlamalary',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            label('Ýazuw ölçegi'),
-            Row(
-              children: [
-                const Icon(Icons.text_decrease, size: 20),
-                Expanded(
-                  child: Slider(
-                    key: const Key('book-font-slider'),
-                    value: value.fontSize,
-                    min: bookMinFont,
-                    max: bookMaxFont,
-                    divisions: 8,
-                    label: value.fontSize.round().toString(),
-                    onChanged: (v) => update(value.copyWith(fontSize: v)),
-                  ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('Sazlamalar'),
+                subtitle: const Text('Namaz we oraza kitaplary üçin'),
+                trailing: IconButton(
+                  key: const Key('book-settings-close'),
+                  tooltip: 'Ýap',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
                 ),
-                const Icon(Icons.text_increase, size: 20),
-              ],
-            ),
-            Text(
-              'Namaz okamak',
-              style: TextStyle(
-                fontFamily: 'NotoSerif',
-                fontSize: value.fontSize,
               ),
-            ),
-            label('Sahypa geçişi'),
-            SegmentedButton<BookScrollMode>(
-              key: const Key('book-mode'),
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: BookScrollMode.pages,
-                  icon: Icon(Icons.swap_horiz),
-                  label: Text('Saga-çepe', key: Key('book-mode-pages')),
-                ),
-                ButtonSegment(
-                  value: BookScrollMode.scroll,
-                  icon: Icon(Icons.swap_vert),
-                  label: Text('Aşak-ýokary', key: Key('book-mode-scroll')),
-                ),
-              ],
-              selected: {value.mode},
-              onSelectionChanged: (s) => update(value.copyWith(mode: s.single)),
-            ),
-            label('Görnüş'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (look, name) in const [
-                  (BookLook.app, 'Programma'),
-                  (BookLook.light, 'Ak'),
-                  (BookLook.sepia, 'Krem'),
-                  (BookLook.dark, 'Gara'),
-                ])
-                  ChoiceChip(
-                    key: Key('book-look-${look.name}'),
-                    label: Text(name),
-                    selected: value.look == look,
-                    onSelected: (_) => update(value.copyWith(look: look)),
+              Flexible(
+                child: SingleChildScrollView(
+                  key: const Key('book-settings-sheet'),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ReadingLookPicker(
+                        value: value.look,
+                        appDark: widget.appTheme.brightness == Brightness.dark,
+                        keyOf: (l) => 'book-look-${l.name}',
+                        onChanged: (l) => update(value.copyWith(look: l)),
+                      ),
+                      const ReadingSettingTitle('Ýazuw ölçegi'),
+                      Row(
+                        children: [
+                          const Icon(Icons.text_decrease, size: 20),
+                          Expanded(
+                            child: Slider(
+                              key: const Key('book-font-slider'),
+                              value: value.fontSize,
+                              min: bookMinFont,
+                              max: bookMaxFont,
+                              divisions: 8,
+                              label: value.fontSize.round().toString(),
+                              onChanged: (v) =>
+                                  update(value.copyWith(fontSize: v)),
+                            ),
+                          ),
+                          const Icon(Icons.text_increase, size: 20),
+                        ],
+                      ),
+                      Text(
+                        'Namaz okamak',
+                        style: TextStyle(
+                          fontFamily: 'NotoSerif',
+                          fontSize: value.fontSize,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      PageTurnPicker(
+                        vertical: value.mode == BookScrollMode.scroll,
+                        horizontalKey: 'book-mode-pages',
+                        verticalKey: 'book-mode-scroll',
+                        onChanged: (v) => update(
+                          value.copyWith(
+                            mode: v
+                                ? BookScrollMode.scroll
+                                : BookScrollMode.pages,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-              ],
-            ),
-          ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

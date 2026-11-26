@@ -30,11 +30,27 @@ yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`)
   ile numarayla sayfaya geçilir.
 - **Gözle**: kitap içi arama (büyük/küçük harf duyarsız; başlık, metin, dipnot,
   görüntü altyazıları). Sonuca dokununca sayfa açılır ve terim vurgulanır.
-- **Sazlamalar** (ayar simgesi): yazı boyutu (Arapça görüntüler de aynı oranda
-  büyür), sayfa geçişi "Saga-çepe" (sayfa sayfa kaydırma) veya "Aşak-ýokary"
-  (Kur'an okuyucusundaki gibi kesintisiz), görünüm "Programma / Ak / Krem / Gara".
-  Ayarlar iki kitapta ortaktır: `ReaderStore` anahtarı `kitap-sazlamalar` (sürüm 1).
-  Okunan sayfa kitaba özeldir: `kitap-<id>` (sürüm 1, `page`).
+- **Sazlamalar** (ayar simgesi): görünüm, yazı boyutu (Arapça görüntüler de aynı
+  oranda büyür) ve sayfaların geçişi. Ayarlar iki kitapta ortaktır: `ReaderStore`
+  anahtarı `kitap-sazlamalar` (sürüm 1). Okunan sayfa kitaba özeldir: `kitap-<id>`
+  (sürüm 1, `page`). Panel, görünüm değişince anında yeniden renklenir.
+
+### Kur'an okuyucusuyla ortak ayarlar (2026-11-27)
+
+İki okuyucunun ayar panelleri aynı parçaları kullanır (`lib/reader/settings/reading_look.dart`):
+
+- **Görnüş**: Programma / Ýagty / Krem / Garaňky (renk örnekli seçimler).
+  "Tema" yerine "Görnüş": Türkmençede *tema* öncelikle "konu" (mowzuk) anlamına
+  gelir; *görnüş* (görünüm) uygulamanın Sazlamalar sekmesindeki "Görnüş →
+  Garaňky görnüş" ile de aynıdır. "Açyk" yerine "Ýagty": *açyk* "açık (kapalı
+  değil)" anlamıyla karışır; ışık/karanlık çifti *ýagty/garaňky*dır. "Programma"
+  uygulamanın genel ayarını izler.
+- **Sahypalaryň geçişi**: ↔ Saga-çepe (sayfa sayfa kaydırma) / ↕ Aşak-ýokary
+  (kesintisiz). Hareketi anlatan adlar ve simgeler, "Keseligine/Dikligine"
+  soyut adlarının yerini aldı. İki seçenekli tek seçim olduğu için segmentli düğme.
+- Kur'an tercihleri `look` alanını yazar; eski kayıtlardaki `dark` (true/false/yok)
+  Garaňky/Ýagty/Programma olarak okunur ve uyumluluk için yazılmaya devam eder.
+
 - Koyu görünümde Arapça yazı tema rengine boyanır, fotoğraflar değişmez.
 
 ### Mazmuny seviyeleri

@@ -34,7 +34,7 @@ extension _ReaderSettings on _ReaderState {
           ) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title),
+              ReadingSettingTitle(title),
               Row(
                 children: [
                   IconButton(
@@ -83,24 +83,15 @@ extension _ReaderSettings on _ReaderState {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Tema'),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  choice(
-                                    'theme-light',
-                                    'Açyk',
-                                    readerTheme.brightness == Brightness.light,
-                                    () => bookDark = false,
-                                  ),
-                                  choice(
-                                    'theme-dark',
-                                    'Garaňky',
-                                    readerTheme.brightness == Brightness.dark,
-                                    () => bookDark = true,
-                                  ),
-                                ],
+                              ReadingLookPicker(
+                                value: look,
+                                appDark:
+                                    Theme.of(context).brightness ==
+                                    Brightness.dark,
+                                keyOf: (l) => 'theme-${l.name}',
+                                onChanged: (l) => update(() => look = l),
                               ),
+                              const SizedBox(height: 8),
                               sizes(
                                 'Arapça harplaryň ululygy',
                                 'arabic',
@@ -149,7 +140,7 @@ extension _ReaderSettings on _ReaderState {
                                   ),
                                 ),
                               ),
-                              const Text(
+                              const ReadingSettingTitle(
                                 'Diňe Arapça görnüşinde tekstiň deňlenişi',
                               ),
                               Wrap(
@@ -175,32 +166,21 @@ extension _ReaderSettings on _ReaderState {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              const Text('Sahypalaryň geçişi'),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  choice(
-                                    'orientation-horizontal',
-                                    'Keseligine',
-                                    !vertical,
-                                    () => changeOrientation(false),
-                                  ),
-                                  choice(
-                                    'orientation-vertical',
-                                    'Dikligine',
-                                    vertical,
-                                    () => changeOrientation(true),
-                                  ),
-                                ],
+                              PageTurnPicker(
+                                vertical: vertical,
+                                horizontalKey: 'orientation-horizontal',
+                                verticalKey: 'orientation-vertical',
+                                onChanged: (v) =>
+                                    update(() => changeOrientation(v)),
                               ),
+                              const SizedBox(height: 12),
                               TextButton(
                                 key: const Key('settings-reset'),
                                 onPressed: () => update(() {
                                   arabicSize = 34;
                                   translationSize = 20;
                                   alignment = TextAlign.justify;
-                                  bookDark = null;
+                                  look = ReadingLook.app;
                                   changeOrientation(false);
                                 }),
                                 child: const Text(

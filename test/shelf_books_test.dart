@@ -359,7 +359,7 @@ void main() {
     expect(find.byKey(const Key('book-text-size')), findsNothing);
     await t.tap(find.byKey(const Key('book-settings')));
     await t.pumpAndSettle();
-    expect(find.text('Okaýyş sazlamalary'), findsOneWidget);
+    expect(find.text('Namaz we oraza kitaplary üçin'), findsOneWidget);
     await t.drag(
       find.byKey(const Key('book-font-slider')),
       const Offset(400, 0),
@@ -375,7 +375,23 @@ void main() {
 
     await t.tap(find.byKey(const Key('book-look-dark')));
     await t.pumpAndSettle();
-    Navigator.of(t.element(find.byKey(const Key('book-settings-sheet')))).pop();
+    // The open sheet recolours at once, not only after reopening.
+    expect(
+      Theme.of(t.element(find.byKey(const Key('book-settings-sheet'))))
+          .brightness,
+      Brightness.dark,
+    );
+    await t.tap(find.byKey(const Key('book-look-sepia')));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<Material>(find.byKey(const Key('book-settings-surface'))).color,
+      const Color(0xfff3e7cf),
+    );
+    await t.tap(find.byKey(const Key('book-look-dark')));
+    await t.pumpAndSettle();
+    expect(find.text('Sahypalaryň geçişi'), findsOneWidget);
+    expect(find.text('Görnüş'), findsOneWidget);
+    await t.tap(find.byKey(const Key('book-settings-close')));
     await t.pumpAndSettle();
     final scaffold = t.widget<Scaffold>(find.byKey(const Key('book-reader')));
     expect(scaffold.key, const Key('book-reader'));
@@ -425,8 +441,8 @@ void main() {
     });
     expect(s.fontSize, bookMaxFont);
     expect(s.mode, BookScrollMode.pages);
-    expect(s.look, BookLook.sepia);
-    expect(BookReaderSettings.fromJson({'version': 2}).look, BookLook.app);
+    expect(s.look, ReadingLook.sepia);
+    expect(BookReaderSettings.fromJson({'version': 2}).look, ReadingLook.app);
   });
 
   testWidgets('load failure shows Türkmen error and retry recovers', (t) async {

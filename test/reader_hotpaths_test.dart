@@ -5,6 +5,7 @@ import 'package:kuran_kitaphanasy/reader/data/reader_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/reader/settings/reading_look.dart';
 import 'package:kuran_kitaphanasy/reader/presentation/reader.dart';
 import 'package:kuran_kitaphanasy/reader/presentation/reader_paging.dart';
 import 'package:kuran_kitaphanasy/reader/settings/reader_preferences.dart';
@@ -114,7 +115,7 @@ void main() {
     await mount(Brightness.light);
     await t.pumpAndSettle();
     final dynamic state = t.state(find.byType(Reader));
-    state.bookDark = true;
+    state.look = ReadingLook.dark;
     final first = state.readerTheme;
     final identities = Set<ThemeData>.identity();
     for (var i = 0; i < 100; i++) {
@@ -125,7 +126,7 @@ void main() {
     debugPrint(
       'reader-theme 100 repeated reads distinct-instances=${identities.length}',
     );
-    state.bookDark = false;
+    state.look = ReadingLook.light;
     final lightOverride = state.readerTheme as ThemeData;
     expect(lightOverride.brightness, Brightness.light);
     expect(identical(lightOverride, first), isFalse);
@@ -133,7 +134,7 @@ void main() {
     await t.pumpAndSettle();
     expect(identical(state.readerTheme, lightOverride), isFalse);
     expect(state.readerTheme.brightness, Brightness.light);
-    state.bookDark = null;
+    state.look = ReadingLook.app;
     expect(state.readerTheme.brightness, Brightness.dark);
     await t.pumpWidget(const SizedBox());
   });
