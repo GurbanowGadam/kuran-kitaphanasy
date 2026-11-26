@@ -223,3 +223,29 @@ class PageTurnPicker extends StatelessWidget {
     ],
   );
 }
+
+/// Colours of the fixed reader bars (app bar, audio bar): a shade apart from
+/// the page so the bars read as fixed. Shared by every reader.
+({Color background, Color separator, Color shadow}) readingChrome(
+  ThemeData theme,
+) {
+  if (theme.brightness == Brightness.dark) {
+    return (
+      background: const Color(0xFF293632),
+      separator: const Color(0xFF52635B),
+      shadow: Colors.black.withValues(alpha: 0.20),
+    );
+  }
+  if (theme.colorScheme.surface == _palette(ReadingLook.sepia)!.surface) {
+    return (
+      background: const Color(0xFFE6D6B6),
+      separator: const Color(0xFFC9B48E),
+      shadow: Colors.black.withValues(alpha: 0.08),
+    );
+  }
+  return (
+    background: const Color(0xFFEDE5D7),
+    separator: const Color(0xFFD0C3AD),
+    shadow: Colors.black.withValues(alpha: 0.08),
+  );
+}

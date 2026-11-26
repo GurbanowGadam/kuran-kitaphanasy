@@ -674,16 +674,10 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
             }
             final data = snapshot.data!, page = data.pages[selected];
 
-            final dark = Theme.of(context).brightness == Brightness.dark;
-            final chromeColor = dark
-                ? const Color(0xFF293632)
-                : const Color(0xFFEDE5D7);
-            final separatorColor = dark
-                ? const Color(0xFF52635B)
-                : const Color(0xFFD0C3AD);
-            final chromeShadow = Colors.black.withValues(
-              alpha: dark ? 0.20 : 0.08,
-            );
+            final chrome = readingChrome(Theme.of(context));
+            final chromeColor = chrome.background;
+            final separatorColor = chrome.separator;
+            final chromeShadow = chrome.shadow;
             const labels = {
               'both': 'Arapça + Türkmençe',
               'arabic': 'Arapça',

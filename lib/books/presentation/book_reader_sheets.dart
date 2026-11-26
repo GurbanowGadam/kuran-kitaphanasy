@@ -109,7 +109,10 @@ class _SearchSheetState extends State<_SearchSheet> {
                 : ListView.separated(
                     key: const Key('book-search-results'),
                     padding: EdgeInsets.only(
-                      bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
+                      bottom:
+                          16 +
+                          MediaQuery.viewInsetsOf(context).bottom +
+                          MediaQuery.paddingOf(context).bottom,
                     ),
                     itemCount: hits.length + 1,
                     separatorBuilder: (_, _) => const Divider(height: 1),
@@ -322,7 +325,11 @@ class _TocSheetState extends State<_TocSheet> {
             child: ListView.builder(
               key: const Key('book-toc-sheet'),
               controller: scroll,
-              padding: const EdgeInsets.only(bottom: 24),
+              // Edge-to-edge Android draws under the navigation bar: keep the
+              // last entries above it.
+              padding: EdgeInsets.only(
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              ),
               itemCount: rows.length,
               itemBuilder: (context, i) {
                 final node = rows[i];

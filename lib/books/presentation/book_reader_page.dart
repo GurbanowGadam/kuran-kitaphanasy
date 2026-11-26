@@ -151,9 +151,17 @@ class _BookReaderPageState extends State<BookReaderPage> {
     if (doc == null) return _LoadingOrError(failed: failed, retry: load);
     final colors = Theme.of(context).colorScheme;
     final number = doc.pages[index].number;
+    // Same fixed-bar colours as the Kurany Kerim reader.
+    final chrome = readingChrome(Theme.of(context));
     return Scaffold(
       key: const Key('book-reader'),
       appBar: AppBar(
+        key: const Key('book-app-bar'),
+        backgroundColor: chrome.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        scrolledUnderElevation: 2,
+        shadowColor: chrome.shadow,
         leading: IconButton(
           key: const Key('book-back'),
           tooltip: 'Kitaphana',

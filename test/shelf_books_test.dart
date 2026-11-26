@@ -326,6 +326,36 @@ void main() {
     expect(find.byKey(const Key('book-page-100')), findsOneWidget);
   });
 
+  testWidgets('app bar is a shade apart from the page in every look', (
+    t,
+  ) async {
+    for (final look in ReadingLook.values) {
+      final store = MemoryReaderStore();
+      await store.write('kitap-sazlamalar', {'version': 1, 'look': look.name});
+      await t.pumpWidget(const SizedBox());
+      await openReader(t, 'namaz', store: store);
+      final bar = t.widget<AppBar>(find.byKey(const Key('book-app-bar')));
+      final page = Theme.of(t.element(find.byKey(const Key('book-pages'))))
+          .scaffoldBackgroundColor;
+      expect(bar.backgroundColor, isNot(page), reason: look.name);
+      expect(bar.elevation, 2);
+    }
+  });
+
+  testWidgets('contents list clears the system navigation bar', (t) async {
+    t.view.padding = const FakeViewPadding(bottom: 144);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.resetPadding);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await openReader(t, 'namaz');
+    await openToc(t);
+    final list = t.widget<ListView>(find.byKey(const Key('book-toc-sheet')));
+    expect((list.padding! as EdgeInsets).bottom, greaterThanOrEqualTo(48 + 24));
+    // The last part is fully above the 48 dp navigation bar.
+    final last = t.getRect(inToc('III BÖLÜM'));
+    expect(last.bottom, lessThan(t.view.physicalSize.height / 3 - 48));
+  });
+
   testWidgets('search opens the hit page and highlights the term', (t) async {
     await openReader(t, 'namaz');
     await t.tap(find.byKey(const Key('book-search')));
