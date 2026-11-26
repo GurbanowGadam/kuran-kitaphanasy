@@ -59,6 +59,8 @@ BOOKS = {
             'Namaz wagtlary barada': 'Namazlaryň wagtlary',
             '5. Namazyň içinde haram bolan amallar': 'Namazyň içinde edilmesi haram',
         },
+        # Mazmunyň derejeleri kitabyň sözbaşy görnüşlerinden (assign_levels).
+        'tocLevels': 'styles',
         # Basylan mazmunda bar, emma kitapda şeýle sözbaşy ýok.
         'tocOmit': ['Gündelik durmuşda okalýan dogalar'],
         # Basylan "Mazmuny" sahypalarynda sahypa belgisi ýok; programmada
@@ -75,6 +77,8 @@ BOOKS = {
         'caseFixFonts': [],
         'caseFixReference': None,
         'tocPages': [124, 125],
+        # Ähli sözbaşylar birmeňzeş (16 pt galyň, ortada): kitap bir derejeli.
+        'tocLevels': 'flat',
         # Çap maglumatyndaky "1/16" ýaly ýokary sanlar bellik belgisi däl.
         'plainSupPages': [127],
     },
@@ -859,9 +863,10 @@ def page_keys(page: dict) -> tuple[list, str]:
     return heads, ''.join(heads) + body
 
 
-def build_toc(pages: list, entries: list, aliases: dict, omit: list = ()) -> list:
+def build_toc(pages: list, entries: list, aliases: dict, omit: list = (), levels: str = 'flat') -> list:
     """Basylan mazmuny kitapdaky sahypalara baglaýar (fail-closed)."""
     index = {p['number']: page_keys(p) for p in pages}
+    pages_by_number = {p['number']: p for p in pages}
     numbers = [p['number'] for p in pages]
     toc = []
     missing = []
@@ -902,14 +907,98 @@ def build_toc(pages: list, entries: list, aliases: dict, omit: list = ()) -> lis
             missing.append(f'{title!r} ({printed}, {cursor}-den soň)')
             continue
         cursor = max(cursor, found)
-        level = 0 if re.match(r'^[IVX]+ BÖLÜM', title) else (1 if any(re.match(r'^[IVX]+ BÖLÜM', t) for t, _ in entries) else 0)
-        entry = {'title': title, 'level': level, 'page': found}
+        entry = {'title': title, 'page': found, '_style': entry_style(pages_by_number[found], k)}
         if printed is not None and printed != found:
             entry['printedPage'] = printed
         toc.append(entry)
     if missing:
         raise SourceError('mazmun setirleri kitapda tapylmady: ' + '; '.join(missing))
-    return toc
+    if levels == 'flat':
+        for e in toc:
+            e.pop('_style')
+            e['level'] = 0
+        return toc
+    return assign_levels(toc)
+
+
+PART_RE = re.compile(r'^[IVX]+ BÖLÜM$')
+NUMBERED_RE = re.compile(r'^\d+\.\s')
+
+
+def entry_style(page: dict, k: str) -> dict:
+    """Mazmun setiriniň kitapdaky sözbaşysynyň görnüşi (ölçeg, baş harplar)."""
+    import difflib
+    best = None
+    for index, block in enumerate(page['blocks']):
+        if block['type'] == 'heading':
+            text, size = block['text'], block['size']
+        elif block['type'] == 'paragraph':
+            text, size = ''.join(s['text'] for s in block['spans']), None
+            if k not in key(text)[:len(k) + 25]:
+                continue
+        else:
+            continue
+        hk = key(text)
+        score = 1.0 if k in hk else difflib.SequenceMatcher(None, k, hk).ratio()
+        if block['type'] == 'paragraph':
+            score -= 0.2
+        if best is None or score > best[0]:
+            best = (score, index, text, size)
+    if best is None:
+        raise SourceError(f'mazmun setiriniň sözbaşysy tapylmady: {k}')
+    _, index, text, size = best
+    # Ýaýyň içi ("(Namazy bozmaýan zatlar)") baş harp barlagyna girmeýär.
+    letters = [ch for ch in text.split('(')[0] if ch.isalpha()]
+    return {'block': index, 'size': size, 'upper': bool(letters) and all(ch.isupper() for ch in letters)}
+
+
+def assign_levels(toc: list) -> list:
+    """Kitabyň öz sözbaşy görnüşlerinden derejeler (0-3).
+
+    Basylan mazmunda girim ýok, emma kitabyň içinde sözbaşylaryň görnüşi
+    yzygiderli: "I BÖLÜM" -> BAŞ HARPLY sözbaşylar -> adaty sözbaşylar ->
+    kiçi ölçegli (<= 14.5 pt) adaty sözbaşylar. Bölümiň öz ady (meselem
+    "Iman-ynanç esaslary") şol sözbaşy blogynda bolsa, bölüme `subtitle`
+    bolup goşulýar. Mazmunyň tertibi we atlary üýtgemeýär.
+    """
+    out: list = []
+    has_parts = any(PART_RE.match(e['title']) for e in toc)
+    have_l2 = False
+    for e in toc:
+        style = e.pop('_style')
+        prev = out[-1] if out else None
+        if PART_RE.match(e['title']):
+            level = 0
+            have_l2 = False
+            e['_partBlock'] = (e['page'], style['block'])
+        elif (prev is not None and prev.get('_partBlock') == (e['page'], style['block'])
+              and not NUMBERED_RE.match(e['title']) and 'subtitle' not in prev):
+            prev['subtitle'] = e['title']
+            continue
+        elif style['upper']:
+            level = 1
+            have_l2 = False
+        elif style['size'] is not None and style['size'] <= 14.5 and have_l2:
+            level = 3
+        else:
+            level = 2
+            have_l2 = True
+        e['level'] = level
+        out.append(e)
+    for e in out:
+        e.pop('_partBlock', None)
+    if not has_parts:
+        # Kitapda bölüm ýok: iň ýokary dereje 0 bolsun.
+        top = min(e['level'] for e in out)
+        for e in out:
+            e['level'] -= top
+    # Derejeler birden köp bökmeli däl.
+    previous = -1
+    for e in out:
+        if e['level'] > previous + 1:
+            raise SourceError(f'mazmun derejesi bökýär: {e["title"]!r}')
+        previous = e['level']
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -1044,7 +1133,8 @@ def build(book_id: str, source_dir: Path, write_images: bool = True) -> tuple[di
         'skippedPages': {'contents': book['tocPages'], 'blank': blank},
         'bodySize': metrics[1].body,
         'pageCount': len(pages),
-        'toc': build_toc(pages, printed_toc(doc, book, extracted), book.get('tocAliases', {}), book.get('tocOmit', [])),
+        'toc': build_toc(pages, printed_toc(doc, book, extracted), book.get('tocAliases', {}),
+                         book.get('tocOmit', []), book['tocLevels']),
         'pages': pages,
     }
     if not result['toc']:

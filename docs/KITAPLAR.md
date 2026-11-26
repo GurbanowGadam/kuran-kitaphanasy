@@ -20,15 +20,34 @@ yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`)
 
 ## Okuyucu (kullanıcı için)
 
-- Basılı sayfa sayfa gezinme; "Sahypa N / son" basılı kitaptaki numaradır. Etikete
-  dokununca sayfa numarasıyla geçiş.
-- **Mazmuny**: kitabın kendi içindekiler listesi, sayfalara bağlı. Üst çubukta o anki bölüm.
+- Alt gezinme çubuğu yok (2026-11-27 sahibin isteğiyle kaldırıldı). Her sayfanın
+  **en altında** basılı sayfa numarası durur; sayfa kısa olsa da numara ve dipnotlar
+  ekranın dibine itilir. Yukarı-aşağı modunda her sayfa numarası ve ince bir çizgiyle biter.
+- Üst çubukta o anki bölüm: sayfada bir bölüm başlıyorsa ilki, yoksa önceki son bölüm.
+- **Mazmuny**: açılıp kapanan ağaç (en çok 4 seviye: 0–3). Başlığa dokununca o
+  sayfaya gider, ok simgesi alt başlıkları açar/kapatır. Açılışta yalnız şu anki
+  bölümün yolu açıktır; "Hemmesini ýap" hepsini kapatır. Başlıkta "Sahypa geç"
+  ile numarayla sayfaya geçilir.
 - **Gözle**: kitap içi arama (büyük/küçük harf duyarsız; başlık, metin, dipnot,
   görüntü altyazıları). Sonuca dokununca sayfa açılır ve terim vurgulanır.
-- Yazı boyutu; Arapça görüntüler de aynı oranda büyür. Koyu temada Arapça yazı
-  tema rengine boyanır, fotoğraflar değişmez.
-- Dipnotlar sayfanın altında, basılı kitaptaki gibi. Son sayfa ve yazı boyutu
-  `ReaderStore` içinde `kitap-<id>` anahtarıyla (sürüm 1) saklanır.
+- **Sazlamalar** (ayar simgesi): yazı boyutu (Arapça görüntüler de aynı oranda
+  büyür), sayfa geçişi "Saga-çepe" (sayfa sayfa kaydırma) veya "Aşak-ýokary"
+  (Kur'an okuyucusundaki gibi kesintisiz), görünüm "Programma / Ak / Krem / Gara".
+  Ayarlar iki kitapta ortaktır: `ReaderStore` anahtarı `kitap-sazlamalar` (sürüm 1).
+  Okunan sayfa kitaba özeldir: `kitap-<id>` (sürüm 1, `page`).
+- Koyu görünümde Arapça yazı tema rengine boyanır, fotoğraflar değişmez.
+
+### Mazmuny seviyeleri
+
+Basılı Mazmuny'de girinti yok; sıra ve başlık metinleri aynen korunur, seviye
+kitabın içindeki başlık biçiminden alınır (`tocLevels`):
+
+- **Namaz** (`styles`): "I/II/III BÖLÜM" → 0; BÜYÜK HARFLİ başlıklar ("TÄRET",
+  "NAMAZ") → 1; normal başlıklar ("Täretiň alnyşy") → 2; ≤14,5 pt normal başlıklar
+  ("1. Ertir namazynyň wagty") → 3. BÖLÜM satırıyla aynı başlık bloğundaki
+  numarasız ad ("Iman-ynanç esaslary") bölümün alt yazısı (`subtitle`) olur.
+- **Oraza** (`flat`): bütün başlıklar aynı biçimde (16 pt kalın, ortalı); kitap tek
+  seviyeli, uydurma kategori eklenmez.
 
 ## Kaynak (git dışı) ve hat
 

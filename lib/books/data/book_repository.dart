@@ -137,19 +137,24 @@ BookDocument parseBookDocument(Object? json, {required ShelfBook book}) {
   }
 
   final numbers = {for (final p in pages) p.number};
-  final toc = [
-    for (final raw in _as<List>(root['toc'], 'mazmun'))
-      switch (_as<Map>(raw, 'mazmun')) {
-        {
-          'title': final String title,
-          'level': final int level,
-          'page': final int page,
-        }
-            when numbers.contains(page) && level >= 0 && title.isNotEmpty =>
-          BookTocEntry(title, level, page),
-        _ => _fail('mazmun setiri'),
-      },
-  ];
+  final toc = <BookTocEntry>[];
+  for (final raw in _as<List>(root['toc'], 'mazmun')) {
+    final entry = _as<Map>(raw, 'mazmun');
+    final title = _text(entry['title'], 'mazmun ady');
+    final level = _as<int>(entry['level'], 'mazmun derejesi');
+    final page = _as<int>(entry['page'], 'mazmun sahypasy');
+    final subtitle = entry['subtitle'];
+    // Levels 0-3 that never skip a level downwards.
+    final previous = toc.isEmpty ? -1 : toc.last.level;
+    if (!numbers.contains(page) || level < 0 || level > 3) {
+      _fail('mazmun setiri');
+    }
+    if (level > previous + 1) _fail('mazmun derejesi');
+    if (subtitle != null && (subtitle is! String || subtitle.trim().isEmpty)) {
+      _fail('mazmun goşmaça ady');
+    }
+    toc.add(BookTocEntry(title, level, page, subtitle: subtitle as String?));
+  }
   if (toc.isEmpty) _fail('mazmun boş');
 
   final bodySize = _as<num>(root['bodySize'], 'esasy ölçeg').toDouble();

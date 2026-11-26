@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kuran_kitaphanasy/books/data/book_repository.dart';
 import 'package:kuran_kitaphanasy/books/domain/book_document.dart';
 import 'package:kuran_kitaphanasy/books/presentation/book_reader_page.dart';
+import 'package:kuran_kitaphanasy/books/presentation/book_reader_settings.dart';
 import 'package:kuran_kitaphanasy/main.dart';
 import 'package:kuran_kitaphanasy/reader/settings/reader_preferences.dart';
 
@@ -125,6 +126,41 @@ void main() {
       expect(tayammum.page, 39);
     });
 
+    test('contents keep the book order and nest as the book does', () {
+      final doc = parseBookDocument(bundled('namaz'), book: shelf('namaz'));
+      final roots = buildTocTree(doc.toc);
+      expect(roots.map((n) => n.entry.title), [
+        'I BÖLÜM',
+        'II BÖLÜM',
+        'III BÖLÜM',
+      ]);
+      expect(roots.first.entry.subtitle, 'Iman-ynanç esaslary');
+      final taret = roots[1].children.firstWhere(
+        (n) => n.entry.title == 'Täret',
+      );
+      expect(
+        taret.children.map((n) => n.entry.title),
+        contains('Täretiň alnyşy'),
+      );
+      final namaz = roots[2].children.firstWhere(
+        (n) => n.entry.title == 'Namaz',
+      );
+      final times = namaz.children.single;
+      expect(times.entry.title, 'Namaz wagtlary barada');
+      expect(
+        times.children.map((n) => n.entry.title).first,
+        '1. Ertir namazynyň wagty',
+      );
+      expect(times.children.first.entry.level, 3);
+      // The Oraza book prints all headings alike: one level only.
+      final oraza = parseBookDocument(bundled('oraza'), book: shelf('oraza'));
+      expect(oraza.toc.every((e) => e.level == 0), isTrue);
+      expect(
+        buildTocTree(oraza.toc).map((n) => n.entry.title),
+        oraza.toc.map((e) => e.title),
+      );
+    });
+
     test('fails closed on schema, order, notes, images and contents', () {
       Map<String, dynamic> mutate(void Function(Map<String, dynamic>) f) {
         final json = bundled('oraza');
@@ -141,6 +177,8 @@ void main() {
         mutate((j) => pages(j)[0]['blocks'] = []),
         mutate((j) => pages(j)[0]['blocks'][0]['type'] = 'x'),
         mutate((j) => (j['toc'] as List)[0]['page'] = 999),
+        mutate((j) => (j['toc'] as List)[0]['level'] = 1),
+        mutate((j) => (j['toc'] as List)[3]['level'] = 4),
         mutate(
           (j) => pages(
             j,
@@ -196,35 +234,63 @@ void main() {
     await t.pump();
     await settleBook(t);
     expect(find.byKey(const Key('book-reader')), findsOneWidget);
-    expect(find.text('Sahypa 1 / 186'), findsOneWidget);
+    expect(find.byKey(const Key('book-page-1')), findsOneWidget);
     await t.tap(find.byKey(const Key('book-back')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('library-title')), findsOneWidget);
   });
 
-  testWidgets('pages, contents, search and saved position', (t) async {
-    final store = MemoryReaderStore();
-    await openReader(t, 'namaz', store: store);
-    expect(find.text('Sahypa 1 / 186'), findsOneWidget);
+  Finder inToc(String text) => find.descendant(
+    of: find.byKey(const Key('book-toc-sheet')),
+    matching: find.text(text),
+  );
 
-    await t.tap(find.byKey(const Key('book-next')));
-    await t.pumpAndSettle();
-    expect(find.text('Sahypa 2 / 186'), findsOneWidget);
-
-    // Contents jumps to the printed page.
+  Future<void> openToc(WidgetTester t) async {
     await t.tap(find.byKey(const Key('book-toc')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(
-      find.text('Täretiň alnyşy'),
-      200,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('book-toc-sheet')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await t.tap(find.text('Täretiň alnyşy'));
+  }
+
+  int savedPage(Map<String, dynamic>? saved) => saved!['page'] as int;
+
+  testWidgets('no bottom bar; contents tree opens, closes and jumps', (
+    t,
+  ) async {
+    final store = MemoryReaderStore();
+    await openReader(t, 'namaz', store: store);
+    expect(find.byKey(const Key('book-page-1')), findsOneWidget);
+    for (final gone in ['book-prev', 'book-next', 'book-page-label']) {
+      expect(find.byKey(Key(gone)), findsNothing);
+    }
+    expect(find.textContaining('Sahypa 1 /'), findsNothing);
+
+    // Collapsed: only the three parts at first.
+    await openToc(t);
+    expect(inToc('I BÖLÜM'), findsOneWidget);
+    expect(inToc('Iman-ynanç esaslary'), findsOneWidget);
+    expect(inToc('III BÖLÜM'), findsOneWidget);
+    expect(inToc('Täret'), findsNothing);
+
+    // II BÖLÜM -> Täret -> Täretiň alnyşy.
+    final doc = parseBookDocument(bundled('namaz'), book: shelf('namaz'));
+    int at(String title) => doc.toc.indexWhere((e) => e.title == title);
+    await t.tap(find.byKey(Key('book-toc-toggle-${at('II BÖLÜM')}')));
     await t.pumpAndSettle();
-    expect(find.text('Sahypa 27 / 186'), findsOneWidget);
+    expect(inToc('Täret'), findsOneWidget);
+    expect(inToc('Täretiň alnyşy'), findsNothing);
+    await t.tap(find.byKey(Key('book-toc-toggle-${at('Täret')}')));
+    await t.pumpAndSettle();
+    expect(inToc('Täretiň alnyşy'), findsOneWidget);
+    // Closing a parent hides its whole branch.
+    await t.tap(find.byKey(Key('book-toc-toggle-${at('II BÖLÜM')}')));
+    await t.pumpAndSettle();
+    expect(inToc('Täret'), findsNothing);
+    await t.tap(find.byKey(Key('book-toc-toggle-${at('II BÖLÜM')}')));
+    await t.pumpAndSettle();
+    expect(inToc('Täretiň alnyşy'), findsOneWidget);
+
+    await t.tap(inToc('Täretiň alnyşy'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('book-page-27')), findsOneWidget);
     expect(
       t.widget<Text>(find.byKey(const Key('book-section'))).data,
       'Täretiň alnyşy',
@@ -238,7 +304,30 @@ void main() {
       findsWidgets,
     );
 
-    // Search opens the hit's page and highlights the term.
+    // Reopened, the tree shows the path to the current section.
+    await openToc(t);
+    expect(inToc('Täretiň alnyşy'), findsOneWidget);
+    await t.tap(find.byKey(const Key('book-toc-collapse')));
+    await t.pumpAndSettle();
+    expect(inToc('Täret'), findsNothing);
+
+    // Go to a page by number from the contents sheet.
+    await t.tap(find.byKey(const Key('book-go-to-page')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('book-page-field')), '100');
+    await t.tap(find.byKey(const Key('book-page-go')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('book-page-100')), findsOneWidget);
+
+    await t.pump(const Duration(seconds: 1));
+    expect(savedPage(await store.read('kitap-namaz')), 100);
+    await t.pumpWidget(const SizedBox());
+    await openReader(t, 'namaz', store: store);
+    expect(find.byKey(const Key('book-page-100')), findsOneWidget);
+  });
+
+  testWidgets('search opens the hit page and highlights the term', (t) async {
+    await openReader(t, 'namaz');
     await t.tap(find.byKey(const Key('book-search')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('book-search-field')), 'witir');
@@ -247,52 +336,97 @@ void main() {
     await t.tap(find.byKey(const Key('book-search-hit-0')));
     await t.pumpAndSettle();
     expect(find.text('«witir» bellendi'), findsOneWidget);
-    final label = t.widget<Text>(
-      find.descendant(
-        of: find.byKey(const Key('book-page-label')),
-        matching: find.byType(Text),
-      ),
-    );
-    final hitPage = int.parse(
-      RegExp(r'Sahypa (\d+)').firstMatch(label.data!)!.group(1)!,
-    );
     await t.tap(find.byKey(const Key('book-clear-highlight')));
     await t.pumpAndSettle();
     expect(find.text('«witir» bellendi'), findsNothing);
-
-    // Go to a page by number.
-    await t.tap(find.byKey(const Key('book-page-label')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('book-page-field')), '100');
-    await t.tap(find.byKey(const Key('book-page-go')));
-    await t.pumpAndSettle();
-    expect(find.text('Sahypa 100 / 186'), findsOneWidget);
-    expect(hitPage, greaterThan(0));
-
-    await t.pump(const Duration(seconds: 1));
-    final saved = await store.read('kitap-namaz');
-    expect(saved?['version'], 1);
-    expect(saved?['page'], 100);
-
-    // Reopening resumes at the saved printed page.
-    await t.pumpWidget(const SizedBox());
-    await openReader(t, 'namaz', store: store);
-    expect(find.text('Sahypa 100 / 186'), findsOneWidget);
   });
 
-  testWidgets('text size persists and ink images follow the theme', (t) async {
+  testWidgets('page number stays at the foot of a short page', (t) async {
+    await openReader(t, 'namaz');
+    // Page 1 (title page) has little text.
+    final number = t.getRect(find.byKey(const Key('book-page-number-1')));
+    final view = t.getRect(find.byKey(const Key('book-pages')));
+    expect(view.bottom - number.bottom, lessThan(40));
+    expect(number.top - view.top, greaterThan(view.height / 2));
+  });
+
+  testWidgets('settings: text size, top-to-bottom mode and colours persist', (
+    t,
+  ) async {
     final store = MemoryReaderStore();
-    await openReader(t, 'oraza', store: store);
-    await t.tap(find.byKey(const Key('book-text-size')));
+    await store.write('kitap-namaz', {'version': 1, 'page': 27});
+    await openReader(t, 'namaz', store: store);
+    expect(find.byKey(const Key('book-text-size')), findsNothing);
+    await t.tap(find.byKey(const Key('book-settings')));
     await t.pumpAndSettle();
+    expect(find.text('Okaýyş sazlamalary'), findsOneWidget);
     await t.drag(
       find.byKey(const Key('book-font-slider')),
       const Offset(400, 0),
     );
+    await t.pumpAndSettle();
+
+    // Top-to-bottom keeps the page being read.
+    await t.tap(find.byKey(const Key('book-mode-scroll')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('book-pages')), findsNothing);
+    expect(find.byKey(const Key('book-scroll')), findsOneWidget);
+    expect(find.byKey(const Key('book-page-27')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('book-look-dark')));
+    await t.pumpAndSettle();
+    Navigator.of(t.element(find.byKey(const Key('book-settings-sheet')))).pop();
+    await t.pumpAndSettle();
+    final scaffold = t.widget<Scaffold>(find.byKey(const Key('book-reader')));
+    expect(scaffold.key, const Key('book-reader'));
+    expect(
+      Theme.of(t.element(find.byKey(const Key('book-scroll')))).brightness,
+      Brightness.dark,
+    );
+
+    // Scrolling down moves to later pages and is saved.
+    await t.drag(find.byKey(const Key('book-scroll')), const Offset(0, -4000));
+    await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 1));
-    final saved = await store.read('kitap-oraza');
-    expect(saved?['fontSize'], 30);
-    expect(saved?['page'], 1);
+    expect(savedPage(await store.read('kitap-namaz')), greaterThan(27));
+
+    final settings = await store.read('kitap-sazlamalar');
+    expect(settings, {
+      'version': 1,
+      'fontSize': 30.0,
+      'mode': 'scroll',
+      'look': 'dark',
+    });
+
+    // Contents jump works in top-to-bottom mode too.
+    await openToc(t);
+    await t.tap(find.byKey(const Key('book-toc-collapse')));
+    await t.pumpAndSettle();
+    await t.tap(inToc('III BÖLÜM'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('book-page-45')), findsOneWidget);
+    expect(
+      t.widget<Text>(find.byKey(const Key('book-section'))).data,
+      'III BÖLÜM',
+    );
+
+    // Settings are shared by the other book.
+    await t.pumpWidget(const SizedBox());
+    await openReader(t, 'oraza', store: store);
+    expect(find.byKey(const Key('book-scroll')), findsOneWidget);
+  });
+
+  test('damaged settings fall back to defaults', () {
+    final s = BookReaderSettings.fromJson({
+      'version': 1,
+      'fontSize': 99,
+      'mode': 'x',
+      'look': 'sepia',
+    });
+    expect(s.fontSize, bookMaxFont);
+    expect(s.mode, BookScrollMode.pages);
+    expect(s.look, BookLook.sepia);
+    expect(BookReaderSettings.fromJson({'version': 2}).look, BookLook.app);
   });
 
   testWidgets('load failure shows Türkmen error and retry recovers', (t) async {
@@ -309,6 +443,6 @@ void main() {
     await t.tap(find.byKey(const Key('book-retry')));
     await t.pump();
     await settleBook(t);
-    expect(find.text('Sahypa 1 / 128'), findsOneWidget);
+    expect(find.byKey(const Key('book-page-1')), findsOneWidget);
   });
 }

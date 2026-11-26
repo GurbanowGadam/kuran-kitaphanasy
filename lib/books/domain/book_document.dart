@@ -140,9 +140,39 @@ class BookPage {
 }
 
 class BookTocEntry {
-  const BookTocEntry(this.title, this.level, this.page);
+  const BookTocEntry(this.title, this.level, this.page, {this.subtitle});
   final String title;
+
+  /// Nesting depth 0-3, taken from the book's own heading styles.
   final int level, page;
+
+  /// Part name printed with a "I BÖLÜM" line ("Iman-ynanç esaslary").
+  final String? subtitle;
+}
+
+/// Contents entry with its children, for the collapsible contents tree.
+class BookTocNode {
+  BookTocNode(this.index, this.entry);
+
+  /// Position in [BookDocument.toc].
+  final int index;
+  final BookTocEntry entry;
+  final children = <BookTocNode>[];
+}
+
+/// Builds the contents tree from the flat, level-annotated list.
+List<BookTocNode> buildTocTree(List<BookTocEntry> toc) {
+  final roots = <BookTocNode>[];
+  final stack = <BookTocNode>[];
+  for (final (i, entry) in toc.indexed) {
+    final node = BookTocNode(i, entry);
+    while (stack.isNotEmpty && stack.last.entry.level >= entry.level) {
+      stack.removeLast();
+    }
+    (stack.isEmpty ? roots : stack.last.children).add(node);
+    stack.add(node);
+  }
+  return roots;
 }
 
 class BookDocument {

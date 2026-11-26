@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../reader/settings/reader_preferences.dart';
 import '../data/book_repository.dart';
 import '../domain/book_document.dart';
+import 'book_page_view.dart';
+import 'book_reader_settings.dart';
 
-const _minFont = 14.0, _maxFont = 30.0, _defaultFont = 18.0;
+export 'book_page_view.dart' show BookPageView;
 
-/// Page-by-page reader for one bundled book. Pages follow the printed
-/// edition, so "Sahypa N" matches the paper book.
+part 'book_reader_sheets.dart';
+
+/// Reader for one bundled book. Pages follow the printed edition, so the
+/// number under each page matches the paper book.
 class BookReaderPage extends StatefulWidget {
   const BookReaderPage({
     super.key,
@@ -24,13 +29,22 @@ class BookReaderPage extends StatefulWidget {
 }
 
 class _BookReaderPageState extends State<BookReaderPage> {
-  late final String storeKey = 'kitap-${widget.book.id}';
-  late final PreferenceWriter writer = PreferenceWriter(widget.store, storeKey);
+  late final String positionKey = 'kitap-${widget.book.id}';
+  late final positionWriter = PreferenceWriter(widget.store, positionKey);
+  late final settingsWriter = PreferenceWriter(
+    widget.store,
+    BookReaderSettings.storeKey,
+  );
   BookDocument? document;
   bool failed = false;
-  PageController? controller;
+  BookReaderSettings settings = const BookReaderSettings();
+
+  /// Index into [BookDocument.pages] of the page being read.
   int index = 0;
-  double fontSize = _defaultFont;
+
+  PageController? pageController;
+  final itemScroll = ItemScrollController();
+  final itemPositions = ItemPositionsListener.create();
 
   /// Search term highlighted on pages after a search result was opened.
   String highlight = '';
@@ -38,6 +52,7 @@ class _BookReaderPageState extends State<BookReaderPage> {
   @override
   void initState() {
     super.initState();
+    itemPositions.itemPositions.addListener(_trackScroll);
     load();
   }
 
@@ -45,63 +60,92 @@ class _BookReaderPageState extends State<BookReaderPage> {
     setState(() => failed = false);
     try {
       final doc = await widget.repository.load(widget.book);
-      Map<String, dynamic>? saved;
+      Map<String, dynamic>? position, saved;
       try {
-        saved = await widget.store.read(storeKey);
+        position = await widget.store.read(positionKey);
+        saved = await widget.store.read(BookReaderSettings.storeKey);
       } catch (_) {
-        // Lost reading position is recoverable; the text itself is not.
+        // Lost reading position or settings are recoverable; text is not.
       }
       if (!mounted) return;
-      final ok = saved?['version'] == 1;
-      final savedPage = ok ? saved!['page'] : null;
-      final savedFont = ok ? saved!['fontSize'] : null;
+      final page = position?['version'] == 1 ? position!['page'] : null;
       setState(() {
         document = doc;
-        index = (savedPage is int ? doc.indexOf(savedPage) : null) ?? 0;
-        if (savedFont is num) {
-          fontSize = savedFont.toDouble().clamp(_minFont, _maxFont);
-        }
-        controller = PageController(initialPage: index);
+        settings = BookReaderSettings.fromJson(saved);
+        index = (page is int ? doc.indexOf(page) : null) ?? 0;
+        pageController?.dispose();
+        pageController = PageController(initialPage: index);
       });
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
   }
 
-  void save() => writer.schedule({
+  void savePosition() => positionWriter.schedule({
     'version': 1,
     'page': document!.pages[index].number,
-    'fontSize': fontSize,
   });
 
-  void goToIndex(int target, {bool animate = true}) {
-    final doc = document!;
-    target = target.clamp(0, doc.pages.length - 1);
-    if (!animate || MediaQuery.of(context).disableAnimations) {
-      controller!.jumpToPage(target);
-    } else {
-      controller!.animateToPage(
-        target,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
+  void changeSettings(BookReaderSettings next) {
+    final modeChanged = next.mode != settings.mode;
+    setState(() {
+      settings = next;
+      if (modeChanged) {
+        // Keep the page being read when switching between modes.
+        pageController?.dispose();
+        pageController = PageController(initialPage: index);
+      }
+    });
+    settingsWriter.schedule(next.toJson());
+  }
+
+  /// In top-to-bottom mode the current page is the one at the top.
+  void _trackScroll() {
+    final doc = document;
+    if (doc == null || settings.mode != BookScrollMode.scroll) return;
+    final visible = itemPositions.itemPositions.value
+        .where((p) => p.itemTrailingEdge > 0.12)
+        .toList();
+    if (visible.isEmpty) return;
+    final top = visible.reduce((a, b) => a.index < b.index ? a : b).index;
+    if (top != index && top < doc.pages.length) {
+      setState(() => index = top);
+      savePosition();
     }
   }
 
   void goToPage(int number) {
     final i = document!.indexOf(number);
-    if (i != null) goToIndex(i, animate: false);
+    if (i == null) return;
+    if (settings.mode == BookScrollMode.scroll) {
+      if (itemScroll.isAttached) itemScroll.jumpTo(index: i);
+      setState(() => index = i);
+      savePosition();
+    } else {
+      pageController!.jumpToPage(i);
+    }
   }
 
   @override
   void dispose() {
-    writer.dispose();
-    controller?.dispose();
+    itemPositions.itemPositions.removeListener(_trackScroll);
+    positionWriter.dispose();
+    settingsWriter.dispose();
+    pageController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = bookTheme(Theme.of(context), settings.look);
+    return Theme(
+      data: theme,
+      // Sheets opened from the reader must use the reader's colours.
+      child: Builder(builder: _scaffold),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
     final doc = document;
     if (doc == null) return _LoadingOrError(failed: failed, retry: load);
     final colors = Theme.of(context).colorScheme;
@@ -126,7 +170,7 @@ class _BookReaderPageState extends State<BookReaderPage> {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             Text(
-              _sectionFor(doc, number)?.title ?? doc.author,
+              sectionFor(doc, number)?.entry.title ?? doc.author,
               key: const Key('book-section'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -139,127 +183,95 @@ class _BookReaderPageState extends State<BookReaderPage> {
             key: const Key('book-search'),
             tooltip: 'Gözle',
             icon: const Icon(Icons.search),
-            onPressed: () => _openSearch(doc),
+            onPressed: () => _openSearch(context, doc),
           ),
           IconButton(
             key: const Key('book-toc'),
             tooltip: 'Mazmuny',
             icon: const Icon(Icons.toc),
-            onPressed: () => _showToc(doc),
+            onPressed: () => _showToc(context, doc),
           ),
           IconButton(
-            key: const Key('book-text-size'),
-            tooltip: 'Ýazuw ölçegi',
-            icon: const Icon(Icons.text_fields),
-            onPressed: _showFontSize,
+            key: const Key('book-settings'),
+            tooltip: 'Sazlamalar',
+            icon: const Icon(Icons.tune),
+            onPressed: () => _showSettings(context),
           ),
         ],
       ),
       body: Column(
         children: [
-          if (highlight.isNotEmpty)
-            Material(
-              color: colors.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.search,
-                      size: 18,
-                      color: colors.onSecondaryContainer,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '«$highlight» bellendi',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: colors.onSecondaryContainer,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('book-clear-highlight'),
-                      tooltip: 'Belligi aýyr',
-                      icon: const Icon(Icons.close, size: 20),
-                      onPressed: () => setState(() => highlight = ''),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          if (highlight.isNotEmpty) _highlightBar(colors),
           Expanded(
-            child: PageView.builder(
-              key: const Key('book-pages'),
-              controller: controller,
-              itemCount: doc.pages.length,
-              onPageChanged: (i) {
-                setState(() => index = i);
-                save();
-              },
-              itemBuilder: (context, i) => BookPageView(
-                key: Key('book-page-${doc.pages[i].number}'),
-                document: doc,
-                page: doc.pages[i],
-                fontSize: fontSize,
-                highlight: highlight,
-              ),
-            ),
+            child: settings.mode == BookScrollMode.pages
+                ? PageView.builder(
+                    key: const Key('book-pages'),
+                    controller: pageController,
+                    itemCount: doc.pages.length,
+                    onPageChanged: (i) {
+                      setState(() => index = i);
+                      savePosition();
+                    },
+                    itemBuilder: (context, i) => _page(doc, i, false),
+                  )
+                : ScrollablePositionedList.builder(
+                    key: const Key('book-scroll'),
+                    itemScrollController: itemScroll,
+                    itemPositionsListener: itemPositions,
+                    initialScrollIndex: index,
+                    itemCount: doc.pages.length,
+                    itemBuilder: (context, i) => _page(doc, i, true),
+                  ),
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              IconButton(
-                key: const Key('book-prev'),
-                tooltip: 'Öňki sahypa',
-                icon: const Icon(Icons.chevron_left),
-                onPressed: index > 0 ? () => goToIndex(index - 1) : null,
-              ),
-              Expanded(
-                child: TextButton(
-                  key: const Key('book-page-label'),
-                  onPressed: () => _askPage(doc),
-                  child: Text(
-                    'Sahypa $number / ${doc.pages.last.number}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const Key('book-next'),
-                tooltip: 'Indiki sahypa',
-                icon: const Icon(Icons.chevron_right),
-                onPressed: index < doc.pages.length - 1
-                    ? () => goToIndex(index + 1)
-                    : null,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
 
-  /// The last contents entry that starts on or before [pageNumber].
-  BookTocEntry? _sectionFor(BookDocument doc, int pageNumber) {
-    BookTocEntry? best;
-    for (final entry in doc.toc) {
-      if (entry.page <= pageNumber) best = entry;
-    }
-    return best;
-  }
+  Widget _page(BookDocument doc, int i, bool continuous) => SafeArea(
+    top: false,
+    bottom: !continuous || i == doc.pages.length - 1,
+    child: BookPageView(
+      key: Key('book-page-${doc.pages[i].number}'),
+      document: doc,
+      page: doc.pages[i],
+      fontSize: settings.fontSize,
+      highlight: highlight,
+      continuous: continuous,
+    ),
+  );
 
-  Future<void> _askPage(BookDocument doc) async {
+  Widget _highlightBar(ColorScheme colors) => Material(
+    color: colors.secondaryContainer,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Row(
+        children: [
+          Icon(Icons.search, size: 18, color: colors.onSecondaryContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '«$highlight» bellendi',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.onSecondaryContainer,
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('book-clear-highlight'),
+            tooltip: 'Belligi aýyr',
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: () => setState(() => highlight = ''),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _askPage(BuildContext context, BookDocument doc) async {
     final n = await showDialog<int>(
       context: context,
       builder: (_) => _PageDialog(
@@ -277,7 +289,7 @@ class _BookReaderPageState extends State<BookReaderPage> {
     goToPage(best);
   }
 
-  Future<void> _openSearch(BookDocument doc) async {
+  Future<void> _openSearch(BuildContext context, BookDocument doc) async {
     final result = await showModalBottomSheet<(int, String)>(
       context: context,
       isScrollControlled: true,
@@ -290,580 +302,55 @@ class _BookReaderPageState extends State<BookReaderPage> {
     goToPage(result.$1);
   }
 
-  Future<void> _showToc(BookDocument doc) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (ctx) {
-      final colors = Theme.of(ctx).colorScheme;
-      final current = _sectionFor(doc, doc.pages[index].number);
-      return DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .75,
-        maxChildSize: .95,
-        builder: (ctx, scroll) => ListView(
-          key: const Key('book-toc-sheet'),
-          controller: scroll,
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                'Mazmuny',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-            ),
-            for (final (i, entry) in doc.toc.indexed)
-              ListTile(
-                key: Key('book-toc-$i'),
-                dense: true,
-                contentPadding: EdgeInsets.only(
-                  left: 24.0 + 16 * entry.level,
-                  right: 24,
-                ),
-                title: Text(
-                  entry.title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight:
-                        entry.level == 0 && doc.toc.any((e) => e.level > 0)
-                        ? FontWeight.w700
-                        : FontWeight.w400,
-                  ),
-                ),
-                trailing: Text(
-                  '${entry.page}',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-                selected: identical(entry, current),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  goToPage(entry.page);
-                },
-              ),
-          ],
-        ),
-      );
-    },
-  );
-
-  Future<void> _showFontSize() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ýazuw ölçegi',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-              Slider(
-                key: const Key('book-font-slider'),
-                value: fontSize,
-                min: _minFont,
-                max: _maxFont,
-                divisions: 8,
-                label: fontSize.round().toString(),
-                onChanged: (v) {
-                  setSheet(() {});
-                  setState(() => fontSize = v);
-                  save();
-                },
-              ),
-              Text(
-                'Namaz okamak',
-                style: TextStyle(fontFamily: 'NotoSerif', fontSize: fontSize),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _PageDialog extends StatefulWidget {
-  const _PageDialog({required this.first, required this.last});
-  final int first, last;
-
-  @override
-  State<_PageDialog> createState() => _PageDialogState();
-}
-
-class _PageDialogState extends State<_PageDialog> {
-  final field = TextEditingController();
-
-  @override
-  void dispose() {
-    field.dispose();
-    super.dispose();
-  }
-
-  void submit() {
-    final n = int.tryParse(field.text.trim());
-    if (n != null) Navigator.pop(context, n);
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Sahypa geç'),
-    content: TextField(
-      key: const Key('book-page-field'),
-      controller: field,
-      autofocus: true,
-      keyboardType: TextInputType.number,
-      decoration: InputDecoration(hintText: '${widget.first} – ${widget.last}'),
-      onSubmitted: (_) => submit(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Ýatyr'),
-      ),
-      FilledButton(
-        key: const Key('book-page-go'),
-        onPressed: submit,
-        child: const Text('Geç'),
-      ),
-    ],
-  );
-}
-
-class _SearchSheet extends StatefulWidget {
-  const _SearchSheet({required this.document, required this.initial});
-  final BookDocument document;
-  final String initial;
-
-  @override
-  State<_SearchSheet> createState() => _SearchSheetState();
-}
-
-class _SearchSheetState extends State<_SearchSheet> {
-  late final field = TextEditingController(text: widget.initial);
-  List<BookSearchHit> hits = const [];
-  String query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    run(widget.initial);
-  }
-
-  void run(String text) => setState(() {
-    query = text.trim();
-    hits = searchBook(widget.document, query);
-  });
-
-  @override
-  void dispose() {
-    field.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .85,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              key: const Key('book-search-field'),
-              controller: field,
-              autofocus: widget.initial.isEmpty,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Kitapda gözle (meselem: teýemmüm)',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: run,
-              onSubmitted: run,
-            ),
-          ),
-          Expanded(
-            child: query.length < 2
-                ? _hint('Azyndan iki harp ýazyň.')
-                : hits.isEmpty
-                ? _hint('Hiç zat tapylmady.')
-                : ListView.separated(
-                    key: const Key('book-search-results'),
-                    padding: EdgeInsets.only(
-                      bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    itemCount: hits.length + 1,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                          child: Text(
-                            hits.length >= 200
-                                ? '200-den köp netije; has anyk ýazyň.'
-                                : '${hits.length} netije',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        );
-                      }
-                      final hit = hits[i - 1];
-                      return ListTile(
-                        key: Key('book-search-hit-${i - 1}'),
-                        leading: Text(
-                          '${hit.page}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: colors.primary,
-                          ),
-                        ),
-                        minLeadingWidth: 32,
-                        title: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: hit.before),
-                              TextSpan(
-                                text: hit.match,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  backgroundColor: colors.tertiaryContainer,
-                                  color: colors.onTertiaryContainer,
-                                ),
-                              ),
-                              TextSpan(text: hit.after),
-                            ],
-                          ),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, height: 1.4),
-                        ),
-                        onTap: () => Navigator.pop(context, (hit.page, query)),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hint(String text) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
-  );
-}
-
-class _LoadingOrError extends StatelessWidget {
-  const _LoadingOrError({required this.failed, required this.retry});
-  final bool failed;
-  final VoidCallback retry;
-
-  @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    return Scaffold(
-      key: Key(failed ? 'book-load-error' : 'book-loading'),
-      appBar: AppBar(
-        leading: IconButton(
-          key: const Key('book-back'),
-          tooltip: 'Kitaphana',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ),
-      body: Center(
-        child: failed
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Kitap ýüklenmedi. Çaklama tekst görkezilmeýär.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  FilledButton(
-                    key: const Key('book-retry'),
-                    onPressed: retry,
-                    child: const Text('Täzeden synanyş'),
-                  ),
-                ],
-              )
-            : SizedBox(
-                width: 112,
-                child: LinearProgressIndicator(
-                  value: media.disableAnimations ? 0 : null,
-                ),
-              ),
-      ),
-    );
-  }
-}
-
-/// One printed page: blocks in order, then its footnotes.
-class BookPageView extends StatelessWidget {
-  const BookPageView({
-    super.key,
-    required this.document,
-    required this.page,
-    required this.fontSize,
-    this.highlight = '',
-  });
-  final BookDocument document;
-  final BookPage page;
-  final double fontSize;
-  final String highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final body = TextStyle(
-      fontFamily: 'NotoSerif',
-      fontSize: fontSize,
-      height: 1.55,
-      color: colors.onSurface,
-    );
-    final scale = fontSize / document.bodySize;
-    return ListView(
-      key: PageStorageKey('book-scroll-${page.number}'),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final block in page.blocks)
-                  _block(context, block, body, scale),
-                if (page.notes.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: 96,
-                      child: Divider(color: colors.outline, height: 16),
-                    ),
-                  ),
-                  for (final note in page.notes)
-                    _note(context, note, body, scale),
-                ],
-                const SizedBox(height: 16),
-                Text(
-                  '— ${page.number} —',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _block(
-    BuildContext context,
-    BookBlock block,
-    TextStyle body,
-    double scale,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    return switch (block) {
-      BookHeading(:final text, :final size) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 14, 0, 8),
-        child: Text.rich(
-          _highlighted(text, const TextStyle(), context),
-          textAlign: TextAlign.center,
-          style: body.copyWith(
-            fontSize: fontSize * (size > document.bodySize * 1.2 ? 1.2 : 1.08),
-            fontWeight: FontWeight.w700,
-            height: 1.35,
-            color: colors.primary,
-          ),
-        ),
-      ),
-      BookImage() => _image(context, block, scale),
-      BookParagraph() => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text.rich(
-          _paragraph(context, block, body),
-          textAlign: switch (block.align) {
-            BookAlign.center => TextAlign.center,
-            BookAlign.verse => TextAlign.start,
-            BookAlign.justify => TextAlign.justify,
-          },
-        ),
-      ),
-    };
-  }
-
-  Widget _image(BuildContext context, BookImage image, double scale) {
-    final colors = Theme.of(context).colorScheme;
-    final ink = image.kind == BookImageKind.ink;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = (image.width * scale).clamp(0.0, constraints.maxWidth);
-          final picture = Image.asset(
-            image.asset,
-            width: width,
-            height: width * image.height / image.width,
-            fit: BoxFit.contain,
-            color: ink ? colors.onSurface : null,
-            colorBlendMode: ink ? BlendMode.srcIn : null,
-            filterQuality: FilterQuality.medium,
-            semanticLabel: image.alt.isEmpty
-                ? (ink ? 'Arapça ýazgy' : 'Surat')
-                : image.alt,
-            errorBuilder: (_, _, _) => Text(
-              'Surat ýüklenmedi.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.error),
-            ),
-          );
-          return Center(
-            child: ink
-                ? picture
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: picture,
-                  ),
-          );
+  Future<void> _showToc(BuildContext context, BookDocument doc) async {
+    final result = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (ctx) => _TocSheet(
+        document: doc,
+        current: sectionFor(doc, doc.pages[index].number),
+        askPage: () {
+          Navigator.pop(ctx);
+          _askPage(context, doc);
         },
       ),
     );
+    if (result != null && mounted) goToPage(result);
   }
 
-  Widget _note(
-    BuildContext context,
-    BookNote note,
-    TextStyle body,
-    double scale,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    final small = body.copyWith(
-      fontSize: fontSize * .78,
-      height: 1.45,
-      color: colors.onSurfaceVariant,
-    );
-    return Padding(
-      key: Key('book-note-${page.number}-${note.label}'),
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: fontSize * 1.6,
-            child: Text(
-              note.label,
-              style: small.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colors.primary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final block in note.blocks)
-                  switch (block) {
-                    BookImage() => Align(
-                      alignment: Alignment.centerLeft,
-                      child: _image(context, block, scale * 1.15),
-                    ),
-                    BookParagraph() => Text.rich(
-                      _paragraph(context, block, small),
-                    ),
-                    BookHeading(:final text) => Text(text, style: small),
-                  },
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  TextSpan _paragraph(
-    BuildContext context,
-    BookParagraph block,
-    TextStyle base,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    return TextSpan(
-      style: base,
-      children: [
-        if (!block.continues && block.align == BookAlign.justify)
-          WidgetSpan(child: SizedBox(width: (base.fontSize ?? 16) * 1.3)),
-        for (final span in block.spans)
-          if (span.sup)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.top,
-              child: Text(
-                span.text,
-                style: TextStyle(
-                  fontFamily: 'NotoSerif',
-                  fontSize: (base.fontSize ?? 16) * .62,
-                  fontWeight: FontWeight.w700,
-                  color: colors.primary,
-                ),
-              ),
-            )
-          else
-            _highlighted(
-              span.text,
-              TextStyle(
-                fontWeight: span.bold ? FontWeight.w700 : null,
-                fontStyle: span.italic ? FontStyle.italic : null,
-              ),
-              context,
-            ),
-      ],
-    );
-  }
-
-  /// [text] with every case-insensitive occurrence of [highlight] marked.
-  TextSpan _highlighted(String text, TextStyle style, BuildContext context) {
-    final needle = highlight.toLowerCase();
-    if (needle.length < 2) return TextSpan(text: text, style: style);
-    final hay = text.toLowerCase();
-    final colors = Theme.of(context).colorScheme;
-    final mark = style.copyWith(
-      backgroundColor: colors.tertiaryContainer,
-      color: colors.onTertiaryContainer,
-    );
-    final parts = <TextSpan>[];
-    var from = 0;
-    while (true) {
-      final at = hay.indexOf(needle, from);
-      if (at < 0) break;
-      if (at > from) parts.add(TextSpan(text: text.substring(from, at)));
-      parts.add(
-        TextSpan(text: text.substring(at, at + needle.length), style: mark),
+  Future<void> _showSettings(BuildContext context) =>
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (ctx) =>
+            _SettingsSheet(initial: settings, onChanged: changeSettings),
       );
-      from = at + needle.length;
+}
+
+/// The contents node shown for [pageNumber]: the first section that starts
+/// on that page, otherwise the last one (in book order) that started before.
+BookTocNode? sectionFor(BookDocument doc, int pageNumber) {
+  final nodes = <BookTocNode>[];
+  void flatten(List<BookTocNode> list) {
+    for (final node in list) {
+      nodes.add(node);
+      flatten(node.children);
     }
-    if (parts.isEmpty) return TextSpan(text: text, style: style);
-    if (from < text.length) parts.add(TextSpan(text: text.substring(from)));
-    return TextSpan(style: style, children: parts);
   }
+
+  flatten(buildTocTree(doc.toc));
+  for (final node in nodes) {
+    if (node.entry.page == pageNumber) return node;
+  }
+  BookTocNode? best;
+  for (final node in nodes) {
+    if (node.entry.page < pageNumber &&
+        (best == null || node.entry.page >= best.entry.page)) {
+      best = node;
+    }
+  }
+  return best;
 }
