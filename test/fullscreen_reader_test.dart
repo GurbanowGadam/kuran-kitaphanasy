@@ -23,13 +23,15 @@ Future<void> doubleTap(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('320px fixed left cluster and home pinned far right', (t) async {
+  testWidgets('320px fixed left cluster and surah list pinned far right', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(320, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     await openReader(t);
-    final keys = ['reader-fullscreen', 'reader-settings', 'surah-menu'];
+    final keys = ['reader-fullscreen', 'reader-settings', 'bookmarks-menu'];
     var right = 8.0;
     for (final key in keys) {
       final rect = t.getRect(find.byKey(Key(key)));
@@ -37,7 +39,8 @@ void main() {
       expect(rect.width, greaterThanOrEqualTo(40));
       right = rect.right;
     }
-    expect(t.getRect(find.byKey(const Key('back-library'))).right, 312);
+    expect(t.getRect(find.byKey(const Key('surah-menu'))).right, 312);
+    expect(find.byKey(const Key('back-library')), findsNothing);
     expect(t.takeException(), isNull);
   });
   testWidgets(

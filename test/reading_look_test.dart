@@ -64,5 +64,16 @@ void main() {
     );
     await t.pump(const Duration(seconds: 1));
     expect((await store.read('quran'))?['look'], 'sepia');
+    await t.tap(find.byTooltip('Ýap'));
+    await t.pumpAndSettle();
+
+    // The "Arapça + Türkmençe" menu opens in cream as well.
+    await t.tap(find.byKey(const Key('mode-dropdown')));
+    await t.pumpAndSettle();
+    final item = find.byKey(const Key('mode-arabic'));
+    final menu = t.widget<Material>(
+      find.ancestor(of: item, matching: find.byType(Material)).last,
+    );
+    expect(menu.color, const Color(0xffefe2c6));
   });
 }

@@ -963,12 +963,6 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                       icon: const Icon(Icons.settings_outlined),
                                     ),
                                     IconButton(
-                                      key: const Key('surah-menu'),
-                                      tooltip: 'Süreler',
-                                      onPressed: () => surahs(data),
-                                      icon: const Icon(Icons.list_alt_outlined),
-                                    ),
-                                    IconButton(
                                       key: const Key('bookmarks-menu'),
                                       tooltip: 'Bellikler',
                                       onPressed: () => showBookmarks(data),
@@ -996,7 +990,14 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                       ),
                                     ),
                                     const Spacer(),
-                                    homeButton(),
+                                    // Pinned where the library (home) button
+                                    // was; Kitaphana is reached with Back.
+                                    IconButton(
+                                      key: const Key('surah-menu'),
+                                      tooltip: 'Süreler',
+                                      onPressed: () => surahs(data),
+                                      icon: const Icon(Icons.list_alt_outlined),
+                                    ),
                                   ],
                                 ),
                             ],

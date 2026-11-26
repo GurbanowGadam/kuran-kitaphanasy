@@ -342,6 +342,29 @@ void main() {
     }
   });
 
+  testWidgets('contents and search sheets follow the Krem look', (t) async {
+    final store = MemoryReaderStore();
+    await store.write('kitap-sazlamalar', {'version': 1, 'look': 'sepia'});
+    await openReader(t, 'namaz', store: store);
+    Color? sheetColor() => t
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(BottomSheet),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+    await openToc(t);
+    expect(sheetColor(), const Color(0xfff6ecd8));
+    Navigator.of(t.element(find.byKey(const Key('book-toc-sheet')))).pop();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('book-search')));
+    await t.pumpAndSettle();
+    expect(sheetColor(), const Color(0xfff6ecd8));
+  });
+
   testWidgets('contents list clears the system navigation bar', (t) async {
     t.view.padding = const FakeViewPadding(bottom: 144);
     t.view.devicePixelRatio = 3;

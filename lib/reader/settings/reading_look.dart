@@ -54,12 +54,28 @@ const _seed = Color(0xff18685f);
 ThemeData readingTheme(ThemeData inherited, ReadingLook look) {
   final palette = _palette(look);
   if (palette == null) return inherited;
-  final scheme = ColorScheme.fromSeed(
+  var scheme = ColorScheme.fromSeed(
     seedColor: _seed,
     brightness: palette.brightness,
     surface: palette.surface,
     onSurface: palette.onSurface,
   );
+  if (look == ReadingLook.sepia) {
+    // Menus, sheets and bars use the container tones, not `surface`; the
+    // seed alone would make them greenish white on cream pages.
+    scheme = scheme.copyWith(
+      surfaceContainerLowest: const Color(0xfffaf3e4),
+      surfaceContainerLow: const Color(0xfff6ecd8),
+      surfaceContainer: const Color(0xffefe2c6),
+      surfaceContainerHigh: const Color(0xffe9dabb),
+      surfaceContainerHighest: const Color(0xffe2d1af),
+      surfaceBright: const Color(0xfffaf3e4),
+      surfaceDim: const Color(0xffe2d3b3),
+      onSurfaceVariant: const Color(0xff5e4e3a),
+      outline: const Color(0xff8f7c62),
+      outlineVariant: const Color(0xffd6c6a6),
+    );
+  }
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,

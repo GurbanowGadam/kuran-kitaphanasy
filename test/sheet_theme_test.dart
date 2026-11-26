@@ -10,7 +10,7 @@ void main() {
       (t) async {
         await openReader(t);
         if (dark) {
-          await t.tap(find.byKey(const Key('back-library')));
+          await t.binding.handlePopRoute(); // Kitaphana: system Back
           await t.pumpAndSettle();
           await setDarkTheme(t);
           await t.tap(find.byKey(const Key('book-quran')));

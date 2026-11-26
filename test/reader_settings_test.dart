@@ -96,7 +96,7 @@ void main() {
           )
           .itemPositionsNotifier!;
       final offset = scroll.itemPositions.value.first.itemLeadingEdge;
-      await t.tap(find.byKey(const Key('back-library')));
+      await t.binding.handlePopRoute(); // Kitaphana: system Back
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('book-quran')));
       await t.pumpAndSettle();
@@ -188,7 +188,7 @@ void main() {
         Brightness.dark,
       );
       await close(t);
-      await t.tap(find.byKey(const Key('back-library')));
+      await t.binding.handlePopRoute(); // Kitaphana: system Back
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('book-quran')))).brightness,

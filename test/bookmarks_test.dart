@@ -295,9 +295,13 @@ void main() {
 
           await start();
           expect(find.byKey(const Key('bookmarks-menu')), findsOneWidget);
+          // The surah list sits at the far end, where the library
+          // button used to be.
           expect(
-            t.getCenter(find.byKey(const Key('bookmarks-menu'))).dx,
-            greaterThan(t.getCenter(find.byKey(const Key('surah-menu'))).dx),
+            t.getCenter(find.byKey(const Key('surah-menu'))).dx,
+            greaterThan(
+              t.getCenter(find.byKey(const Key('bookmarks-menu'))).dx,
+            ),
           );
           final target = find.byKey(
             Key(mode == 'arabic' ? 'arabic-flow-1' : 'translation-t1'),

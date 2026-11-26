@@ -152,7 +152,7 @@ void main() {
     (t) async {
       final store = MemoryReaderStore();
       await open(t, store);
-      await t.tap(find.byKey(const Key('back-library')));
+      await t.binding.handlePopRoute(); // Kitaphana: system Back
       await t.pumpAndSettle();
       await setDarkTheme(t);
       await t.pumpWidget(const SizedBox());

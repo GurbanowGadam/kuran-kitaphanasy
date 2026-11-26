@@ -10,7 +10,7 @@ void main() {
     ) async {
       await openReader(t);
       if (dark) {
-        await t.tap(find.byKey(const Key('back-library')));
+        await t.binding.handlePopRoute(); // Kitaphana: system Back
         await t.pumpAndSettle();
         await setDarkTheme(t);
         await t.tap(find.byKey(const Key('book-quran')));
@@ -32,7 +32,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Sahypa 2 (2/9)'), findsOneWidget);
       expect(find.byKey(const Key('surah-menu')), findsOneWidget);
-      expect(find.byKey(const Key('back-library')), findsOneWidget);
+      // The library button gave its place to the surah list (Back returns).
+      expect(find.byKey(const Key('back-library')), findsNothing);
     });
   }
 }

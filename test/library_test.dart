@@ -18,7 +18,7 @@ void main() {
     expect(saved, greaterThan(0));
     await t.drag(find.byKey(const Key('quran-pages')), const Offset(-650, 0));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('back-library')));
+    await t.binding.handlePopRoute(); // Kitaphana: system Back
     await t.pumpAndSettle();
     expect(find.text('9 sahypa · synag nusgasy'), findsNothing);
     expect(find.byKey(const Key('book-quran')), findsOneWidget);
