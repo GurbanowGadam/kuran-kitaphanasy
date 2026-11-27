@@ -101,10 +101,12 @@ class _BookReaderPageState extends State<BookReaderPage> {
     settingsWriter.schedule(next.toJson());
   }
 
-  /// Text size after a two-finger pinch by [factor], in whole points.
-  double pinchedSize(double factor) => (settings.fontSize * factor)
-      .roundToDouble()
-      .clamp(bookMinFont, bookMaxFont);
+  /// Text size when the current two-finger pinch began.
+  double pinchBase = bookDefaultFont;
+
+  /// Text size during a pinch by [factor], in whole points.
+  double pinchedSize(double factor) =>
+      (pinchBase * factor).roundToDouble().clamp(bookMinFont, bookMaxFont);
 
   /// In top-to-bottom mode the current page is the one at the top.
   void _trackScroll() {
@@ -219,13 +221,14 @@ class _BookReaderPageState extends State<BookReaderPage> {
           if (highlight.isNotEmpty) _highlightBar(colors),
           Expanded(
             child: PinchTextSize(
+              onStart: () => pinchBase = settings.fontSize,
               onScale: (f) {
                 final size = pinchedSize(f);
                 if (size != settings.fontSize) {
                   changeSettings(settings.copyWith(fontSize: size));
                 }
               },
-              preview: (f) => pinchedSize(f).round().toString(),
+              label: () => settings.fontSize.round().toString(),
               child: settings.mode == BookScrollMode.pages
                   ? PageView.builder(
                       key: const Key('book-pages'),

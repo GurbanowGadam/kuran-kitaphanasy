@@ -124,7 +124,8 @@ void main() {
       await b.moveTo(center + Offset(50 + 5.0 * i, 0));
       await t.pump();
     }
-    expect(size(), 20, reason: 'applied once, when the fingers lift');
+    expect(size(), 30, reason: 'live, before the fingers lift');
+    expect(find.text('Harplar: 30'), findsOneWidget);
     await a.up();
     await b.up();
     await t.pumpAndSettle();

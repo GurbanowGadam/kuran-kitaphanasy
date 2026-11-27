@@ -389,11 +389,14 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
   ReadingLook look = ReadingLook.app;
   double arabicSize = 34, translationSize = 20;
 
-  /// Both text sizes after a two-finger pinch by [factor], in whole points,
-  /// within the same limits as the settings sliders.
+  /// Text sizes when the current two-finger pinch began.
+  (double, double) pinchBase = (34, 20);
+
+  /// Both text sizes during a pinch by [factor], in whole points, within the
+  /// same limits as the settings sliders.
   (double, double) pinchedSizes(double factor) => (
-    (arabicSize * factor).roundToDouble().clamp(24, 48),
-    (translationSize * factor).roundToDouble().clamp(14, 32),
+    (pinchBase.$1 * factor).roundToDouble().clamp(24, 48),
+    (pinchBase.$2 * factor).roundToDouble().clamp(14, 32),
   );
   TextAlign alignment = TextAlign.justify;
 
@@ -800,6 +803,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                   behavior: HitTestBehavior.translucent,
                   onDoubleTap: fullscreen ? () => setFullscreen(false) : null,
                   child: PinchTextSize(
+                    onStart: () => pinchBase = (arabicSize, translationSize),
                     onScale: (f) {
                       final (arabic, translation) = pinchedSizes(f);
                       if (arabic == arabicSize &&
@@ -811,13 +815,10 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                         translationSize = translation;
                       });
                     },
-                    preview: (f) {
-                      final (arabic, translation) = pinchedSizes(f);
-                      return switch (mode) {
-                        'arabic' => '${arabic.round()}',
-                        'translation' => '${translation.round()}',
-                        _ => '${arabic.round()} · ${translation.round()}',
-                      };
+                    label: () => switch (mode) {
+                      'arabic' => '${arabicSize.round()}',
+                      'translation' => '${translationSize.round()}',
+                      _ => '${arabicSize.round()} · ${translationSize.round()}',
                     },
                     child: Stack(
                       fit: StackFit.expand,
