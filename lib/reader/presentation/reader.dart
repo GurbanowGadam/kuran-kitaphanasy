@@ -652,12 +652,15 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
         unawaited(returnToLibrary());
       }
     },
-    child: Theme(
-      data: readerTheme,
-      child: Builder(
-        builder: (context) => FutureBuilder<ReaderData>(
-          future: source,
-          builder: (context, snapshot) {
+    // The saved look is only known once [source] completes (it is restored
+    // without setState), so the theme is chosen inside the FutureBuilder.
+    // Choosing it above showed the app colours until the next rebuild.
+    child: FutureBuilder<ReaderData>(
+      future: source,
+      builder: (_, snapshot) => Theme(
+        data: readerTheme,
+        child: Builder(
+          builder: (context) {
             if (!snapshot.hasData) {
               return Scaffold(
                 body: SafeArea(

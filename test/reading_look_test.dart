@@ -76,4 +76,26 @@ void main() {
     );
     expect(menu.color, const Color(0xffefe2c6));
   });
+
+  testWidgets('saved Krem look is used from the first frame of the reader', (
+    t,
+  ) async {
+    final store = MemoryReaderStore();
+    await store.write(
+      'quran',
+      ReaderPreferences(look: ReadingLook.sepia).toJson(),
+    );
+    await t.pumpWidget(QuranApp(data: Future.value(fixture()), store: store));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('book-quran')));
+    await t.pumpAndSettle();
+    // Without any change in the reader, everything inside is already Krem.
+    for (final key in ['quran-pages', 'reader-gestures']) {
+      expect(
+        Theme.of(t.element(find.byKey(Key(key)))).colorScheme.surface,
+        const Color(0xfff3e7cf),
+        reason: key,
+      );
+    }
+  });
 }

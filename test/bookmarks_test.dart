@@ -385,4 +385,59 @@ void main() {
       );
     }
   }
+
+  for (final count in [0, 1, 30]) {
+    testWidgets(
+      'bookmark list with $count items fits its content, then scrolls',
+      (t) async {
+        final store = MemoryReaderStore();
+        await store.write('quran.bookmarks', {
+          'version': 1,
+          'items': [
+            for (var i = 0; i < count; i++)
+              {
+                'name': 'Bellik $i',
+                'page': 2,
+                'surah': 2,
+                'ayah': 2,
+                'mode': 'translation',
+              },
+          ],
+        });
+        await t.pumpWidget(
+          MaterialApp(
+            home: Reader(
+              data: Future.value(fixture()),
+              store: store,
+              goHome: () {},
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('bookmarks-menu')));
+        await t.pumpAndSettle();
+        final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
+        final height = t
+            .getSize(find.byKey(const Key('bookmarks-sheet')))
+            .height;
+        if (count < 30) {
+          expect(
+            height,
+            lessThan(screen * .35),
+            reason: 'only as tall as needed',
+          );
+        } else {
+          expect(height, closeTo(screen * .72, 30), reason: 'capped');
+          final list = find.descendant(
+            of: find.byKey(const Key('bookmarks-sheet')),
+            matching: find.byType(Scrollable),
+          );
+          expect(
+            t.state<ScrollableState>(list).position.maxScrollExtent,
+            greaterThan(0),
+          );
+        }
+      },
+    );
+  }
 }

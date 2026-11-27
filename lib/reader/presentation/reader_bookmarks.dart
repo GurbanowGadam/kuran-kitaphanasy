@@ -322,14 +322,19 @@ extension _ReaderBookmarks on _ReaderState {
   void showBookmarks(ReaderData data) => sheet(
     'Bellikler',
     StatefulBuilder(
+      // Like footnotes: only as tall as the list, up to the sheet's limit,
+      // after which the list scrolls.
       builder: (ctx, update) => bookmarks.isEmpty
-          ? const Center(
+          ? const Padding(
+              padding: EdgeInsets.fromLTRB(24, 16, 24, 32),
               child: Text(
                 'Entek bellik ýok.\nBellik goşmak üçin aýaty basyp saklaň.',
                 textAlign: TextAlign.center,
               ),
             )
           : ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 8),
               children: [
                 for (final b in List<_Bookmark>.of(bookmarks))
                   ListTile(
@@ -394,6 +399,7 @@ extension _ReaderBookmarks on _ReaderState {
             ),
     ),
     key: 'bookmarks-sheet',
+    fitContent: true,
   );
 
   Future<void> jumpToBookmark(_Bookmark b, ReaderData data) async {

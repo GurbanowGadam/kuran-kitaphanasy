@@ -301,7 +301,7 @@ void main() {
     await openPanel(t, a);
     expect(
       t.getSize(find.byKey(const Key('audio-panel'))).height,
-      lessThanOrEqualTo(108),
+      lessThanOrEqualTo(90),
     );
     for (final key in [
       'audio-reciter',

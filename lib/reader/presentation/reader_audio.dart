@@ -171,7 +171,7 @@ extension _ReaderAudio on _ReaderState {
                   ),
                   Expanded(
                     child: SizedBox(
-                      height: 44,
+                      height: 24,
                       child: _SurahAudioSeek(
                         key: ValueKey('${a.reciterId}/${a.surah}'),
                         total: total,
@@ -391,35 +391,44 @@ class _SurahAudioSeekState extends State<_SurahAudioSeek>
     message: widget.enabled
         ? 'Süräniň wagty boýunça geç'
         : 'Süräniň wagty elýeterli däl',
-    child: Slider(
-      key: const Key('audio-seek'),
-      value: (draft ?? displayed).clamp(0.0, widget.total),
-      max: widget.total,
-      label: label(draft ?? displayed),
-      semanticFormatterCallback: (value) => widget.enabled
-          ? 'Süräniň wagty: ${label(value)} / ${label(widget.total)}'
-          : 'Süräniň wagty elýeterli däl',
-      onChanged: seeking || !widget.enabled
-          ? null
-          : (value) => setState(() => draft = value),
-      onChangeEnd: seeking || !widget.enabled
-          ? null
-          : (value) async {
-              setState(() {
-                seeking = true;
-                draft = value;
-              });
-              try {
-                await widget.seek(target(value));
-              } finally {
-                if (mounted) {
-                  setState(() {
-                    seeking = false;
-                    draft = null;
-                  });
+    child: SliderTheme(
+      // Thin timeline: small thumb and touch halo, no extra side padding.
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 3,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      child: Slider(
+        key: const Key('audio-seek'),
+        value: (draft ?? displayed).clamp(0.0, widget.total),
+        max: widget.total,
+        label: label(draft ?? displayed),
+        semanticFormatterCallback: (value) => widget.enabled
+            ? 'Süräniň wagty: ${label(value)} / ${label(widget.total)}'
+            : 'Süräniň wagty elýeterli däl',
+        onChanged: seeking || !widget.enabled
+            ? null
+            : (value) => setState(() => draft = value),
+        onChangeEnd: seeking || !widget.enabled
+            ? null
+            : (value) async {
+                setState(() {
+                  seeking = true;
+                  draft = value;
+                });
+                try {
+                  await widget.seek(target(value));
+                } finally {
+                  if (mounted) {
+                    setState(() {
+                      seeking = false;
+                      draft = null;
+                    });
+                  }
                 }
-              }
-            },
+              },
+      ),
     ),
   );
 }
