@@ -13,6 +13,7 @@ import 'surah_picker_list.dart';
 import '../settings/reader_preferences.dart';
 import '../settings/reading_look.dart';
 import 'page_scroll.dart';
+import 'pinch_text_size.dart';
 import 'reader_paging.dart';
 import 'sajdah_marker.dart';
 part '../settings/reader_settings_sheet.dart';
@@ -387,6 +388,13 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
   /// Reading colours for this book; [ReadingLook.app] follows Sazlamalar.
   ReadingLook look = ReadingLook.app;
   double arabicSize = 34, translationSize = 20;
+
+  /// Both text sizes after a two-finger pinch by [factor], in whole points,
+  /// within the same limits as the settings sliders.
+  (double, double) pinchedSizes(double factor) => (
+    (arabicSize * factor).roundToDouble().clamp(24, 48),
+    (translationSize * factor).roundToDouble().clamp(14, 32),
+  );
   TextAlign alignment = TextAlign.justify;
 
   ThemeData? cachedReaderTheme, cachedInheritedTheme;
@@ -791,126 +799,150 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                   key: const Key('reader-gestures'),
                   behavior: HitTestBehavior.translucent,
                   onDoubleTap: fullscreen ? () => setFullscreen(false) : null,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Column(
-                        children: [
-                          Expanded(
-                            child: vertical
-                                ? SizedBox(
-                                    key: viewportKey,
-                                    child: LayoutBuilder(
-                                      builder: (context, constraints) =>
-                                          ScrollablePositionedList.builder(
-                                            key: const Key('vertical-pages'),
-                                            itemScrollController: itemScroll,
-                                            itemPositionsListener:
-                                                itemPositions,
-                                            scrollOffsetController:
-                                                scrollOffset,
-                                            initialScrollIndex: selected,
-                                            initialAlignment:
-                                                -(offsets[selected + 1] ?? 0) /
-                                                constraints.maxHeight,
-                                            itemCount: data.pages.length,
-                                            minCacheExtent: 0,
-                                            itemBuilder: (_, i) => Center(
-                                              child: ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                      maxWidth: 900,
-                                                    ),
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.fromLTRB(
-                                                        20,
-                                                        16,
-                                                        20,
-                                                        0,
+                  child: PinchTextSize(
+                    onScale: (f) {
+                      final (arabic, translation) = pinchedSizes(f);
+                      if (arabic == arabicSize &&
+                          translation == translationSize) {
+                        return;
+                      }
+                      changeState(() {
+                        arabicSize = arabic;
+                        translationSize = translation;
+                      });
+                    },
+                    preview: (f) {
+                      final (arabic, translation) = pinchedSizes(f);
+                      return switch (mode) {
+                        'arabic' => '${arabic.round()}',
+                        'translation' => '${translation.round()}',
+                        _ => '${arabic.round()} · ${translation.round()}',
+                      };
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Column(
+                          children: [
+                            Expanded(
+                              child: vertical
+                                  ? SizedBox(
+                                      key: viewportKey,
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) =>
+                                            ScrollablePositionedList.builder(
+                                              key: const Key('vertical-pages'),
+                                              itemScrollController: itemScroll,
+                                              itemPositionsListener:
+                                                  itemPositions,
+                                              scrollOffsetController:
+                                                  scrollOffset,
+                                              initialScrollIndex: selected,
+                                              initialAlignment:
+                                                  -(offsets[selected + 1] ??
+                                                      0) /
+                                                  constraints.maxHeight,
+                                              itemCount: data.pages.length,
+                                              minCacheExtent: 0,
+                                              itemBuilder: (_, i) => Center(
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        maxWidth: 900,
                                                       ),
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .stretch,
-                                                    children: [
-                                                      pageContent(
-                                                        data.pages[i],
-                                                        data,
-                                                      ),
-                                                      Padding(
-                                                        padding:
-                                                            const EdgeInsets.only(
-                                                              bottom: 16,
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.fromLTRB(
+                                                          20,
+                                                          16,
+                                                          20,
+                                                          0,
+                                                        ),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .stretch,
+                                                      children: [
+                                                        pageContent(
+                                                          data.pages[i],
+                                                          data,
+                                                        ),
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets.only(
+                                                                bottom: 16,
+                                                              ),
+                                                          child: Text(
+                                                            'Sahypa ${i + 1}',
+                                                            key: Key(
+                                                              'page-end-${data.pages[i].id}',
                                                             ),
-                                                        child: Text(
-                                                          'Sahypa ${i + 1}',
-                                                          key: Key(
-                                                            'page-end-${data.pages[i].id}',
+                                                            textAlign: TextAlign
+                                                                .center,
+                                                            style:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .textTheme
+                                                                    .labelMedium,
                                                           ),
-                                                          textAlign:
-                                                              TextAlign.center,
-                                                          style:
-                                                              Theme.of(context)
-                                                                  .textTheme
-                                                                  .labelMedium,
                                                         ),
-                                                      ),
-                                                      Divider(
-                                                        key: Key(
-                                                          'page-divider-${data.pages[i].id}',
+                                                        Divider(
+                                                          key: Key(
+                                                            'page-divider-${data.pages[i].id}',
+                                                          ),
+                                                          thickness: .8,
                                                         ),
-                                                        thickness: .8,
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
+                                      ),
+                                    )
+                                  : PageView.builder(
+                                      key: const Key('quran-pages'),
+                                      controller: pages,
+                                      // Türkmen-only follows ordinary LTR books;
+                                      // Arabic-containing modes retain RTL paging.
+                                      reverse: mode != 'translation',
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: data.pages.length,
+                                      onPageChanged: (i) => changeState(() {
+                                        selected = i;
+                                        activeSurah = null;
+                                      }),
+                                      itemBuilder: (_, i) =>
+                                          pageBody(data.pages[i], data),
                                     ),
-                                  )
-                                : PageView.builder(
-                                    key: const Key('quran-pages'),
-                                    controller: pages,
-                                    // Türkmen-only follows ordinary LTR books;
-                                    // Arabic-containing modes retain RTL paging.
-                                    reverse: mode != 'translation',
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: data.pages.length,
-                                    onPageChanged: (i) => changeState(() {
-                                      selected = i;
-                                      activeSurah = null;
-                                    }),
-                                    itemBuilder: (_, i) =>
-                                        pageBody(data.pages[i], data),
-                                  ),
-                          ),
-                        ],
-                      ),
-                      if (showFullscreenHint)
-                        Positioned(
-                          left: 20,
-                          right: 20,
-                          bottom: 24,
-                          child: IgnorePointer(
-                            child: SafeArea(
-                              child: Material(
-                                color: chromeColor,
-                                borderRadius: BorderRadius.circular(8),
-                                elevation: 2,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(12),
-                                  child: Text(
-                                    'Doly ekrandan çykmak üçin ekrana iki gezek basyň.',
-                                    textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                        if (showFullscreenHint)
+                          Positioned(
+                            left: 20,
+                            right: 20,
+                            bottom: 24,
+                            child: IgnorePointer(
+                              child: SafeArea(
+                                child: Material(
+                                  color: chromeColor,
+                                  borderRadius: BorderRadius.circular(8),
+                                  elevation: 2,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: Text(
+                                      'Doly ekrandan çykmak üçin ekrana iki gezek basyň.',
+                                      textAlign: TextAlign.center,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

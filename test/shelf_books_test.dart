@@ -514,4 +514,43 @@ void main() {
     await settleBook(t);
     expect(find.byKey(const Key('book-page-1')), findsOneWidget);
   });
+
+  testWidgets('two-finger pinch resizes the text and is saved', (t) async {
+    final store = MemoryReaderStore();
+    await openReader(t, 'namaz', store: store);
+    final center = t.getCenter(find.byKey(const Key('book-pages')));
+    await pinchFingers(t, center, 100, 150);
+    await t.pumpAndSettle();
+    expect(
+      t.widget<BookPageView>(find.byKey(const Key('book-page-1'))).fontSize,
+      27,
+    );
+    await pinchFingers(t, center, 200, 50);
+    await t.pumpAndSettle();
+    expect(
+      t.widget<BookPageView>(find.byKey(const Key('book-page-1'))).fontSize,
+      bookMinFont,
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect((await store.read('kitap-sazlamalar'))!['fontSize'], bookMinFont);
+  });
+}
+
+Future<void> pinchFingers(
+  WidgetTester t,
+  Offset center,
+  double start,
+  double end,
+) async {
+  final a = await t.startGesture(center - Offset(start / 2, 0), pointer: 7);
+  final b = await t.startGesture(center + Offset(start / 2, 0), pointer: 8);
+  for (var i = 1; i <= 5; i++) {
+    final half = (start + (end - start) * i / 5) / 2;
+    await a.moveTo(center - Offset(half, 0));
+    await b.moveTo(center + Offset(half, 0));
+    await t.pump();
+  }
+  await a.up();
+  await b.up();
+  await t.pump();
 }

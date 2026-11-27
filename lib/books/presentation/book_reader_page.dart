@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../../reader/presentation/pinch_text_size.dart';
 import '../../reader/settings/reader_preferences.dart';
 import '../data/book_repository.dart';
 import '../domain/book_document.dart';
@@ -99,6 +100,11 @@ class _BookReaderPageState extends State<BookReaderPage> {
     });
     settingsWriter.schedule(next.toJson());
   }
+
+  /// Text size after a two-finger pinch by [factor], in whole points.
+  double pinchedSize(double factor) => (settings.fontSize * factor)
+      .roundToDouble()
+      .clamp(bookMinFont, bookMaxFont);
 
   /// In top-to-bottom mode the current page is the one at the top.
   void _trackScroll() {
@@ -212,25 +218,34 @@ class _BookReaderPageState extends State<BookReaderPage> {
         children: [
           if (highlight.isNotEmpty) _highlightBar(colors),
           Expanded(
-            child: settings.mode == BookScrollMode.pages
-                ? PageView.builder(
-                    key: const Key('book-pages'),
-                    controller: pageController,
-                    itemCount: doc.pages.length,
-                    onPageChanged: (i) {
-                      setState(() => index = i);
-                      savePosition();
-                    },
-                    itemBuilder: (context, i) => _page(doc, i, false),
-                  )
-                : ScrollablePositionedList.builder(
-                    key: const Key('book-scroll'),
-                    itemScrollController: itemScroll,
-                    itemPositionsListener: itemPositions,
-                    initialScrollIndex: index,
-                    itemCount: doc.pages.length,
-                    itemBuilder: (context, i) => _page(doc, i, true),
-                  ),
+            child: PinchTextSize(
+              onScale: (f) {
+                final size = pinchedSize(f);
+                if (size != settings.fontSize) {
+                  changeSettings(settings.copyWith(fontSize: size));
+                }
+              },
+              preview: (f) => pinchedSize(f).round().toString(),
+              child: settings.mode == BookScrollMode.pages
+                  ? PageView.builder(
+                      key: const Key('book-pages'),
+                      controller: pageController,
+                      itemCount: doc.pages.length,
+                      onPageChanged: (i) {
+                        setState(() => index = i);
+                        savePosition();
+                      },
+                      itemBuilder: (context, i) => _page(doc, i, false),
+                    )
+                  : ScrollablePositionedList.builder(
+                      key: const Key('book-scroll'),
+                      itemScrollController: itemScroll,
+                      itemPositionsListener: itemPositions,
+                      initialScrollIndex: index,
+                      itemCount: doc.pages.length,
+                      itemBuilder: (context, i) => _page(doc, i, true),
+                    ),
+            ),
           ),
         ],
       ),

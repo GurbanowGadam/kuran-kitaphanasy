@@ -34,6 +34,11 @@ yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`)
   oranda büyür) ve sayfaların geçişi. Ayarlar iki kitapta ortaktır: `ReaderStore`
   anahtarı `kitap-sazlamalar` (sürüm 1). Okunan sayfa kitaba özeldir: `kitap-<id>`
   (sürüm 1, `page`). Panel, görünüm değişince anında yeniden renklenir.
+- **İki parmakla yakınlaştırma** (`PinchTextSize`, Kurany Kerim okuyucusunda da):
+  parmaklar açılıp kapanınca yazı boyutu parmaklar kalkınca bir kerede değişir
+  (canlı değil); hareket sırasında üstte «Harplar: N» görünür. Sınırlar ayar
+  sürgüsüyle aynıdır; değer aynı ayar anahtarına kaydedilir. Kuran'da Arapça ve
+  Türkmençe boyut birlikte aynı oranda değişir.
 
 ### Kur'an okuyucusuyla ortak ayarlar (2026-11-27)
 

@@ -99,4 +99,39 @@ void main() {
       expect(find.byKey(const Key('reader-fullscreen')), findsOneWidget);
     },
   );
+  testWidgets('two-finger pinch resizes Arabic and Türkmen text together', (
+    t,
+  ) async {
+    final store = MemoryReaderStore();
+    await store.write(
+      'quran',
+      ReaderPreferences(page: 7, mode: 'translation').toJson(),
+    );
+    await t.pumpWidget(QuranApp(data: Future.value(fixture()), store: store));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('book-quran')));
+    await t.pumpAndSettle();
+    double size() => t
+        .widget<Text>(find.byKey(const Key('translation-t9')))
+        .style!
+        .fontSize!;
+    expect(size(), 20);
+    final center = t.getCenter(find.byKey(const Key('reader-gestures')));
+    final a = await t.startGesture(center - const Offset(50, 0), pointer: 7);
+    final b = await t.startGesture(center + const Offset(50, 0), pointer: 8);
+    for (var i = 1; i <= 5; i++) {
+      await a.moveTo(center - Offset(50 + 5.0 * i, 0));
+      await b.moveTo(center + Offset(50 + 5.0 * i, 0));
+      await t.pump();
+    }
+    expect(size(), 20, reason: 'applied once, when the fingers lift');
+    await a.up();
+    await b.up();
+    await t.pumpAndSettle();
+    expect(size(), 30);
+    await t.pump(const Duration(seconds: 1));
+    final saved = await store.read('quran');
+    expect(saved!['translationSize'], 30);
+    expect(saved['arabicSize'], 48, reason: '34 × 1.5 is clamped to 48');
+  });
 }
