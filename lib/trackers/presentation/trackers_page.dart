@@ -132,14 +132,6 @@ class _TrackersPageState extends State<TrackersPage> {
       final colors = Theme.of(context).colorScheme;
       final ready = book.state == TrackerBookState.ready;
       return Scaffold(
-        floatingActionButton: ready
-            ? FloatingActionButton.extended(
-                key: const Key('tracker-add'),
-                onPressed: create,
-                icon: const Icon(Icons.add),
-                label: const Text('Täze hasap'),
-              )
-            : null,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -148,7 +140,7 @@ class _TrackersPageState extends State<TrackersPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
                     child: Row(
                       children: [
                         Icon(
@@ -167,6 +159,13 @@ class _TrackersPageState extends State<TrackersPage> {
                             ),
                           ),
                         ),
+                        if (ready)
+                          IconButton.filledTonal(
+                            key: const Key('tracker-add'),
+                            tooltip: 'Täze hasap',
+                            onPressed: create,
+                            icon: const Icon(Icons.add),
+                          ),
                       ],
                     ),
                   ),
@@ -241,8 +240,15 @@ class _TrackersPageState extends State<TrackersPage> {
               const SizedBox(height: 4),
               const Text(
                 'Kaza namazlaryny, okan kitabyňyzy, hatymy ýa-da tesbihi '
-                'yzarlamak üçin «Täze hasap» düwmesine basyň.',
+                'yzarlamak üçin täze hasap açyň.',
                 textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const Key('trackers-empty-add'),
+                onPressed: create,
+                icon: const Icon(Icons.add),
+                label: const Text('Täze hasap'),
               ),
             ],
           ),
@@ -251,11 +257,11 @@ class _TrackersPageState extends State<TrackersPage> {
     }
     final now = book.clock();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
       children: [
         for (final (i, t) in book.trackers.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _TrackerCard(
               key: Key('tracker-${t.id}'),
               tracker: t,
@@ -324,30 +330,35 @@ class _TrackerCard extends StatelessWidget {
     return Material(
       color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 16),
+        padding: const EdgeInsets.fromLTRB(12, 4, 2, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(_icon(tracker.kind), size: 20, color: colors.primary),
-                const SizedBox(width: 10),
+                Icon(_icon(tracker.kind), size: 18, color: colors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     tracker.name,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 PopupMenuButton<String>(
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
                   key: Key('tracker-menu-$id'),
                   tooltip: 'Hasap sazlamalary',
                   onSelected: onMenu,
@@ -383,7 +394,7 @@ class _TrackerCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 10),
               child: switch (tracker.kind) {
                 TrackerKind.counter => counter(context, today),
                 TrackerKind.progress => progress(context, today),
@@ -396,6 +407,30 @@ class _TrackerCard extends StatelessWidget {
       ),
     );
   }
+
+  /// Secondary line under a card's main value.
+  Widget note(BuildContext context, String text) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
+
+  static const _valueStyle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+
+  static Widget _bar(double value) => ClipRRect(
+    borderRadius: BorderRadius.circular(2),
+    child: LinearProgressIndicator(value: value, minHeight: 4),
+  );
+
+  static const _compact = ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 
   Widget counter(BuildContext context, int today) {
     final item = tracker.items.first;
@@ -410,7 +445,7 @@ class _TrackerCard extends StatelessWidget {
                 TextSpan(
                   text: '${item.value}',
                   style: const TextStyle(
-                    fontSize: 32,
+                    fontSize: 24,
                     fontWeight: FontWeight.w600,
                   ),
                   children: [
@@ -418,7 +453,7 @@ class _TrackerCard extends StatelessWidget {
                       TextSpan(
                         text: ' / ${item.target}',
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
@@ -426,24 +461,26 @@ class _TrackerCard extends StatelessWidget {
                 ),
               ),
               if (tracker.fraction case final f?) ...[
-                const SizedBox(height: 6),
-                LinearProgressIndicator(value: f),
+                const SizedBox(height: 4),
+                _bar(f),
               ],
-              const SizedBox(height: 6),
-              Text('Bu gün: $today$unit'),
+              const SizedBox(height: 4),
+              note(context, 'Bu gün: $today$unit'),
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         IconButton(
           key: Key('tracker-dec-$id'),
           tooltip: 'Yza al',
+          style: _compact,
           onPressed: item.value > 0 ? () => onRecord(0, -1) : null,
-          icon: const Icon(Icons.undo),
+          icon: const Icon(Icons.undo, size: 20),
         ),
+        const SizedBox(width: 4),
         SizedBox(
-          width: 72,
-          height: 72,
+          width: 52,
+          height: 52,
           child: FilledButton(
             key: Key('tracker-inc-$id'),
             style: FilledButton.styleFrom(
@@ -456,7 +493,7 @@ class _TrackerCard extends StatelessWidget {
             },
             child: Text(
               '+${tracker.step}',
-              style: const TextStyle(fontSize: 18),
+              style: const TextStyle(fontSize: 16),
             ),
           ),
         ),
@@ -471,30 +508,59 @@ class _TrackerCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 4),
-        LinearProgressIndicator(value: f, minHeight: 6),
-        const SizedBox(height: 8),
-        Text(
-          '${item.value} / ${item.target}$unit · ${_percent(f)}',
-          key: Key('tracker-value-$id'),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-        ),
-        Text(done ? 'Tamamlandy · Bu gün: $today$unit' : 'Bu gün: $today$unit'),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton.tonal(
-              key: Key('tracker-inc-$id'),
-              onPressed: done ? null : () => onRecord(0, tracker.step),
-              child: Text('+${tracker.step}'),
-            ),
-            OutlinedButton(
-              key: Key('tracker-amount-$id-0'),
-              onPressed: () => onAmount(0),
-              child: const Text('Başga san'),
-            ),
-          ],
+        const SizedBox(height: 2),
+        _bar(f),
+        const SizedBox(height: 6),
+        // Buttons sit beside the value, or drop below it with large text.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${item.value} / ${item.target}$unit · ${_percent(f)}',
+                    key: Key('tracker-value-$id'),
+                    style: _valueStyle,
+                  ),
+                  note(
+                    context,
+                    done
+                        ? 'Tamamlandy · Bu gün: $today$unit'
+                        : 'Bu gün: $today$unit',
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: Key('tracker-amount-$id-0'),
+                    tooltip: 'Başga san',
+                    style: _compact,
+                    onPressed: () => onAmount(0),
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                  ),
+                  const SizedBox(width: 4),
+                  FilledButton.tonal(
+                    key: Key('tracker-inc-$id'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: done ? null : () => onRecord(0, tracker.step),
+                    child: Text('+${tracker.step}'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -509,44 +575,58 @@ class _TrackerCard extends StatelessWidget {
         Text(
           'Galan: ${tracker.total}$unit',
           key: Key('tracker-value-$id'),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          style: _valueStyle,
         ),
-        Text('Bu gün: $today · Tamamlanan: ${_percent(f)}'),
+        note(context, 'Bu gün: $today · Tamamlanan: ${_percent(f)}'),
         const SizedBox(height: 6),
-        LinearProgressIndicator(value: f),
+        _bar(f),
         const SizedBox(height: 4),
         for (final (i, item) in tracker.items.indexed)
-          Row(
-            children: [
-              Expanded(child: Text(item.label)),
-              TextButton(
-                key: Key('tracker-amount-$id-$i'),
-                onPressed: () => onAmount(i),
-                child: Text(
-                  '${item.value}',
-                  key: Key('tracker-item-$id-$i'),
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: item.value == 0 ? colors.primary : null,
-                    fontWeight: FontWeight.w600,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(item.label, style: const TextStyle(fontSize: 14)),
+                ),
+                TextButton(
+                  key: Key('tracker-amount-$id-$i'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(48, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: () => onAmount(i),
+                  child: Text(
+                    '${item.value}',
+                    key: Key('tracker-item-$id-$i'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: item.value == 0 ? colors.primary : null,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                key: Key('tracker-undo-$id-$i'),
-                tooltip: '${item.label}: yza al',
-                onPressed: item.value < (item.target ?? 0)
-                    ? () => onRecord(i, -1)
-                    : null,
-                icon: const Icon(Icons.undo, size: 20),
-              ),
-              IconButton.filledTonal(
-                key: Key('tracker-done-$id-$i'),
-                tooltip: '${item.label}: kaza edildi',
-                onPressed: item.value > 0 ? () => onRecord(i, 1) : null,
-                icon: const Icon(Icons.check, size: 20),
-              ),
-            ],
+                IconButton(
+                  key: Key('tracker-undo-$id-$i'),
+                  tooltip: '${item.label}: yza al',
+                  style: _compact,
+                  onPressed: item.value < (item.target ?? 0)
+                      ? () => onRecord(i, -1)
+                      : null,
+                  icon: const Icon(Icons.undo, size: 18),
+                ),
+                const SizedBox(width: 2),
+                IconButton.filledTonal(
+                  key: Key('tracker-done-$id-$i'),
+                  tooltip: '${item.label}: kaza edildi',
+                  style: _compact,
+                  onPressed: item.value > 0 ? () => onRecord(i, 1) : null,
+                  icon: const Icon(Icons.check, size: 18),
+                ),
+              ],
+            ),
           ),
       ],
     );
@@ -561,13 +641,43 @@ class _TrackerCard extends StatelessWidget {
     ];
     final doneToday = tracker.today(now) > 0;
     final streak = tracker.streak(now);
+    final todayStyle = FilledButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Yzygiderlilik: $streak gün',
-          key: Key('tracker-value-$id'),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 6,
+            children: [
+              Text(
+                'Yzygiderlilik: $streak gün',
+                key: Key('tracker-value-$id'),
+                style: _valueStyle,
+              ),
+              doneToday
+                  ? FilledButton.tonalIcon(
+                      key: Key('tracker-today-$id'),
+                      style: todayStyle,
+                      onPressed: () => onToggleDay(now),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Bu gün edildi'),
+                    )
+                  : FilledButton.icon(
+                      key: Key('tracker-today-$id'),
+                      style: todayStyle,
+                      onPressed: () => onToggleDay(now),
+                      icon: const Icon(Icons.radio_button_unchecked, size: 18),
+                      label: const Text('Bu gün belle'),
+                    ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Row(
@@ -585,7 +695,10 @@ class _TrackerCard extends StatelessWidget {
                         children: [
                           Text(
                             _weekdays[day.weekday - 1],
-                            style: const TextStyle(fontSize: 11),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Semantics(
@@ -595,16 +708,16 @@ class _TrackerCard extends StatelessWidget {
                             child: InkResponse(
                               key: Key('tracker-day-$id-${dayKey(day)}'),
                               onTap: () => onToggleDay(day),
-                              radius: 22,
+                              radius: 20,
                               child: CircleAvatar(
-                                radius: 15,
+                                radius: 13,
                                 backgroundColor: done
                                     ? colors.primary
                                     : colors.surfaceContainerHighest,
                                 child: Text(
                                   '${day.day}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11,
                                     color: done
                                         ? colors.onPrimary
                                         : colors.onSurfaceVariant,
@@ -621,20 +734,6 @@ class _TrackerCard extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 10),
-        doneToday
-            ? FilledButton.tonalIcon(
-                key: Key('tracker-today-$id'),
-                onPressed: () => onToggleDay(now),
-                icon: const Icon(Icons.check),
-                label: const Text('Bu gün edildi'),
-              )
-            : FilledButton.icon(
-                key: Key('tracker-today-$id'),
-                onPressed: () => onToggleDay(now),
-                icon: const Icon(Icons.radio_button_unchecked),
-                label: const Text('Bu gün belle'),
-              ),
       ],
     );
   }

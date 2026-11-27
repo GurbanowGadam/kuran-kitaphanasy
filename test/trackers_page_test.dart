@@ -44,40 +44,48 @@ String valueText(WidgetTester t, String id) {
 }
 
 void main() {
-  testWidgets('bottom navigation shows Kitaphana, Hasaplar, Sazlamalar', (
-    t,
-  ) async {
-    await t.pumpWidget(QuranApp(data: Future.value(fixture())));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('main-navigation')), findsOneWidget);
-    expect(find.byKey(const Key('library-title')), findsOneWidget);
-    for (final label in ['Kitaphana', 'Hasaplar', 'Sazlamalar']) {
+  testWidgets(
+    'bottom navigation shows Kitaphana, Hasaplar, Sazlamalar as icons',
+    (t) async {
+      await t.pumpWidget(QuranApp(data: Future.value(fixture())));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('main-navigation')), findsOneWidget);
+      expect(find.byKey(const Key('library-title')), findsOneWidget);
+      for (final label in ['Kitaphana', 'Hasaplar', 'Sazlamalar']) {
+        // Icons only: the name is a tooltip, never a visible label.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('main-navigation')),
+            matching: find.byTooltip(label),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(
-        find.descendant(
-          of: find.byKey(const Key('main-navigation')),
-          matching: find.text(label),
-        ),
+        t
+            .widget<NavigationBar>(find.byKey(const Key('main-navigation')))
+            .labelBehavior,
+        NavigationDestinationLabelBehavior.alwaysHide,
+      );
+      await t.tap(find.byKey(const Key('tab-trackers')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('trackers-empty')), findsOneWidget);
+      // System back from another tab returns to the library, not out of the app.
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const Key('library-title')).hitTestable(),
         findsOneWidget,
       );
-    }
-    await t.tap(find.byKey(const Key('tab-trackers')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('trackers-empty')), findsOneWidget);
-    // System back from another tab returns to the library, not out of the app.
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    expect(
-      find.byKey(const Key('library-title')).hitTestable(),
-      findsOneWidget,
-    );
-    // The reader stays full screen without the bottom navigation.
-    await t.tap(find.byKey(const Key('book-quran')));
-    await t.pumpAndSettle();
-    expect(
-      find.byKey(const Key('main-navigation')).hitTestable(),
-      findsNothing,
-    );
-  });
+      // The reader stays full screen without the bottom navigation.
+      await t.tap(find.byKey(const Key('book-quran')));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const Key('main-navigation')).hitTestable(),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('kaza template fills every prayer and counts down', (t) async {
     final store = await openTrackers(t);

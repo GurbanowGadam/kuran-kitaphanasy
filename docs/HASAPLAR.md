@@ -4,6 +4,12 @@
 **Kitaphana · Hasaplar · Sazlamalar**. Okuyucu açıkken alt menü görünmez
 (tam ekran okuma korunur). Başka sekmedeyken sistem "geri" tuşu önce Kitaphana'ya döner.
 
+2026-11-27: alt menüde yalnız simgeler görünür (ad, basılı tutunca ipucu olarak çıkar;
+`labelBehavior: alwaysHide`). Hasaplar sayfası sıkılaştırıldı: yüzen "Täze hasap" düğmesi
+yerine başlıkta **+** (`tracker-add`), boş durumda ayrıca "Täze hasap" düğmesi
+(`trackers-empty-add`); kartlarda değer ile düğmeler aynı satırda, dar ekran/büyük
+yazıda düğmeler alt satıra kayar (`Wrap`). "Başga san" artık kalem simgesi (ipucu aynı).
+
 ## Takip türleri (`lib/trackers/domain/tracker.dart`)
 
 | Tür (`kind`) | Türkmençe | Davranış | Hazır şablon |

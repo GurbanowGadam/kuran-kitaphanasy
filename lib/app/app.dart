@@ -216,6 +216,10 @@ class _QuranAppState extends State<QuranApp> {
                     ),
                     bottomNavigationBar: NavigationBar(
                       key: const Key('main-navigation'),
+                      // Icons only; each name shows as a tooltip on long press.
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.alwaysHide,
+                      height: 60,
                       selectedIndex: tab,
                       onDestinationSelected: (i) => setState(() {
                         tab = i;

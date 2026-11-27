@@ -21,7 +21,7 @@ kaldığı sayfayı hatırlama; Arapça dualar PDF'ten kesilmiş görüntülerdi
 Bkz. `docs/KITAPLAR.md`. (Hadis yer tutucusu ve Risale-i Nur bölümü şimdilik
 kaldırıldı; bkz. `docs/RISALE.md`.)
 
-Alt menü: **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
+Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
 (kaza namazları, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık veya özel takip);
 yalnız cihazda tutulur, Sazlamalar'dan panoya yedeklenip geri yüklenebilir.
 Sazlamalar'da tema, indirilen seslerin yönetimi ve kaynak/gizlilik bilgisi bulunur.
