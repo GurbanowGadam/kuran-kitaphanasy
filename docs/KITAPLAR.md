@@ -46,12 +46,15 @@ yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`)
 
 İki okuyucunun ayar panelleri aynı parçaları kullanır (`lib/reader/settings/reading_look.dart`):
 
-- **Görnüş**: Programma / Ýagty / Krem / Garaňky (renk örnekli seçimler).
+- **Görnüş**: Ýagty / Krem / Garaňky (renk örnekli seçimler). 2026-11-27'de
+  "Programma" seçeneği kaldırıldı; `ReadingLook.app` yalnız "henüz seçim yok"
+  (ve eski kayıtlar) için içeride kalır: uygulamanın genel ayarını izler ve
+  seçicide eşleşen Ýagty/Garaňky işaretli görünür (`ReadingLook.resolve`).
+  "Başlangyç sazlamalara dolan" yine bu duruma döner.
   "Tema" yerine "Görnüş": Türkmençede *tema* öncelikle "konu" (mowzuk) anlamına
   gelir; *görnüş* (görünüm) uygulamanın Sazlamalar sekmesindeki "Görnüş →
   Garaňky görnüş" ile de aynıdır. "Açyk" yerine "Ýagty": *açyk* "açık (kapalı
-  değil)" anlamıyla karışır; ışık/karanlık çifti *ýagty/garaňky*dır. "Programma"
-  uygulamanın genel ayarını izler.
+  değil)" anlamıyla karışır; ışık/karanlık çifti *ýagty/garaňky*dır.
 - **Sahypalaryň geçişi**: ↔ Saga-çepe (sayfa sayfa kaydırma) / ↕ Aşak-ýokary
   (kesintisiz). Hareketi anlatan adlar ve simgeler, "Keseligine/Dikligine"
   soyut adlarının yerini aldı. İki seçenekli tek seçim olduğu için segmentli düğme.

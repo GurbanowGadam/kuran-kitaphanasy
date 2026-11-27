@@ -105,7 +105,8 @@ extension _ReaderAudio on _ReaderState {
       key: const Key('audio-panel'),
       color: readerTheme.colorScheme.surfaceContainer,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        // Room above the surah name so it does not touch the panel edge.
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 1),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

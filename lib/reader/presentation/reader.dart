@@ -385,7 +385,8 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
     }
   }
 
-  /// Reading colours for this book; [ReadingLook.app] follows Sazlamalar.
+  /// Reading colours for this book. [ReadingLook.app] (no choice made yet)
+  /// follows Sazlamalar and shows as Ýagty/Garaňky in the picker.
   ReadingLook look = ReadingLook.app;
   double arabicSize = 34, translationSize = 20;
 

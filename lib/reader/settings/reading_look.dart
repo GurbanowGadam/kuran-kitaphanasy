@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 /// Reading colours shared by every reader (Kurany Kerim and shelf books), so
 /// both settings sheets offer the same names, order and colours.
 enum ReadingLook {
-  /// Follows the app-wide "Garaňky görnüş" switch in Sazlamalar.
+  /// No choice made yet (or an older "Programma" save): follows the app-wide
+  /// "Garaňky görnüş" switch. No longer offered as a chip; the picker shows
+  /// it as the matching Ýagty/Garaňky (see [resolve]).
   app,
   light,
   sepia,
@@ -17,6 +19,17 @@ enum ReadingLook {
     ReadingLook.sepia => 'Krem',
     ReadingLook.dark => 'Garaňky',
   };
+
+  /// Looks offered in every reader's settings, in order.
+  static const choices = [light, sepia, dark];
+
+  /// The concrete look matching the app-wide light/dark theme.
+  static ReadingLook forApp(Brightness app) =>
+      app == Brightness.dark ? dark : light;
+
+  /// [look], with [app] replaced by the look matching the app theme.
+  static ReadingLook resolve(ReadingLook look, Brightness app) =>
+      look == ReadingLook.app ? forApp(app) : look;
 
   static ReadingLook? parse(Object? name) {
     for (final look in values) {
@@ -113,7 +126,7 @@ class ReadingLookPicker extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.keyOf,
-    required this.appDark,
+    required this.appBrightness,
   });
   final ReadingLook value;
   final ValueChanged<ReadingLook> onChanged;
@@ -121,8 +134,8 @@ class ReadingLookPicker extends StatelessWidget {
   /// Widget key for each chip (readers keep their own key names).
   final String Function(ReadingLook) keyOf;
 
-  /// Whether the app-wide theme is dark, for the "Programma" swatch.
-  final bool appDark;
+  /// App-wide brightness, to show [ReadingLook.app] as Ýagty or Garaňky.
+  final Brightness appBrightness;
 
   @override
   Widget build(BuildContext context) {
@@ -135,17 +148,13 @@ class ReadingLookPicker extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final look in ReadingLook.values)
+            for (final look in ReadingLook.choices)
               ChoiceChip(
                 key: Key(keyOf(look)),
-                avatar: _Swatch(
-                  look: look,
-                  appDark: appDark,
-                  border: colors.outline,
-                ),
+                avatar: _Swatch(look: look, border: colors.outline),
                 showCheckmark: false,
                 label: Text(look.label),
-                selected: value == look,
+                selected: ReadingLook.resolve(value, appBrightness) == look,
                 onSelected: (_) => onChanged(look),
               ),
           ],
@@ -156,20 +165,13 @@ class ReadingLookPicker extends StatelessWidget {
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.look,
-    required this.appDark,
-    required this.border,
-  });
+  const _Swatch({required this.look, required this.border});
   final ReadingLook look;
-  final bool appDark;
   final Color border;
 
   @override
   Widget build(BuildContext context) {
-    final palette =
-        _palette(look) ??
-        _palette(appDark ? ReadingLook.dark : ReadingLook.light)!;
+    final palette = _palette(look)!;
     final ink =
         palette.onSurface ??
         (palette.brightness == Brightness.dark
@@ -185,17 +187,15 @@ class _Swatch extends StatelessWidget {
           border: Border.all(color: border),
         ),
         alignment: Alignment.center,
-        child: look == ReadingLook.app
-            ? Icon(Icons.smartphone, size: 12, color: ink)
-            : Text(
-                'A',
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
-                ),
-              ),
+        child: Text(
+          'A',
+          style: TextStyle(
+            fontSize: 11,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: ink,
+          ),
+        ),
       ),
     );
   }

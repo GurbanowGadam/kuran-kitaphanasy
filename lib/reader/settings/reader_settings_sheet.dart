@@ -85,9 +85,7 @@ extension _ReaderSettings on _ReaderState {
                             children: [
                               ReadingLookPicker(
                                 value: look,
-                                appDark:
-                                    Theme.of(context).brightness ==
-                                    Brightness.dark,
+                                appBrightness: Theme.of(context).brightness,
                                 keyOf: (l) => 'theme-${l.name}',
                                 onChanged: (l) => update(() => look = l),
                               ),

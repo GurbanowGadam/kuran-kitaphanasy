@@ -301,7 +301,7 @@ void main() {
     await openPanel(t, a);
     expect(
       t.getSize(find.byKey(const Key('audio-panel'))).height,
-      lessThanOrEqualTo(90),
+      lessThanOrEqualTo(96),
     );
     for (final key in [
       'audio-reciter',
@@ -327,6 +327,12 @@ void main() {
     expect(
       t.widget<Text>(find.textContaining('Aýat 1/7')).style!.fontSize,
       lessThanOrEqualTo(11),
+    );
+    // The surah name keeps clear of the panel's top edge.
+    expect(
+      t.getTopLeft(find.textContaining('Aýat 1/7')).dy -
+          t.getTopLeft(find.byKey(const Key('audio-panel'))).dy,
+      greaterThanOrEqualTo(6),
     );
   });
 

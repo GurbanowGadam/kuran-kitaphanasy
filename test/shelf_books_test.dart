@@ -329,7 +329,7 @@ void main() {
   testWidgets('app bar is a shade apart from the page in every look', (
     t,
   ) async {
-    for (final look in ReadingLook.values) {
+    for (final look in ReadingLook.choices) {
       final store = MemoryReaderStore();
       await store.write('kitap-sazlamalar', {'version': 1, 'look': look.name});
       await t.pumpWidget(const SizedBox());
@@ -513,6 +513,20 @@ void main() {
     await t.pump();
     await settleBook(t);
     expect(find.byKey(const Key('book-page-1')), findsOneWidget);
+  });
+
+  testWidgets('shelf look picker has no Programma; default follows the app', (
+    t,
+  ) async {
+    await openReader(t, 'namaz');
+    await t.tap(find.byKey(const Key('book-settings')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('book-look-app')), findsNothing);
+    expect(find.text('Programma'), findsNothing);
+    expect(
+      t.widget<ChoiceChip>(find.byKey(const Key('book-look-light'))).selected,
+      isTrue,
+    );
   });
 
   testWidgets('two-finger pinch resizes the text and is saved', (t) async {

@@ -49,10 +49,18 @@ void main() {
     expect(find.text('Görnüş'), findsOneWidget);
     expect(find.text('Tema'), findsNothing);
     expect(find.text('Sahypalaryň geçişi'), findsOneWidget);
-    for (final look in ReadingLook.values) {
+    for (final look in ReadingLook.choices) {
       expect(find.byKey(Key('theme-${look.name}')), findsOneWidget);
       expect(find.text(look.label), findsOneWidget);
     }
+    // "Programma" is no longer offered.
+    expect(find.byKey(const Key('theme-app')), findsNothing);
+    expect(find.text('Programma'), findsNothing);
+    expect(ReadingLook.choices, [
+      ReadingLook.light,
+      ReadingLook.sepia,
+      ReadingLook.dark,
+    ]);
     expect(find.text('Saga-çepe'), findsOneWidget);
     expect(find.text('Aşak-ýokary'), findsOneWidget);
 
@@ -98,4 +106,45 @@ void main() {
       );
     }
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'no saved look (or old Programma) shows as the app ${dark ? 'dark' : 'light'} look',
+      (t) async {
+        final store = MemoryReaderStore();
+        await store.write('quran', {'version': 1, 'page': 0, 'look': 'app'});
+        await store.write('_library', {'version': 1, 'dark': dark});
+        await t.pumpWidget(
+          QuranApp(data: Future.value(fixture()), store: store),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('book-quran')));
+        await t.pumpAndSettle();
+        final expected = dark ? ReadingLook.dark : ReadingLook.light;
+        expect(
+          Theme.of(t.element(find.byKey(const Key('quran-pages'))))
+              .colorScheme
+              .surface,
+          readingTheme(ThemeData(), expected).colorScheme.surface,
+        );
+        await settings(t);
+        expect(
+          t
+              .widget<ChoiceChip>(find.byKey(Key('theme-${expected.name}')))
+              .selected,
+          isTrue,
+        );
+        // Resetting shows the same look again, never a "Programma" chip.
+        await choose(t, 'theme-sepia');
+        await choose(t, 'settings-reset');
+        expect(
+          t
+              .widget<ChoiceChip>(find.byKey(Key('theme-${expected.name}')))
+              .selected,
+          isTrue,
+        );
+        expect(find.text('Programma'), findsNothing);
+      },
+    );
+  }
 }

@@ -489,7 +489,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     children: [
                       ReadingLookPicker(
                         value: value.look,
-                        appDark: widget.appTheme.brightness == Brightness.dark,
+                        appBrightness: widget.appTheme.brightness,
                         keyOf: (l) => 'book-look-${l.name}',
                         onChanged: (l) => update(value.copyWith(look: l)),
                       ),
