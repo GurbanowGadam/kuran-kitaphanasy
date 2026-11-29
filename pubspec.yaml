@@ -21,6 +21,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/namaz_wagtlary/wagtlar.json
     - assets/kitaplar/namaz/
     - assets/kitaplar/oraza/
     - assets/images/kurany-kerim-cover.jpg

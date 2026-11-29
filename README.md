@@ -21,6 +21,10 @@ kaldığı sayfayı hatırlama; Arapça dualar PDF'ten kesilmiş görüntülerdi
 Bkz. `docs/KITAPLAR.md`. (Hadis yer tutucusu ve Risale-i Nur bölümü şimdilik
 kaldırıldı; bkz. `docs/RISALE.md`.)
 
+Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: seçilen welaýat
+(Ahal, Balkan, Daşoguz, Lebap, Mary) için sıradaki vakit, kalan süre ve günün yedi vakti,
+Türkmenistan saatiyle, çevrimdışı. Bkz. `docs/NAMAZ_WAGTLARY.md`.
+
 Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
 (kaza namazları, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık veya özel takip);
 yalnız cihazda tutulur, Sazlamalar'dan panoya yedeklenip geri yüklenebilir.
@@ -75,6 +79,9 @@ ile gizlice imzalanmaz. Telefon kurulumu ve görsel onay ayrı bir entegrasyon a
   [Sazlamalar](lib/settings/settings_page.dart);
   Hasaplar: [model](lib/trackers/domain/tracker.dart), [depolama](lib/trackers/data/tracker_book.dart),
   [ekran](lib/trackers/presentation/trackers_page.dart), [form](lib/trackers/presentation/tracker_editor.dart).
+- Namaz wagtlary: [tablo ve hesap](lib/prayer_times/domain/prayer_timetable.dart),
+  [kart](lib/prayer_times/presentation/prayer_times_card.dart),
+  üretici `tools/namaz_wagtlary/build_wagtlar.py`.
 - Ses: [denetleyici](lib/audio/quran_audio_controller.dart) (seçim/kuyruk durumu),
   [katalog](lib/audio/audio_catalog.dart), [doğrulamalı indirme](lib/audio/audio_download.dart),
   [yerel oynatıcı](lib/audio/audio_playback.dart), [Türkmençe hata türleri](lib/audio/audio_failure.dart).

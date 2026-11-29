@@ -12,6 +12,7 @@ import '../trackers/data/tracker_book.dart';
 import '../trackers/presentation/trackers_page.dart';
 import '../books/data/book_repository.dart';
 import '../books/presentation/book_reader_page.dart';
+import '../prayer_times/presentation/prayer_times_card.dart';
 
 class QuranApp extends StatefulWidget {
   const QuranApp({
@@ -186,6 +187,7 @@ class _QuranAppState extends State<QuranApp> {
                         LibraryPage(
                           dark: dark,
                           books: repository.books,
+                          prayerTimes: PrayerTimesCard(store: store),
                           openBook: (book) => setState(() {
                             selectedBook = book;
                             reading = true;

@@ -14,7 +14,11 @@ class LibraryPage extends StatelessWidget {
     this.books = libraryBooks,
     this.shelf = shelfBooks,
     this.openShelfBook,
+    this.prayerTimes,
   });
+
+  /// Collapsible prayer-times card shown above the Kurany Kerim card.
+  final Widget? prayerTimes;
   final List<LibraryBook> books;
 
   /// "Namaz we oraza" books, shown under the Kurany Kerim card when
@@ -63,24 +67,10 @@ class LibraryPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Divider(height: 1, color: colors.outlineVariant),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Okamaga hoş geldiňiz.',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Kitaby saýlaň we okamaga başlaň.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  if (prayerTimes != null) ...[
+                    prayerTimes!,
+                    const SizedBox(height: 16),
+                  ],
                   for (final book in books)
                     Material(
                       color: dark
