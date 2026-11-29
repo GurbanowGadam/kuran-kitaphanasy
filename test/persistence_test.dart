@@ -11,7 +11,7 @@ void main() {
       'version': 1,
       'page': 603,
       'mode': 'translation',
-      'vertical': true,
+      'pageTurn': 'vertical',
       'dark': true,
       'arabicSize': 46.0,
       'translationSize': 30.0,

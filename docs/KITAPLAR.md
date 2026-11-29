@@ -62,6 +62,12 @@ yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`)
 - **Sahypalaryň geçişi**: ↔ Saga-çepe (sayfa sayfa kaydırma) / ↕ Aşak-ýokary
   (kesintisiz). Hareketi anlatan adlar ve simgeler, "Keseligine/Dikligine"
   soyut adlarının yerini aldı. İki seçenekli tek seçim olduğu için segmentli düğme.
+  **Varsayılan Aşak-ýokary** (sahip, 2026-11-29; Kuran ve raf kitapları). Tek yer:
+  `verticalPagesByDefault` (`reader_preferences.dart`). Seçim yeni alanlarda saklanır
+  (Kuran `pageTurn`, kitaplar `turn`); eski kayıtlardaki `vertical`/`mode` yalnız eski
+  varsayılanı tuttuğu için bir kez Aşak-ýokary okunur. Eski yatay davranışı test eden
+  widget testleri `test/flutter_test_config.dart` ile yatay başlar; gerçek varsayılan
+  `test/page_turn_default_test.dart` ile kilitlidir.
 - Kur'an tercihleri `look` alanını yazar; eski kayıtlardaki `dark` (true/false/yok)
   Garaňky/Ýagty/Programma olarak okunur ve uyumluluk için yazılmaya devam eder.
 

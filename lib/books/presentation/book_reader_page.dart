@@ -42,7 +42,7 @@ class _BookReaderPageState extends State<BookReaderPage> {
   );
   BookDocument? document;
   bool failed = false;
-  BookReaderSettings settings = const BookReaderSettings();
+  BookReaderSettings settings = BookReaderSettings();
 
   /// Index into [BookDocument.pages] of the page being read.
   int index = 0;

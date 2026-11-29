@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reading_look.dart';
@@ -51,18 +52,31 @@ class SharedPreferencesReaderStore implements ReaderStore {
   }
 }
 
+/// Page turning before the reader chooses one: top-to-bottom (owner,
+/// 2026-11-29). Applies to the Quran reader and every shelf book.
+const verticalPagesByDefault = true;
+
+/// The default actually used. Only widget tests written for left-right paging
+/// change it (test/flutter_test_config.dart); the app never does.
+@visibleForTesting
+bool defaultVerticalPages = verticalPagesByDefault;
+
+/// Read access to [defaultVerticalPages] for other readers (shelf books).
+bool get pagesTurnVerticallyByDefault => defaultVerticalPages;
+
 class ReaderPreferences {
   ReaderPreferences({
     this.page = 0,
     this.mode = 'both',
-    this.vertical = false,
+    bool? vertical,
     bool? dark,
     ReadingLook? look,
     this.arabicSize = 34,
     this.translationSize = 20,
     this.alignment = 'justify',
     Map<int, double>? offsets,
-  }) : offsets = offsets ?? {},
+  }) : vertical = vertical ?? defaultVerticalPages,
+       offsets = offsets ?? {},
        look =
            look ??
            switch (dark) {
@@ -73,6 +87,10 @@ class ReaderPreferences {
   static const version = 1, offsetLimit = 24;
   final int page;
   final String mode, alignment;
+
+  /// Top-to-bottom page turning (owner's default since 2026-11-29). Stored
+  /// as `pageTurn`; older saves only held the previous default in `vertical`,
+  /// so they are read as top-to-bottom once.
   final bool vertical;
 
   /// Reading colours. Older saves only had `dark` (true/false/null); it is
@@ -114,7 +132,11 @@ class ReaderPreferences {
       mode: ['both', 'arabic', 'translation'].contains(raw['mode'])
           ? raw['mode'] as String
           : 'both',
-      vertical: raw['vertical'] == true,
+      vertical: switch (raw['pageTurn']) {
+        'horizontal' => false,
+        'vertical' => true,
+        _ => defaultVerticalPages,
+      },
       dark: raw['dark'] is bool ? raw['dark'] as bool : null,
       look: ReadingLook.parse(raw['look']),
       arabicSize: size('arabicSize', 34, 24, 48),
@@ -129,7 +151,7 @@ class ReaderPreferences {
     'version': version,
     'page': page,
     'mode': mode,
-    'vertical': vertical,
+    'pageTurn': vertical ? 'vertical' : 'horizontal',
     'dark': dark,
     'look': look.name,
     'arabicSize': arabicSize,

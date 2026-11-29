@@ -1,3 +1,5 @@
+import '../../reader/settings/reader_preferences.dart'
+    show pagesTurnVerticallyByDefault;
 import '../../reader/settings/reading_look.dart';
 
 export '../../reader/settings/reading_look.dart' show ReadingLook;
@@ -15,11 +17,15 @@ const bookMinFont = 14.0, bookMaxFont = 30.0, bookDefaultFont = 18.0;
 
 /// Reader settings shared by every shelf book (stored once, not per book).
 class BookReaderSettings {
-  const BookReaderSettings({
+  BookReaderSettings({
     this.fontSize = bookDefaultFont,
-    this.mode = BookScrollMode.pages,
+    BookScrollMode? mode,
     this.look = ReadingLook.app,
-  });
+  }) : mode =
+           mode ??
+           (pagesTurnVerticallyByDefault
+               ? BookScrollMode.scroll
+               : BookScrollMode.pages);
   final double fontSize;
   final BookScrollMode mode;
   final ReadingLook look;
@@ -39,22 +45,25 @@ class BookReaderSettings {
   Map<String, dynamic> toJson() => {
     'version': 1,
     'fontSize': fontSize,
-    'mode': mode.name,
+    'turn': mode.name,
     'look': look.name,
   };
 
   /// Unknown or damaged values fall back to defaults one by one.
   factory BookReaderSettings.fromJson(Map<String, dynamic>? json) {
-    if (json == null || json['version'] != 1) return const BookReaderSettings();
+    if (json == null || json['version'] != 1) return BookReaderSettings();
     final font = json['fontSize'];
     return BookReaderSettings(
       fontSize: font is num
           ? font.toDouble().clamp(bookMinFont, bookMaxFont)
           : bookDefaultFont,
-      mode: BookScrollMode.values.firstWhere(
-        (m) => m.name == json['mode'],
-        orElse: () => BookScrollMode.pages,
-      ),
+      // Top-to-bottom by default (owner, 2026-11-29). Choices are stored as
+      // `turn`; the older `mode` only held the previous default.
+      mode: switch (json['turn']) {
+        'pages' => BookScrollMode.pages,
+        'scroll' => BookScrollMode.scroll,
+        _ => null,
+      },
       look: ReadingLook.parse(json['look']) ?? ReadingLook.app,
     );
   }

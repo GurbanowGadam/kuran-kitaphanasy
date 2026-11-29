@@ -473,7 +473,7 @@ void main() {
     expect(settings, {
       'version': 1,
       'fontSize': 30.0,
-      'mode': 'scroll',
+      'turn': 'scroll',
       'look': 'dark',
     });
 
@@ -499,7 +499,7 @@ void main() {
     final s = BookReaderSettings.fromJson({
       'version': 1,
       'fontSize': 99,
-      'mode': 'x',
+      'turn': 'x',
       'look': 'sepia',
     });
     expect(s.fontSize, bookMaxFont);
