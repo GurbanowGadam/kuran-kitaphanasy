@@ -88,10 +88,12 @@ void main() {
     expect(cardColor(t, find.text('Kurany Kerim')), palette.card);
     // The prayer card is an ordinary card too: same color and border.
     final prayer = t.widget<Material>(
-      find.descendant(
-        of: find.byKey(const Key('prayer-card')),
-        matching: find.byType(Material),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(const Key('prayer-card')),
+            matching: find.byType(Material),
+          )
+          .first,
     );
     expect(prayer.color, palette.card);
     expect(
