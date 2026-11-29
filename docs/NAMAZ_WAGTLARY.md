@@ -9,9 +9,9 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
 - **Kapalı:** "INDIKI WAGT", sıradaki vaktin adı ve saati, kalan süre (`9 sag 22 min`,
   bir saatin altında `22 min`; dakika yukarı yuvarlanır).
 - **Açık:** "<Welaýat> welaýaty", ayar düğmesi (welaýat seçimi alt sayfası), miladi ve
-  Hicri tarih (`29 noýabr 2026` · `19 Jemaziýelahyr 1448`) ve yedi vakit: Imsak, Ertir, Gün dogýar, Öýle, Ikindi,
+  Hicri tarih (`29 noýabr 2026` · `19 Jemaziýelahyr 1448`) ve yedi vakit: Selälik (kaynakta "imsak (oraza başlanýar)"; sahibin isteğiyle 2026-11-29), Ertir, Gün dogýar, Öýle, Ikindi,
   Agşam, Ýassy. İçinde bulunulan vakit çerçeveyle vurgulanır.
-- Ýassy'den sonra sıradaki vakit ertesi günün Imsak'ıdır; Imsak'tan önce içinde
+- Ýassy'den sonra sıradaki vakit ertesi günün Selälik'idir; Selälik'ten önce içinde
   bulunulan vakit Ýassy'dir.
 - **Saat:** her zaman Türkmenistan saati (UTC+5, yaz saati yok), telefonun saat
   diliminden bağımsız. Kart 20 saniyede bir yenilenir.

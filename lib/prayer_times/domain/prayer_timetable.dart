@@ -4,7 +4,7 @@ library;
 
 /// The seven daily times in source order, with their Türkmen labels.
 enum PrayerTime {
-  imsak('Imsak'),
+  imsak('Selälik'),
   ertir('Ertir'),
   gunDogyar('Gün dogýar'),
   oyle('Öýle'),
@@ -60,10 +60,10 @@ class PrayerDay {
   /// Today's seven times.
   final List<DateTime> times;
 
-  /// The time whose period we are in (yesterday's Ýassy before today's Imsak).
+  /// The time whose period we are in (yesterday's Ýassy before today's Selälik).
   final PrayerTime current;
 
-  /// The next time to come (tomorrow's Imsak after today's Ýassy).
+  /// The next time to come (tomorrow's Selälik after today's Ýassy).
   final PrayerMoment next;
 }
 
