@@ -63,7 +63,9 @@ YOK; kartta yalnız vakitler. Bildirimler de yok.
 
 - **Hak/izin:** veri başka bir uygulamanın içinden alınmış görünüyor. Asıl yayıncı
   (Müftülük takvimi?) ve kullanım izni mağaza yayınından önce netleşmeli.
-- **Kaynakta şüpheli iki satır (düzeltilmedi, kaynağa sadık):**
-  Balkan 31 Mart ýassy `20:09` (agşam 19:49; komşu günlerde fark 80 dk),
-  Balkan 31 Aralık gün dogýar `08:03` (bir önceki gün 08:43).
+- **Kaynak yazım hataları sahibin onayıyla düzeltildi (2026-11-29),** üreticideki
+  `CORRECTIONS` ile; kaynakta beklenen yanlış değer yoksa üretim durur, uygulanan
+  düzeltmeler JSON'da `corrections` alanında:
+  Balkan 31 Mart ýassy `20:09` → `21:09` (agşam 19:49 + 80 dk, komşu günlerle uyumlu),
+  Balkan 31 Aralık gün dogýar `08:03` → `08:43` (ertir 07:33 + 70 dk).
 - Aşgabat'ın kendi vakitleri yok; Ahal'ınki gösteriliyor.

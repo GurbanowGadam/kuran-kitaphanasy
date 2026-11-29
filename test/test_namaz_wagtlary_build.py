@@ -38,15 +38,26 @@ def make_db(path: Path, mutate=None):
     con.close()
 
 
+def typo_free(c, m, d, r):
+    """Puts the real source typos back so the owner's corrections apply."""
+    if (c, m, d) == ("bn", 3, 31):
+        return [*r[:6], "20:09"]
+    if (c, m, d) == ("bn", 12, 31):
+        return [*r[:2], "08:03", *r[3:]]
+    return r
+
+
 class BuildWagtlarTest(unittest.TestCase):
-    def build(self, mutate=None):
+    def build(self, mutate=typo_free):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "times.db"
             make_db(db, mutate)
             return build_wagtlar.build(db)
 
     def test_copies_every_day_verbatim_in_calendar_order(self):
-        data = self.build(lambda c, m, d, r: [*r[:6], f"19:{d:02d}"] if m == 2 else r)
+        data = self.build(
+            lambda c, m, d, r: typo_free(c, m, d, [*r[:6], f"19:{d:02d}"] if m == 2 else r)
+        )
         self.assertEqual(
             [p["id"] for p in data["provinces"]], ["as", "ag", "bn", "dz", "lb", "mr"]
         )
@@ -59,17 +70,37 @@ class BuildWagtlarTest(unittest.TestCase):
 
     def test_fails_closed_on_missing_day_bad_time_or_order(self):
         for mutate in (
-            lambda c, m, d, r: None if (c, m, d) == ("lb", 2, 29) else r,
-            lambda c, m, d, r: ["6:32", *r[1:]] if (m, d) == (5, 5) else r,
-            lambda c, m, d, r: [r[1], r[0], *r[2:]] if (m, d) == (5, 5) else r,
+            lambda c, m, d, r: None if (c, m, d) == ("lb", 2, 29) else typo_free(c, m, d, r),
+            lambda c, m, d, r: ["6:32", *r[1:]] if (m, d) == (5, 5) else typo_free(c, m, d, r),
+            lambda c, m, d, r: [r[1], r[0], *r[2:]] if (m, d) == (5, 5) else typo_free(c, m, d, r),
         ):
             with self.assertRaises(ValueError):
                 self.build(mutate)
+
+    def test_owner_corrections_replace_only_the_expected_typos(self):
+        def typos(c, m, d, r):
+            if (c, m, d) == ("bn", 3, 31):
+                return [*r[:6], "20:09"]
+            if (c, m, d) == ("bn", 12, 31):
+                return [*r[:2], "08:03", *r[3:]]
+            return r
+
+        data = self.build(typos)
+        days = {p["id"]: p["days"] for p in data["provinces"]}["bn"]
+        self.assertEqual(days[31 + 29 + 30][6], "21:09")  # 31 Mar
+        self.assertEqual(days[365][2], "08:43")  # 31 Dec
+        self.assertEqual(len(data["corrections"]), 2)
+        # A source that no longer has the typo stops the build.
+        with self.assertRaises(ValueError):
+            self.build(lambda c, m, d, r: r)
 
     def test_bundled_asset_matches_shape(self):
         data = json.loads((ROOT / "assets/namaz_wagtlary/wagtlar.json").read_text())
         self.assertEqual(data["format"], 1)
         self.assertEqual(len(data["provinces"]), 6)
+        balkan = {p["id"]: p["days"] for p in data["provinces"]}["bn"]
+        self.assertEqual(balkan[90][6], "21:09")
+        self.assertEqual(balkan[365][2], "08:43")
         for p in data["provinces"]:
             self.assertEqual(len(p["days"]), 366)
 

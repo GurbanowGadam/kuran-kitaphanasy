@@ -33,6 +33,14 @@ PROVINCES = {
 }
 # The source has no city rows; the owner chose Ahal's times for Aşgabat.
 ALIASES = {"as": ("Aşgabat şäheri", "ag")}
+# Owner-approved fixes of source typos (2026-11-29). Each applies only when the
+# source still holds the wrong value; otherwise the build stops.
+# Balkan 31 Mar: ýassy is agşam + 80 min every other day (19:49 → 21:09).
+# Balkan 31 Dec: gün dogýar is ertir + 70 min every other day (07:33 → 08:43).
+CORRECTIONS = {
+    ("bn", 3, 31, "night"): ("20:09", "21:09"),
+    ("bn", 12, 31, "sunrise"): ("08:03", "08:43"),
+}
 TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -51,7 +59,22 @@ def build(source: Path) -> dict:
     finally:
         con.close()
     by_province: dict[str, dict[tuple[int, int], list[str]]] = {}
+    applied = []
     for province, month, day, *times in rows:
+        for column, value in enumerate(COLUMNS):
+            fix = CORRECTIONS.get((province, month, day, value))
+            if fix is None:
+                continue
+            if times[column] != fix[0]:
+                raise ValueError(
+                    f"correction {province} {month}/{day} {value}: source has "
+                    f"{times[column]!r}, expected {fix[0]!r}"
+                )
+            times[column] = fix[1]
+            applied.append(
+                {"id": province, "month": month, "day": day, "column": value,
+                 "source": fix[0], "corrected": fix[1]}
+            )
         if province not in PROVINCES:
             raise ValueError(f"unknown province {province!r}")
         days = by_province.setdefault(province, {})
@@ -63,6 +86,8 @@ def build(source: Path) -> dict:
         if times != sorted(times):
             raise ValueError(f"times out of order at {province} {month}/{day}")
         days[(month, day)] = list(times)
+    if len(applied) != len(CORRECTIONS):
+        raise ValueError("a correction's row is missing from the source")
     calendar = leap_days()
     provinces = []
     for code, name in PROVINCES.items():
@@ -82,6 +107,7 @@ def build(source: Path) -> dict:
         "sourceSha256": hashlib.sha256(raw).hexdigest(),
         "timeZone": "UTC+05:00",
         "columns": COLUMNS,
+        "corrections": applied,
         "provinces": provinces,
     }
 
