@@ -359,7 +359,7 @@ List<PinnedLine> planPinned({
       id: pinnedNowId,
       start: null,
       until: marks[next].at,
-      title: 'Indiki wagt: ${marks[next].label}',
+      title: marks[next].label,
       body: province.name,
     ),
   ];
@@ -369,7 +369,7 @@ List<PinnedLine> planPinned({
         id: marks[i].id,
         start: marks[i].at,
         until: marks[i + 1].at,
-        title: 'Indiki wagt: ${marks[i + 1].label}',
+        title: marks[i + 1].label,
         body: province.name,
       ),
     );

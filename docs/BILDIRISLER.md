@@ -22,7 +22,7 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   öňünden 13:00". Eski iki anahtar (v1–v2) dönüştürülür: "ses bolmasyn" açıksa Juma kapalı,
   hatırlatma dakikası Juma'nın "öň" dakikası olur. Şema sürüm 3.
 - **Bildiriş paneli** (sahip, 2026-11-30): "Bildiriş panelinde hemişe görkez" anahtarı
-  (varsayılan kapalı). Açıkken panelde sessiz bir satır: "Indiki wagt: Ikindi 16:20" ·
+  (varsayılan kapalı). Açıkken panelde sessiz bir satır: "Ikindi 16:20" (sahip: "Indiki wagt" yazısı yok) ·
   il adı + Android'in çizdiği geri sayım (uygulama açık olmadan, pilsiz). Her vakitte
   zamanlanmış alarm satırı bir sonrakine çevirir; her satır kendi süresi dolunca kaybolur
   (`timeoutAfter`), panelde hep tek satır kalır. Cuma öğlesi "Juma namazy". İkon: uygulama

@@ -254,7 +254,7 @@ void main() {
     await settle(t);
     expect(notifier.pinned, isNotEmpty);
     expect(notifier.pinned.first.start, isNull);
-    expect(notifier.pinned.first.title, startsWith('Indiki wagt: '));
+    expect(notifier.pinned.first.title, matches(RegExp(r'^\D+ \d\d:\d\d$')));
     expect(
       PrayerAlertSettings.fromJson(await store.read(PrayerAlerts.storeKey))
           .pinned,

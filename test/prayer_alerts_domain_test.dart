@@ -349,7 +349,7 @@ void main() {
       );
       // Now (until Ikindi), then at Ikindi, Agşam and Ýassy.
       expect(plan.first.start, isNull);
-      expect(plan.first.title, 'Indiki wagt: Ikindi 16:20');
+      expect(plan.first.title, 'Ikindi 16:20');
       expect(plan.first.body, 'Ahal welaýaty');
       expect(plan.first.until, tm(11, 29, 16, 20));
       expect(plan.map((e) => e.start), [
@@ -358,9 +358,9 @@ void main() {
         tm(11, 29, 18, 0),
         tm(11, 29, 19, 20),
       ]);
-      expect(plan[1].title, 'Indiki wagt: Agşam 18:00');
+      expect(plan[1].title, 'Agşam 18:00');
       // After Ýassy the next is tomorrow's Agyz beklemek.
-      expect(plan.last.title, 'Indiki wagt: Agyz beklemek 06:12');
+      expect(plan.last.title, 'Agyz beklemek 06:12');
       expect(plan.last.until, tm(11, 30, 6, 12));
       // Every line ends where the next one starts: one line at a time.
       for (var i = 1; i < plan.length; i++) {
@@ -377,7 +377,7 @@ void main() {
         now: tm(12, 4, 9, 0),
         days: 1,
       );
-      expect(plan.first.title, 'Indiki wagt: Juma namazy 13:30');
+      expect(plan.first.title, 'Juma namazy 13:30');
     });
   });
 
