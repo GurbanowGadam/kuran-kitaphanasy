@@ -206,7 +206,7 @@ class LibraryPage extends StatelessWidget {
                                 horizontal: 16,
                                 vertical: 4,
                               ),
-                              leading: _BookSpine(id: book.id),
+                              leading: _ShelfCover(id: book.id),
                               title: Text(
                                 book.title,
                                 style: const TextStyle(
@@ -236,20 +236,18 @@ class LibraryPage extends StatelessWidget {
   }
 }
 
-/// Small offline book spine for shelf entries; no publisher artwork.
-class _BookSpine extends StatelessWidget {
-  const _BookSpine({required this.id});
+/// Owner-supplied cover thumbnail for a shelf book, bundled offline.
+class _ShelfCover extends StatelessWidget {
+  const _ShelfCover({required this.id});
   final String id;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
+    // The adjacent title labels the tile; the artwork is decorative.
     child: Container(
-      width: 34,
-      height: 46,
+      width: 42,
+      height: 56,
       decoration: BoxDecoration(
-        color: id == 'oraza'
-            ? const Color(0xff3b2a4f)
-            : const Color(0xff10392f),
         borderRadius: BorderRadius.circular(3),
         boxShadow: [
           BoxShadow(
@@ -259,18 +257,13 @@ class _BookSpine extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xffd8b56a), width: 1),
-          borderRadius: BorderRadius.circular(2),
-        ),
-        child: Center(
-          child: Icon(
-            id == 'oraza' ? Icons.nightlight_round : Icons.mosque_outlined,
-            size: 16,
-            color: const Color(0xffd8b56a),
-          ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: Image.asset(
+          'assets/images/$id-kitaby-cover.jpg',
+          key: Key('shelf-cover-$id'),
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
         ),
       ),
     ),

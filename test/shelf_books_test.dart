@@ -229,6 +229,14 @@ void main() {
       t.getTopLeft(find.byKey(const Key('shelf-section'))).dy,
       greaterThan(t.getBottomLeft(find.byKey(const Key('book-quran'))).dy),
     );
+    for (final id in ['namaz', 'oraza']) {
+      final cover = t.widget<Image>(find.byKey(Key('shelf-cover-$id')));
+      expect(
+        (cover.image as AssetImage).assetName,
+        'assets/images/$id-kitaby-cover.jpg',
+      );
+      expect(File('assets/images/$id-kitaby-cover.jpg').existsSync(), isTrue);
+    }
 
     await t.tap(find.byKey(const Key('shelf-book-namaz')));
     await t.pump();

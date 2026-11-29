@@ -14,6 +14,10 @@ Atlanan sayfalar JSON'da `skippedPages` alanında açıkça yazılıdır: basıl
 sayfaları (namaz 182–185, oraza 124–125; yerlerine dokunulabilir içindekiler var) ve
 namaz s. 123 (boş sayfa). Paket boyutu artışı ~5,7 MB.
 
+Kitaphana rafındaki küçük kapaklar (2026-11-29): `assets/images/{namaz,oraza}-kitaby-cover.jpg`,
+sahibin verdiği PNG'lerden (`~/Downloads/*_kitaby.png`, 1086×1448) 240×320 JPEG'e küçültüldü
+(~20 KB). Bunlar uygulama çizimidir, yayıncının resmî kapağı değildir.
+
 Hazırlayan: Türkmenistanyň Müftüsiniň müdiriýeti; yayıncı Türkmen döwlet neşirýat
 gullugy. **Hak durumu:** açık yeniden dağıtım izni belgelenmedi; herkese açık mağaza
 yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`).

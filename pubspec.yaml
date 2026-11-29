@@ -24,6 +24,8 @@ flutter:
     - assets/kitaplar/namaz/
     - assets/kitaplar/oraza/
     - assets/images/kurany-kerim-cover.jpg
+    - assets/images/namaz-kitaby-cover.jpg
+    - assets/images/oraza-kitaby-cover.jpg
     - assets/audio/yasir-fatiha-original.mp3
     - assets/licenses/MaterialIcons-LICENSE.txt
     - assets/fonts/NotoSerif-OFL.txt
