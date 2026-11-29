@@ -1,0 +1,140 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'prayer_alerts.dart';
+
+/// The platform side of prayer alerts. Tests use a fake.
+abstract interface class PrayerNotifier {
+  Future<void> init();
+  Future<bool> notificationsAllowed();
+
+  /// Shows the system permission dialog (Android 13+); true when allowed.
+  Future<bool> requestNotifications();
+
+  /// Android 12+: exact alarms need a separate user grant.
+  Future<bool> exactAllowed();
+
+  /// Opens the system screen for exact alarms.
+  Future<void> requestExact();
+
+  /// Cancels every scheduled alert and schedules [alerts].
+  Future<void> replaceAll(List<PlannedAlert> alerts, {required bool exact});
+}
+
+/// Does nothing; for widget tests and platforms without notifications.
+class NoopPrayerNotifier implements PrayerNotifier {
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> notificationsAllowed() async => false;
+  @override
+  Future<bool> requestNotifications() async => false;
+  @override
+  Future<bool> exactAllowed() async => false;
+  @override
+  Future<void> requestExact() async {}
+  @override
+  Future<void> replaceAll(List<PlannedAlert> alerts, {required bool exact}) =>
+      Future.value();
+}
+
+/// Android notifications through flutter_local_notifications. Each sound is
+/// its own channel, because Android fixes a channel's sound at creation.
+class LocalPrayerNotifier implements PrayerNotifier {
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  static String channelId(AlertSound s) => 'namaz_wagty_${s.name}';
+
+  static AndroidNotificationChannel channel(AlertSound s) =>
+      AndroidNotificationChannel(
+        channelId(s),
+        s == AlertSound.silent
+            ? 'Namaz wagty (sessiz)'
+            : 'Namaz wagty · ${s.label}',
+        description: 'Namaz wagtlarynyň bildirişleri',
+        importance: s == AlertSound.silent
+            ? Importance.defaultImportance
+            : Importance.high,
+        playSound: s != AlertSound.silent,
+        sound: s.file == null
+            ? null
+            : RawResourceAndroidNotificationSound(s.file),
+      );
+
+  @override
+  Future<void> init() async {
+    if (_ready || defaultTargetPlatform != TargetPlatform.android) return;
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_wagt'),
+      ),
+    );
+    for (final s in AlertSound.values) {
+      if (s != AlertSound.off) {
+        await _android?.createNotificationChannel(channel(s));
+      }
+    }
+    _ready = true;
+  }
+
+  @override
+  Future<bool> notificationsAllowed() async =>
+      await _android?.areNotificationsEnabled() ?? false;
+
+  @override
+  Future<bool> requestNotifications() async =>
+      await _android?.requestNotificationsPermission() ?? false;
+
+  @override
+  Future<bool> exactAllowed() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
+
+  @override
+  Future<void> requestExact() async {
+    await _android?.requestExactAlarmsPermission();
+  }
+
+  @override
+  Future<void> replaceAll(
+    List<PlannedAlert> alerts, {
+    required bool exact,
+  }) async {
+    await init();
+    if (!_ready) return;
+    await _plugin.cancelAllPendingNotifications();
+    for (final a in alerts) {
+      final c = channel(a.sound);
+      await _plugin.zonedSchedule(
+        id: a.id,
+        scheduledDate: tz.TZDateTime.from(a.at, tz.UTC),
+        title: a.title,
+        body: a.body,
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            c.id,
+            c.name,
+            channelDescription: c.description,
+            importance: c.importance,
+            priority: a.sound == AlertSound.silent
+                ? Priority.defaultPriority
+                : Priority.high,
+            playSound: c.playSound,
+            sound: c.sound,
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.public,
+          ),
+        ),
+      );
+    }
+  }
+}

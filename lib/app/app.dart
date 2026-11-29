@@ -15,6 +15,11 @@ import '../tesbih/data/tesbih_store.dart';
 import '../tesbih/presentation/tesbih_page.dart';
 import '../books/data/book_repository.dart';
 import '../books/presentation/book_reader_page.dart';
+import '../prayer_times/alerts/prayer_alerts_controller.dart';
+import '../prayer_times/alerts/prayer_alerts_sheet.dart';
+import '../prayer_times/alerts/prayer_notifier.dart';
+import '../prayer_times/domain/hijri_calendar.dart';
+import '../prayer_times/domain/prayer_timetable.dart';
 import '../prayer_times/presentation/prayer_times_card.dart';
 
 class QuranApp extends StatefulWidget {
@@ -25,6 +30,10 @@ class QuranApp extends StatefulWidget {
     this.store,
     this.trackerStore,
     this.tesbihStore,
+    this.prayerNotifier,
+    this.soundPreview,
+    this.loadPrayerTimetable,
+    this.loadHijriCalendar,
     this.audioController,
     this.onStartupReady,
   });
@@ -37,6 +46,14 @@ class QuranApp extends StatefulWidget {
   final ReaderStore? store;
   final TrackerStore? trackerStore;
   final TesbihStore? tesbihStore;
+
+  /// Prayer-time notifications; tests get a no-op unless they pass one.
+  final PrayerNotifier? prayerNotifier;
+  final AlertSoundPreview? soundPreview;
+
+  /// Bundled prayer tables; tests pass already parsed ones.
+  final Future<List<PrayerProvince>> Function()? loadPrayerTimetable;
+  final Future<HijriCalendar> Function()? loadHijriCalendar;
   final QuranAudioController? audioController;
   @override
   State<QuranApp> createState() => _QuranAppState();
@@ -60,6 +77,18 @@ class _QuranAppState extends State<QuranApp> {
   /// Hasaplar storage is read only once its tab is first opened, so startup
   /// and the library never wait for it.
   bool trackersOpened = false;
+
+  late final PrayerAlerts alerts = PrayerAlerts(
+    store: store,
+    notifier:
+        widget.prayerNotifier ??
+        (widget.data != null ? NoopPrayerNotifier() : LocalPrayerNotifier()),
+    loadTimetable: widget.loadPrayerTimetable,
+  );
+  late final AlertSoundPreview soundPreview =
+      widget.soundPreview ?? JustAudioSoundPreview();
+  void openAlerts(BuildContext context) =>
+      showPrayerAlertsSheet(context, alerts, soundPreview);
 
   /// Tesbih is built (and its storage read) on first visit, like Hasaplar.
   bool tesbihOpened = false;
@@ -140,6 +169,9 @@ class _QuranAppState extends State<QuranApp> {
       if (!startupNotified) {
         startupNotified = true;
         widget.onStartupReady?.call();
+        // Asks for the notification permission on the very first start,
+        // after the library is on screen, then schedules the alerts.
+        if (!initializationFailed) alerts.start();
       }
       // Warm validated data only after the themed library has laid out.
       if (!initializationFailed && repository.books.isNotEmpty) {
@@ -157,6 +189,7 @@ class _QuranAppState extends State<QuranApp> {
   @override
   void dispose() {
     libraryWriter.dispose();
+    alerts.dispose();
     trackers.dispose();
     ownedAudio?.dispose();
     super.dispose();
@@ -188,7 +221,17 @@ class _QuranAppState extends State<QuranApp> {
                         LibraryPage(
                           dark: dark,
                           books: repository.books,
-                          prayerTimes: PrayerTimesCard(store: store),
+                          prayerTimes: PrayerTimesCard(
+                            store: store,
+                            load:
+                                widget.loadPrayerTimetable ??
+                                loadBundledPrayerTimetable,
+                            loadHijri:
+                                widget.loadHijriCalendar ??
+                                loadBundledHijriCalendar,
+                            openAlerts: openAlerts,
+                            onProvinceChanged: alerts.reschedule,
+                          ),
                           openBook: (book) => setState(() {
                             selectedBook = book;
                             reading = true;
@@ -214,6 +257,7 @@ class _QuranAppState extends State<QuranApp> {
                           dark: dark,
                           setDark: setTheme,
                           trackers: trackers,
+                          openAlerts: openAlerts,
                           audio: () => audio,
                           surahNames: () async =>
                               (await loadBook(repository.books.first.id)).names,

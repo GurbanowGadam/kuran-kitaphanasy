@@ -29,7 +29,15 @@ class PrayerTimesCard extends StatefulWidget {
     this.load = loadBundledPrayerTimetable,
     this.loadHijri = loadBundledHijriCalendar,
     this.now = DateTime.now,
+    this.openAlerts,
+    this.onProvinceChanged,
   });
+
+  /// Opens the notification settings (bell button); hidden when null.
+  final void Function(BuildContext context)? openAlerts;
+
+  /// Notifications follow the chosen province.
+  final VoidCallback? onProvinceChanged;
 
   /// Keeps `{version, province, expanded}` under [storeKey].
   final ReaderStore store;
@@ -83,17 +91,13 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     }
   }
 
-  void _save() {
-    unawaited(
-      widget.store
-          .write(PrayerTimesCard.storeKey, {
-            'version': 1,
-            'province': provinceId,
-            'expanded': expanded,
-          })
-          .catchError((Object _) {}),
-    );
-  }
+  Future<void> _save() => widget.store
+      .write(PrayerTimesCard.storeKey, {
+        'version': 1,
+        'province': provinceId,
+        'expanded': expanded,
+      })
+      .catchError((Object _) {});
 
   Future<void> _load() async {
     setState(() {
@@ -150,7 +154,9 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     );
     if (picked == null || !mounted) return;
     setState(() => provinceId = picked);
-    _save();
+    // The alerts read the province from the store: save first.
+    await _save();
+    widget.onProvinceChanged?.call();
   }
 
   @override
@@ -210,7 +216,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
       borderRadius: BorderRadius.circular(Radii.card),
       onTap: () {
         setState(() => expanded = !expanded);
-        _save();
+        unawaited(_save());
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.m, Gap.m),
@@ -332,6 +338,17 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                   ),
                 ),
               ),
+              if (widget.openAlerts case final open?)
+                IconButton(
+                  key: const Key('prayer-alerts'),
+                  tooltip: 'Wagt bildirişleri',
+                  onPressed: () => open(context),
+                  icon: Icon(
+                    Icons.notifications_outlined,
+                    color: palette.accent,
+                    size: IconSizes.medium,
+                  ),
+                ),
               IconButton.filled(
                 key: const Key('prayer-pick-province'),
                 tooltip: 'Welaýaty saýla',

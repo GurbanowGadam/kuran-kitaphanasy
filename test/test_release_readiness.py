@@ -77,6 +77,21 @@ class ReleaseReadinessTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'INTERNET'):
             self.run_check()
 
+    def test_restricted_exact_alarm_permission_is_rejected(self):
+        self.edit('android/app/src/main/AndroidManifest.xml',
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.INTERNET" />'
+                  '<uses-permission android:name="android.permission.USE_EXACT_ALARM" />')
+        with self.assertRaisesRegex(ValueError, 'Unexpected source-manifest permission'):
+            self.run_check()
+
+    def test_exported_notification_receiver_is_rejected(self):
+        self.edit('android/app/src/main/AndroidManifest.xml',
+                  'android:exported="false"\n            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"',
+                  'android:exported="true"\n            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"')
+        with self.assertRaisesRegex(ValueError, 'must not be exported'):
+            self.run_check()
+
     def test_sensitive_permissions_in_source_manifests_are_rejected(self):
         for source in ('main', 'release', 'profile', 'debug'):
             for tag in ('uses-permission', 'uses-permission-sdk-23'):

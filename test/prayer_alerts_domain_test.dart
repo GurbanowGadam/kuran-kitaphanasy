@@ -1,0 +1,219 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_alerts.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
+
+void main() {
+  final provinces = parsePrayerTimetable(
+    jsonDecode(File('assets/namaz_wagtlary/wagtlar.json').readAsStringSync()),
+  );
+  final ag = provinces.firstWhere((p) => p.id == 'ag');
+
+  /// Türkmenistan wall time as a UTC instant.
+  DateTime tm(int month, int day, int h, int m) =>
+      DateTime.utc(2026, month, day, h, m).subtract(turkmenistanOffset);
+
+  test('defaults: the five prayers at their time with the system sound', () {
+    const s = PrayerAlertSettings();
+    for (final p in PrayerTime.values) {
+      final a = s.of(p);
+      final prayer = p != PrayerTime.imsak && p != PrayerTime.gunDogyar;
+      expect(a.enabled, prayer, reason: p.label);
+      expect(a.atSound, AlertSound.system);
+      expect(a.beforeSound, AlertSound.off);
+      expect(a.beforeMinutes, 30);
+    }
+    expect(s.fridaySkipNoon, isFalse);
+    expect(s.fridayReminder, isFalse);
+  });
+
+  test('plan lists future alerts only, at the Türkmenistan instant', () {
+    // Sunday 29 Nov 2026, 14:00 in Türkmenistan.
+    final plan = planPrayerAlerts(
+      province: ag,
+      settings: const PrayerAlertSettings(),
+      now: tm(11, 29, 14, 0),
+      days: 1,
+    );
+    expect(plan.map((a) => a.time), [
+      PrayerTime.ikindi,
+      PrayerTime.agsam,
+      PrayerTime.yassy,
+    ]);
+    final ikindi = plan.first;
+    expect(ikindi.at, tm(11, 29, 16, 20));
+    expect(ikindi.at.isUtc, isTrue);
+    expect(ikindi.title, 'Ikindi 16:20');
+    expect(ikindi.body, 'Wagt girdi · Ahal welaýaty');
+    expect(ikindi.sound, AlertSound.system);
+  });
+
+  test('before-time alerts, sounds and the summary line', () {
+    var s = const PrayerAlertSettings();
+    s = s.update(
+      PrayerTime.oyle,
+      s
+          .of(PrayerTime.oyle)
+          .copyWith(
+            beforeSound: AlertSound.ses2,
+            beforeMinutes: 45,
+            atSound: AlertSound.ses1,
+          ),
+    );
+    final plan = planPrayerAlerts(
+      province: ag,
+      settings: s,
+      now: tm(11, 29, 6, 0),
+      days: 1,
+    ).where((a) => a.time == PrayerTime.oyle).toList();
+    expect(plan.map((a) => a.at), [tm(11, 29, 12, 45), tm(11, 29, 13, 30)]);
+    expect(plan.first.body, '45 minut galdy · Ahal welaýaty');
+    expect(plan.first.sound, AlertSound.ses2);
+    expect(plan.last.sound, AlertSound.ses1);
+    expect(alertSummary(s.of(PrayerTime.oyle)), 'Wagtynda we 45 minut öň');
+    expect(alertSummary(const PrayerAlert()), 'Wagtynda');
+    expect(alertSummary(const PrayerAlert(enabled: false)), 'Öçük');
+    expect(
+      alertSummary(
+        const PrayerAlert(
+          atSound: AlertSound.off,
+          beforeSound: AlertSound.system,
+        ),
+      ),
+      'Diňe 30 minut öň',
+    );
+  });
+
+  test('Friday: noon can stay quiet, and a Friday reminder can be added', () {
+    // 4 Dec 2026 is a Friday.
+    final now = tm(12, 4, 6, 0);
+    expect(DateTime.utc(2026, 12, 4).weekday, DateTime.friday);
+    var s = const PrayerAlertSettings().copyWith(fridaySkipNoon: true);
+    s = s.update(
+      PrayerTime.oyle,
+      s.of(PrayerTime.oyle).copyWith(beforeSound: AlertSound.system),
+    );
+    var plan = planPrayerAlerts(province: ag, settings: s, now: now, days: 1);
+    expect(plan.where((a) => a.time == PrayerTime.oyle), isEmpty);
+
+    s = s.copyWith(fridayReminder: true, fridayMinutes: 60);
+    plan = planPrayerAlerts(province: ag, settings: s, now: now, days: 1);
+    final friday = plan.singleWhere((a) => a.kind == AlertKind.friday);
+    expect(friday.at, tm(12, 4, 12, 30));
+    expect(friday.title, 'Anna namazy');
+    expect(friday.body, 'Öýle 13:30 · 60 minut galdy');
+
+    // Not on other days.
+    plan = planPrayerAlerts(
+      province: ag,
+      settings: s,
+      now: tm(12, 3, 6, 0),
+      days: 1,
+    );
+    expect(plan.where((a) => a.kind == AlertKind.friday), isEmpty);
+    expect(plan.where((a) => a.time == PrayerTime.oyle), isNotEmpty);
+  });
+
+  test('off switches and the "off" sound produce nothing', () {
+    var s = const PrayerAlertSettings();
+    for (final p in PrayerTime.values) {
+      s = s.update(p, s.of(p).copyWith(enabled: false));
+    }
+    expect(
+      planPrayerAlerts(province: ag, settings: s, now: tm(11, 29, 0, 0)),
+      isEmpty,
+    );
+    s = const PrayerAlertSettings();
+    s = s.update(
+      PrayerTime.ertir,
+      s.of(PrayerTime.ertir).copyWith(atSound: AlertSound.off),
+    );
+    expect(
+      planPrayerAlerts(
+        province: ag,
+        settings: s,
+        now: tm(11, 29, 0, 0),
+        days: 1,
+      ).where((a) => a.time == PrayerTime.ertir),
+      isEmpty,
+    );
+  });
+
+  test('14 days by default, unique ids, sorted, within Android limits', () {
+    var s = const PrayerAlertSettings().copyWith(fridayReminder: true);
+    for (final p in PrayerTime.values) {
+      s = s.update(
+        p,
+        s.of(p).copyWith(enabled: true, beforeSound: AlertSound.ses3),
+      );
+    }
+    final plan = planPrayerAlerts(
+      province: ag,
+      settings: s,
+      now: tm(11, 29, 0, 0),
+    );
+    expect(plan.length, lessThanOrEqualTo(14 * 14 + 2));
+    expect(plan.map((a) => a.id).toSet().length, plan.length);
+    expect(plan.every((a) => a.id >= 0 && a.id < 1 << 31), isTrue);
+    for (var i = 1; i < plan.length; i++) {
+      expect(plan[i].at.isBefore(plan[i - 1].at), isFalse);
+    }
+    expect(plan.last.at.difference(tm(11, 29, 0, 0)).inDays, lessThan(14));
+  });
+
+  test('settings json round trip; damage falls back field by field', () {
+    var s = const PrayerAlertSettings().copyWith(
+      fridaySkipNoon: true,
+      fridayReminder: true,
+      fridayMinutes: 90,
+      asked: true,
+    );
+    s = s.update(
+      PrayerTime.agsam,
+      const PrayerAlert(
+        enabled: true,
+        atSound: AlertSound.ses4,
+        beforeSound: AlertSound.silent,
+        beforeMinutes: 15,
+      ),
+    );
+    expect(PrayerAlertSettings.fromJson(s.toJson()).toJson(), s.toJson());
+    for (final bad in [
+      null,
+      'x',
+      {'version': 9},
+    ]) {
+      expect(
+        PrayerAlertSettings.fromJson(bad).toJson(),
+        const PrayerAlertSettings().toJson(),
+      );
+    }
+    final partly = PrayerAlertSettings.fromJson({
+      'version': 1,
+      'alerts': {
+        'oyle': {
+          'enabled': false,
+          'at': 'loud',
+          'before': 'ses2',
+          'minutes': 999,
+        },
+      },
+      'fridayMinutes': -5,
+    });
+    final oyle = partly.of(PrayerTime.oyle);
+    expect(oyle.enabled, isFalse);
+    expect(oyle.atSound, AlertSound.system);
+    expect(oyle.beforeSound, AlertSound.ses2);
+    expect(oyle.beforeMinutes, 30);
+    expect(partly.fridayMinutes, 45);
+    expect(partly.of(PrayerTime.agsam).enabled, isTrue);
+  });
+
+  test('minute steps stay within 5 to 120', () {
+    expect(stepMinutes(30, 1), 35);
+    expect(stepMinutes(5, -1), 5);
+    expect(stepMinutes(120, 1), 120);
+  });
+}

@@ -42,9 +42,17 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
           SelectableText('https://policies.google.com/privacy'),
           SizedBox(height: 12),
           Text(
-            'Sazlamalar, okalyş ýagdaýy, bellikler, hasaplar we ýüklenen sesler diňe şu '
-            'enjamda saklanýar. Hasap açmak talap edilmeýär; mahabat we '
-            'analitika ýok.',
+            'Sazlamalar, okalyş ýagdaýy, bellikler, hasaplar, tesbih sanlary, '
+            'bildiriş sazlamalary we ýüklenen sesler diňe şu enjamda saklanýar. '
+            'Hasap açmak talap edilmeýär; mahabat we analitika ýok.',
+          ),
+          SizedBox(height: 12),
+          Text(
+            'Namaz wagtlarynyň bildirişleri internetsiz, diňe şu enjamda '
+            'meýilleşdirilýär. Munuň üçin programma bildiriş görkezmäge, '
+            'wagtynda duýdurmak üçin takyk alarm goýmaga we telefon täzeden '
+            'açylanda bildirişleri dikeltmäge rugsat soraýar. Bildirişleri '
+            'islän wagtyňyz sazlamalardan öçürip bilersiňiz.',
           ),
           SizedBox(height: 12),
           Text(
@@ -56,8 +64,8 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
           Text(
             'Ýerli maglumatlary pozmak üçin enjamyň ulgam sazlamalarynda '
             'programmanyň maglumatlaryny arassalaň ýa-da programmany aýryň. '
-            'Şonda şu enjamdaky sazlamalar, okalyş ýagdaýy, bellikler, hasaplar we '
-            'ýüklenen sesler pozular.',
+            'Şonda şu enjamdaky sazlamalar, okalyş ýagdaýy, bellikler, hasaplar, '
+            'tesbih sanlary we ýüklenen sesler pozular.',
           ),
         ],
       ),

@@ -1,0 +1,304 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/main.dart';
+import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_alerts.dart';
+import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_alerts_controller.dart';
+import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_notifier.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/hijri_calendar.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
+import 'package:kuran_kitaphanasy/prayer_times/presentation/prayer_times_card.dart';
+import 'package:kuran_kitaphanasy/reader/settings/reader_preferences.dart';
+
+import 'reader_fixture.dart';
+
+class FakeNotifier implements PrayerNotifier {
+  bool allowed = true, exact = true;
+  int permissionRequests = 0, exactRequests = 0;
+  List<PlannedAlert> scheduled = const [];
+  bool lastExact = false;
+
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> notificationsAllowed() async => allowed;
+  @override
+  Future<bool> requestNotifications() async {
+    permissionRequests++;
+    return allowed;
+  }
+
+  @override
+  Future<bool> exactAllowed() async => exact;
+  @override
+  Future<void> requestExact() async => exactRequests++;
+  @override
+  Future<void> replaceAll(
+    List<PlannedAlert> alerts, {
+    required bool exact,
+  }) async {
+    scheduled = alerts;
+    lastExact = exact;
+  }
+}
+
+class FakePreview implements AlertSoundPreview {
+  final played = <AlertSound>[];
+  @override
+  Future<void> play(AlertSound sound) async => played.add(sound);
+  @override
+  Future<void> stop() async {}
+}
+
+final provinces = parsePrayerTimetable(
+  jsonDecode(File('assets/namaz_wagtlary/wagtlar.json').readAsStringSync()),
+);
+final hijri = parseHijriCalendar(
+  jsonDecode(
+    File('assets/namaz_wagtlary/hijri_umalqura.json').readAsStringSync(),
+  ),
+);
+
+Future<void> pumpApp(
+  WidgetTester t, {
+  required FakeNotifier notifier,
+  MemoryReaderStore? store,
+  FakePreview? preview,
+}) async {
+  t.view.physicalSize = const Size(1080, 2340);
+  t.view.devicePixelRatio = 2.625;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    QuranApp(
+      data: Future.value(fixture()),
+      store: store ?? MemoryReaderStore(),
+      prayerNotifier: notifier,
+      soundPreview: preview ?? FakePreview(),
+      loadPrayerTimetable: () async => provinces,
+      loadHijriCalendar: () async => hijri,
+    ),
+  );
+  await t.pumpAndSettle();
+  await t.pump(const Duration(milliseconds: 500));
+  await t.pumpAndSettle();
+}
+
+Future<void> openSheet(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('tab-settings')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('settings-prayer-alerts')));
+  await t.pumpAndSettle();
+}
+
+Finder sheetScrollable() => find
+    .descendant(
+      of: find.byKey(const Key('prayer-alerts-sheet')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+/// Scrolls the settings sheet until [key] is built and on screen, then taps.
+Future<void> tapInSheet(WidgetTester t, String key) async {
+  final f = find.byKey(Key(key));
+  await t.scrollUntilVisible(f, 120, scrollable: sheetScrollable());
+  await t.pumpAndSettle();
+  await t.tap(f);
+}
+
+Future<void> settle(WidgetTester t) async {
+  // Changes are scheduled after a short debounce.
+  await t.pump(const Duration(milliseconds: 500));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('first start asks for permission once, then schedules', (
+    t,
+  ) async {
+    final store = MemoryReaderStore();
+    final notifier = FakeNotifier();
+    await pumpApp(t, notifier: notifier, store: store);
+    expect(notifier.permissionRequests, 1);
+    expect(notifier.scheduled, isNotEmpty);
+    expect(notifier.lastExact, isTrue);
+    expect(notifier.scheduled.map((a) => a.time).toSet(), {
+      PrayerTime.ertir,
+      PrayerTime.oyle,
+      PrayerTime.ikindi,
+      PrayerTime.agsam,
+      PrayerTime.yassy,
+    });
+    expect((await store.read(PrayerAlerts.storeKey))?['asked'], isTrue);
+
+    // A later start does not ask again.
+    await t.pumpWidget(const SizedBox());
+    final again = FakeNotifier();
+    await pumpApp(t, notifier: again, store: store);
+    expect(again.permissionRequests, 0);
+    expect(again.scheduled, isNotEmpty);
+  });
+
+  testWidgets('rows switch alerts on/off and pick sounds and minutes', (
+    t,
+  ) async {
+    final notifier = FakeNotifier();
+    final preview = FakePreview();
+    await pumpApp(t, notifier: notifier, preview: preview);
+    await openSheet(t);
+    expect(find.byKey(const Key('prayer-alerts-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('alerts-permission')), findsNothing);
+
+    // Agyz beklemek is off by default; switching it on schedules it.
+    expect(notifier.scheduled.any((a) => a.time == PrayerTime.imsak), isFalse);
+    await t.tap(find.byKey(const Key('alert-switch-imsak')));
+    await settle(t);
+    expect(notifier.scheduled.any((a) => a.time == PrayerTime.imsak), isTrue);
+
+    // Öýle: an early alert with Ses 2, 45 minutes before.
+    await t.tap(find.byKey(const Key('alert-expand-oyle')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Bu gün '), findsOneWidget);
+    await t.tap(find.byKey(const Key('alert-before-oyle')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sound-picker')), findsOneWidget);
+    await t.tap(find.byKey(const Key('sound-play-ses1')));
+    await t.tap(find.byKey(const Key('sound-ses2')));
+    await t.pumpAndSettle();
+    expect(preview.played, [AlertSound.ses1, AlertSound.ses2]);
+    // The picker stays open to compare sounds; close it.
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('sound-picker')),
+        matching: find.byTooltip('Ýap'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Wagtynda we 30 minut öň'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await t.tap(find.byKey(const Key('alert-minutes-oyle-plus')));
+      await t.pump();
+    }
+    await settle(t);
+    expect(find.text('45 min'), findsOneWidget);
+    final early = notifier.scheduled.firstWhere(
+      (a) => a.time == PrayerTime.oyle && a.kind == AlertKind.before,
+    );
+    expect(early.sound, AlertSound.ses2);
+    expect(early.body, startsWith('45 minut galdy'));
+
+    // Turning the row off removes both Öýle alerts.
+    await t.tap(find.byKey(const Key('alert-switch-oyle')));
+    await settle(t);
+    expect(notifier.scheduled.any((a) => a.time == PrayerTime.oyle), isFalse);
+  });
+
+  testWidgets('Friday options are saved and planned', (t) async {
+    final store = MemoryReaderStore();
+    final notifier = FakeNotifier();
+    await pumpApp(t, notifier: notifier, store: store);
+    await openSheet(t);
+    await tapInSheet(t, 'friday-skip');
+    await t.pumpAndSettle();
+    await tapInSheet(t, 'friday-reminder');
+    await settle(t);
+    final saved = PrayerAlertSettings.fromJson(
+      await store.read(PrayerAlerts.storeKey),
+    );
+    expect(saved.fridaySkipNoon, isTrue);
+    expect(saved.fridayReminder, isTrue);
+    expect(
+      notifier.scheduled.where((a) => a.kind == AlertKind.friday),
+      hasLength(greaterThanOrEqualTo(1)),
+    );
+    for (final a in notifier.scheduled) {
+      final wall = turkmenistanNow(a.at);
+      if (wall.weekday == DateTime.friday) {
+        expect(
+          a.time == PrayerTime.oyle && a.kind != AlertKind.friday,
+          isFalse,
+        );
+      }
+    }
+  });
+
+  testWidgets('missing permissions show Türkmen banners with actions', (
+    t,
+  ) async {
+    final notifier = FakeNotifier()..allowed = false;
+    await pumpApp(t, notifier: notifier);
+    await openSheet(t);
+    expect(find.byKey(const Key('alerts-permission')), findsOneWidget);
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('alerts-permission')),
+        matching: find.text('Rugsat ber'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(notifier.permissionRequests, 2);
+
+    notifier
+      ..allowed = true
+      ..exact = false;
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('alerts-permission')),
+        matching: find.text('Rugsat ber'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('alerts-exact')), findsOneWidget);
+    expect(notifier.lastExact, isFalse);
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('alerts-exact')),
+        matching: find.text('Rugsat ber'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(notifier.exactRequests, 1);
+  });
+
+  testWidgets('bell on the prayer card opens the same settings; province '
+      'change reschedules', (t) async {
+    final store = MemoryReaderStore();
+    await store.write(PrayerTimesCard.storeKey, {
+      'version': 1,
+      'province': 'ag',
+      'expanded': true,
+    });
+    final notifier = FakeNotifier();
+    await pumpApp(t, notifier: notifier, store: store);
+    expect(notifier.scheduled.first.body, contains('Ahal welaýaty'));
+
+    await t.tap(find.byKey(const Key('prayer-pick-province')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('prayer-province-bn')));
+    await t.pumpAndSettle();
+    expect(notifier.scheduled.first.body, contains('Balkan welaýaty'));
+
+    await t.tap(find.byKey(const Key('prayer-alerts')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('prayer-alerts-sheet')), findsOneWidget);
+    expect(find.textContaining('Balkan welaýaty'), findsOneWidget);
+  });
+
+  testWidgets('sheet fits a small phone with large text', (t) async {
+    final notifier = FakeNotifier()..exact = false;
+    await pumpApp(t, notifier: notifier);
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpAndSettle();
+    await openSheet(t);
+    await tapInSheet(t, 'alert-expand-ertir');
+    await t.pumpAndSettle();
+    await tapInSheet(t, 'alert-before-ertir');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sound-picker')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}

@@ -12,7 +12,25 @@ DURUM: Kullanıcıya yayımlanan metin `site/privacy.html` dosyasıdır (Türkme
 
 Kur'an'ın 114 suresi, Arapça metin ve Türkmençe meal uygulama içinde bulunur; okuma için internet gerekmez. Mevcut kodda kullanıcı hesabı, reklam, geliştirici analitiği veya geliştiriciye okuma kaydı gönderen bir backend bulunmaz. Bu, üçüncü tarafların hiçbir veri işlemediği anlamına gelmez.
 
-Okuma konumu, görünüm/tema, yazı boyutları ve diğer okuma tercihleri, kullanıcının adlandırdığı yer imleri cihazdaki yerel uygulama depolamasında tutulur. Kullanıcının oluşturduğu takipler ("Hasaplar": kaza namazı, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık ve gün bazlı etkinlik sayıları) aynı yerel depolamada tutulur. Takip yedeği yalnız kullanıcı Sazlamalar'da "Hasaplary göçür"e bastığında sistem panosuna JSON metni olarak kopyalanır; uygulama bu metni hiçbir yere göndermez, panodan sonraki kullanım kullanıcının seçimidir (pano içeriğini başka uygulamalar okuyabilir). Geri yükleme yalnız kullanıcının yapıştırdığı metni katı şemayla doğrular; geçersizse hiçbir şey değişmez. Bu özellik yeni izin, SDK veya ağ isteği eklemez. İndirilen sesler ve bunların doğrulama/ayet zamanlama dosyaları uygulamaya ait kalıcı yerel depoda saklanır. Bunlar uygulama tarafından geliştiriciye yüklenmez; hesaplar veya cihazlar arasında uygulama kaynaklı senkronizasyon sunulmaz.
+Okuma konumu, görünüm/tema, yazı boyutları ve diğer okuma tercihleri, kullanıcının adlandırdığı yer imleri cihazdaki yerel uygulama depolamasında tutulur. Kullanıcının oluşturduğu takipler ("Hasaplar": kaza namazı, kitap/hatim ilerlemesi, günlük alışkanlık ve gün bazlı etkinlik sayıları) aynı yerel depolamada tutulur. Takip yedeği yalnız kullanıcı Sazlamalar'da "Hasaplary göçür"e bastığında sistem panosuna JSON metni olarak kopyalanır; uygulama bu metni hiçbir yere göndermez, panodan sonraki kullanım kullanıcının seçimidir (pano içeriğini başka uygulamalar okuyabilir). Geri yükleme yalnız kullanıcının yapıştırdığı metni katı şemayla doğrular; geçersizse hiçbir şey değişmez. Bu özellik yeni izin, SDK veya ağ isteği eklemez. Tesbih sayıları (`kuran_kitaphanasy.tesbih`) aynı yerel depoda tutulur. İndirilen sesler ve bunların doğrulama/ayet zamanlama dosyaları uygulamaya ait kalıcı yerel depoda saklanır. Bunlar uygulama tarafından geliştiriciye yüklenmez; hesaplar veya cihazlar arasında uygulama kaynaklı senkronizasyon sunulmaz.
+
+## Namaz vakti bildirimleri (2026-11-29, sahibin isteğiyle)
+
+Bildirimler `flutter_local_notifications` (yerel bildirim eklentisi; ağ, hesap veya analitik
+içermez) ile tamamen cihazda kurulur: paketlenmiş vakit tablosu + seçilen il + kullanıcının
+bildirim ayarları (`_namaz_bildiris`, yerel depoda) → önümüzdeki 14 günün alarmları. Uygulama
+açıldığında/ön plana geldiğinde yenilenir. Hiçbir veri cihazdan çıkmaz.
+
+Eklenen Android izinleri (kaynak manifest; `tools/release/release_readiness.py` izin listesi):
+- `POST_NOTIFICATIONS` — Android 13+ bildirim izni; ilk açılışta bir kez sorulur.
+- `SCHEDULE_EXACT_ALARM` — tam vaktinde bildirim; Android 14+ varsayılan kapalı, kullanıcı
+  "Alarmlar we ýatlatmalar" ekranından verir. Verilmezse bildirimler birkaç dakika gecikebilir
+  (`inexactAllowWhileIdle`). Play'de kısıtlı `USE_EXACT_ALARM` kullanılmaz (denetim reddeder).
+- `RECEIVE_BOOT_COMPLETED` — yeniden başlatma/güncelleme sonrası alarmları geri yükleme.
+- `VIBRATE` — eklentinin kendi manifestinden gelir (bildirim/tesbih titreşimi).
+Alıcılar (`ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver`) dışa kapalıdır.
+Uygulama içi metin (Hakkında) ve `site/privacy.html` buna göre güncellendi. Play Console
+"Data safety": veri toplanmıyor/paylaşılmıyor cevabı değişmez.
 
 ## İsteğe bağlı ses indirmeleri ve Google
 

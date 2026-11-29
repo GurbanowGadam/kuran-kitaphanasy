@@ -19,7 +19,11 @@ class SettingsPage extends StatelessWidget {
     required this.trackers,
     required this.audio,
     required this.surahNames,
+    this.openAlerts,
   });
+
+  /// Prayer-time notification settings; the row is hidden when null.
+  final void Function(BuildContext context)? openAlerts;
 
   final bool dark;
   final ValueChanged<bool> setDark;
@@ -134,6 +138,21 @@ class SettingsPage extends StatelessWidget {
                             onChanged: setDark,
                           ),
                         ]),
+                        if (openAlerts case final open?) ...[
+                          const SectionLabel('Namaz wagtlary'),
+                          group([
+                            ListTile(
+                              key: const Key('settings-prayer-alerts'),
+                              leading: const Icon(Icons.notifications_outlined),
+                              title: const Text('Wagt bildirişleri'),
+                              subtitle: const Text(
+                                'Her wagt üçin bildiriş, ses we öňünden duýduryş',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => open(context),
+                            ),
+                          ]),
+                        ],
                         const SectionLabel('Sesler'),
                         group([
                           ListTile(

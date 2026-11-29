@@ -1,0 +1,48 @@
+# Namaz wagty bildirişleri
+
+Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin gönderdiği
+"Sesli Vakit Uyarısı" ve ses seçimi ekranları.
+
+## Kullanıcı için
+
+- İlk açılışta (Kitaphana ekrana geldikten sonra) **bir kez** bildirim izni sorulur.
+- Ayarlar: namaz kartındaki zil düğmesi veya Sazlamalar → Namaz wagtlary → Wagt bildirişleri.
+- Her vakit (7'si): aç/kapa düğmesi; açılınca "Bu gün 13:30 · öňünden 13:00",
+  **Wagt girende** sesi, **Wagtyndan öň** sesi, **Näçe minut öň** (5–120, 5'er).
+- Ses seçenekleri: Öçük (bu uyarı gelmez) · Sessiz (bildirim gelir, ses yok) · Ulgam sesi ·
+  Ses 1–5 (dinlenebilir; seçim anında kaydedilir, sayfa açık kalır).
+- Varsayılan: Ertir, Öýle, Ikindi, Agşam, Ýassy açık, vaktinde ulgam sesi; Agyz beklemek ve
+  Gün dogýar kapalı; "öň" uyarısı kapalı (açılınca 30 min).
+- **Anna namazy:** "Anna namazynda ses bolmasyn" → cuma günü Öýle'nin iki uyarısı da
+  gelmez. "Anna namazyna ýatlatma" → cuma Öýle'den N dakika önce (varsayılan 45) hatırlatma.
+- Bildirim: başlık "Öýle 13:30", metin "Wagt girdi · Aşgabat şäheri" / "30 minut galdy · …";
+  cuma: "Anna namazy" / "Öýle 13:30 · 45 minut galdy".
+- İzin yoksa sayfanın üstünde Türkmençe uyarı + "Rugsat ber". Tam zamanlı alarm izni yoksa
+  ("Alarmlar we ýatlatmalar", Android 12+) uyarı: bildirimler birkaç dakika gecikebilir.
+
+## Teknik
+
+- `lib/prayer_times/alerts/`: `prayer_alerts.dart` (saf: ayarlar, JSON, 14 günlük plan, sabit
+  id = gün·32 + vakit·3 + tür), `prayer_alerts_controller.dart` (yükle/kaydet `_namaz_bildiris`,
+  ilk açılışta izin, ön plana dönüşte izinleri yeniden oku + yeniden planla, 400 ms debounce),
+  `prayer_notifier.dart` (`flutter_local_notifications` 22.x; ses başına bir Android kanalı —
+  kanalın sesi sonradan değişmez), `prayer_alerts_sheet.dart` (arayüz).
+- Saat: Türkmenistan duvar saati − 5 sa = UTC anı; `tz.UTC` ile kurulur (saat dilimi veritabanı
+  yüklenmez). İl, namaz kartındaki seçimdir; değişince yeniden planlanır.
+- 14 gün × en fazla 14 uyarı + cuma ≈ 200 alarm (Android sınırı 500). Uygulama 14 günden uzun
+  açılmazsa uyarılar biter — bilinen sınır (arka plan görevi eklenmedi).
+- Sesler: `tools/sounds/make_notification_sounds.py` ile sentezlenen özgün tonlar →
+  `android/app/src/main/res/raw/wagt_ses_N.wav` (kanal) + `assets/sounds/` (önizleme).
+  `res/raw/keep.xml` küçültmede korur. Sahip kendi seslerini verince aynı adlarla değiştirilir
+  (kanal sesleri değişirse kanal kimliği de değişmeli: Android eski kanalı önbelleğe alır).
+- Android: izinler ve alıcılar için bkz. `docs/PRIVACY.md`; Gradle'da core library desugaring.
+  Bildirim ikonu `res/drawable/ic_stat_wagt.xml` (hilal + yıldız, tek renk).
+- Testler: `prayer_alerts_domain_test.dart`, `prayer_alerts_test.dart` (sahte bildirimci),
+  `test_release_readiness.py` (izin listesi, `USE_EXACT_ALARM` yasak, alıcılar dışa kapalı).
+
+## Açık konular
+
+- Gerçek cihazda doğrulanacak: izin penceresi, tam zamanlı alarm izni ekranı, seslerin
+  bildirimde çalması, telefon yeniden başlayınca uyarıların kalması.
+- Sahibin vereceği bildirim sesleri.
+- iOS: yapılandırılmadı (uygulama Android odaklı).

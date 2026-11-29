@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification sounds and the status icon are referenced only by name
+     from Dart, so resource shrinking must keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/wagt_ses_*,@drawable/ic_stat_wagt" />

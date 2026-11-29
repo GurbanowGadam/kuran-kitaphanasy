@@ -34,11 +34,25 @@ def main():
     require(any(p.get(ANDROID+'name') == 'android.permission.INTERNET' for p in manifest.findall('uses-permission')), 'Download-first audio requires INTERNET permission')
     # Source overlays can add permissions too. Merged plugin/artifact permissions
     # still need a separate release-artifact audit.
+    # Every permission is disclosed in docs/PRIVACY.md, the in-app About text
+    # and site/privacy.html. Adding one needs the owner's approval first.
+    allowed = {
+        'android.permission.INTERNET',  # user-started audio downloads
+        'android.permission.POST_NOTIFICATIONS',  # prayer-time alerts
+        'android.permission.SCHEDULE_EXACT_ALARM',  # alerts on time (user grant)
+        'android.permission.RECEIVE_BOOT_COMPLETED',  # keep alerts after reboot
+    }
     for source in sorted((ROOT/'android/app/src').rglob('AndroidManifest.xml')):
         for permission in ET.parse(source).getroot():
             if permission.tag.startswith('uses-permission'):
-                require(permission.get(ANDROID+'name') == 'android.permission.INTERNET',
+                require(permission.get(ANDROID+'name') in allowed,
                         'Unexpected source-manifest permission in '+str(source.relative_to(ROOT)))
+    names = {p.get(ANDROID+'name') for p in manifest.findall('uses-permission')}
+    require('android.permission.USE_EXACT_ALARM' not in names,
+            'USE_EXACT_ALARM is restricted on Google Play; use SCHEDULE_EXACT_ALARM')
+    for receiver in manifest.find('application').findall('receiver'):
+        require(receiver.get(ANDROID+'exported') == 'false',
+                'Notification receivers must not be exported')
     app = manifest.find('application')
     require(app.get(ANDROID+'label') == 'Kuran Kitaphanasy', 'Android display name')
     require(app.get(ANDROID+'allowBackup') == 'false', 'Android backup policy')

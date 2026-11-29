@@ -276,10 +276,14 @@ void main() {
     // Export works before the Hasaplar tab was ever opened.
     await t.tap(find.byKey(const Key('tab-settings')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('settings-export')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('settings-export')));
     await t.pumpAndSettle();
     expect(decodeTrackers(jsonDecode(clipboard!)).single.name, 'Oraza');
 
+    await t.ensureVisible(find.byKey(const Key('settings-import')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('settings-import')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('import-field')), '{"x": 1}');
