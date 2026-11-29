@@ -109,19 +109,8 @@ const _months = [
   'noýabr',
   'dekabr',
 ];
-const _weekdays = [
-  'Duşenbe',
-  'Sişenbe',
-  'Çarşenbe',
-  'Penşenbe',
-  'Anna',
-  'Şenbe',
-  'Ýekşenbe',
-];
-
 String dateText(DateTime wall) =>
-    '${wall.day} ${_months[wall.month - 1]} ${wall.year}, '
-    '${_weekdays[wall.weekday - 1]}';
+    '${wall.day} ${_months[wall.month - 1]} ${wall.year}';
 
 /// Parses the bundled table; any deviation throws [FormatException].
 List<PrayerProvince> parsePrayerTimetable(Object? json) {

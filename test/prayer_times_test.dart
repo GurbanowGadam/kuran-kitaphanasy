@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuran_kitaphanasy/library.dart';
 import 'package:kuran_kitaphanasy/main.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/hijri_calendar.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
 import 'package:kuran_kitaphanasy/prayer_times/presentation/prayer_times_card.dart';
 import 'package:kuran_kitaphanasy/reader/settings/reader_preferences.dart';
@@ -19,8 +20,13 @@ Map<String, dynamic> bundled() =>
 DateTime tm(int h, int m, {int day = 29, int month = 11}) =>
     DateTime.utc(2026, month, day, h, m).subtract(turkmenistanOffset);
 
+Map<String, dynamic> bundledHijri() => jsonDecode(
+  File('assets/namaz_wagtlary/hijri_umalqura.json').readAsStringSync(),
+);
+
 void main() {
   final provinces = parsePrayerTimetable(bundled());
+  final hijri = parseHijriCalendar(bundledHijri());
   final ahal = provinces.first;
 
   group('timetable', () {
@@ -92,7 +98,52 @@ void main() {
       expect(countdownText(45), '45 min');
       final wall = DateTime.utc(2026, 1, 1, 10, 0, 30);
       expect(minutesUntil(wall, DateTime.utc(2026, 1, 1, 10, 1)), 1);
-      expect(dateText(DateTime.utc(2026, 11, 29)), '29 noýabr 2026, Ýekşenbe');
+      expect(dateText(DateTime.utc(2026, 11, 29)), '29 noýabr 2026');
+    });
+  });
+
+  group('hijri (Umm al-Qura)', () {
+    test('matches known month starts and holidays', () {
+      const known = {
+        '2026-11-29': (1448, 6, 19), // owner's design sample
+        '2022-04-02': (1443, 9, 1),
+        '2022-05-02': (1443, 10, 1),
+        '2022-07-09': (1443, 12, 10),
+        '2023-03-23': (1444, 9, 1),
+        '2023-04-21': (1444, 10, 1),
+        '2023-06-28': (1444, 12, 10),
+        '2024-03-11': (1445, 9, 1),
+        '2024-04-10': (1445, 10, 1),
+        '2024-06-16': (1445, 12, 10),
+        '2024-07-07': (1446, 1, 1),
+        '2025-03-01': (1446, 9, 1),
+        '2025-03-30': (1446, 10, 1),
+        '2025-06-06': (1446, 12, 10),
+        '2025-06-26': (1447, 1, 1),
+        '2026-03-20': (1447, 10, 1),
+      };
+      known.forEach((day, want) {
+        final h = hijri.dateOf(DateTime.parse('${day}T12:00:00Z'))!;
+        expect((h.year, h.month, h.day), want, reason: day);
+      });
+      expect(
+        '${hijri.dateOf(DateTime.utc(2026, 11, 29))}',
+        '19 Jemaziýelahyr 1448',
+      );
+    });
+
+    test('no date outside the table, and a broken table fails', () {
+      expect(hijri.dateOf(DateTime.utc(2018, 9, 10)), isNull);
+      expect(hijri.dateOf(DateTime.utc(2018, 9, 11))!.day, 1);
+      expect(hijri.dateOf(DateTime.utc(2090)), isNull);
+      for (final json in [
+        {...bundledHijri(), 'calendar': 'islamic-civil'},
+        {...bundledHijri(), 'monthLengths': '0101'},
+        {...bundledHijri(), 'monthLengths': '012101010101'},
+        {...bundledHijri(), 'firstMonthStart': 'dün'},
+      ]) {
+        expect(() => parseHijriCalendar(json), throwsFormatException);
+      }
     });
   });
 
@@ -110,6 +161,7 @@ void main() {
             child: PrayerTimesCard(
               store: store,
               load: load ?? () async => provinces,
+              loadHijri: () async => hijri,
               now: () => now ?? tm(20, 19),
             ),
           ),
@@ -138,7 +190,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('prayer-details')), findsOneWidget);
     expect(find.text('Ahal welaýaty'), findsOneWidget);
-    expect(find.text('29 noýabr 2026, Ýekşenbe'), findsOneWidget);
+    expect(find.text('29 noýabr 2026'), findsOneWidget);
+    expect(find.text('19 Jemaziýelahyr 1448'), findsOneWidget);
     for (final p in PrayerTime.values) {
       expect(find.byKey(Key('prayer-time-${p.name}')), findsOneWidget);
     }
@@ -210,6 +263,7 @@ void main() {
           prayerTimes: PrayerTimesCard(
             store: MemoryReaderStore(),
             load: () async => provinces,
+            loadHijri: () async => hijri,
           ),
         ),
       ),

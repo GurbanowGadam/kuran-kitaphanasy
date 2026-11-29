@@ -5,14 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../reader/settings/reader_preferences.dart';
+import '../domain/hijri_calendar.dart';
 import '../domain/prayer_timetable.dart';
 
 const prayerTimetableAsset = 'assets/namaz_wagtlary/wagtlar.json';
+const hijriCalendarAsset = 'assets/namaz_wagtlary/hijri_umalqura.json';
 
 Future<List<PrayerProvince>> loadBundledPrayerTimetable() async =>
     parsePrayerTimetable(
       jsonDecode(await rootBundle.loadString(prayerTimetableAsset)),
     );
+
+Future<HijriCalendar> loadBundledHijriCalendar() async => parseHijriCalendar(
+  jsonDecode(await rootBundle.loadString(hijriCalendarAsset)),
+);
 
 /// Collapsible "next prayer time" card shown at the top of Kitaphana.
 class PrayerTimesCard extends StatefulWidget {
@@ -20,12 +26,14 @@ class PrayerTimesCard extends StatefulWidget {
     super.key,
     required this.store,
     this.load = loadBundledPrayerTimetable,
+    this.loadHijri = loadBundledHijriCalendar,
     this.now = DateTime.now,
   });
 
   /// Keeps `{version, province, expanded}` under [storeKey].
   final ReaderStore store;
   final Future<List<PrayerProvince>> Function() load;
+  final Future<HijriCalendar> Function() loadHijri;
   final DateTime Function() now;
 
   static const storeKey = '_namaz_wagtlary';
@@ -39,6 +47,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   static const _muted = Color(0xffa3abc8);
 
   List<PrayerProvince>? provinces;
+  HijriCalendar? hijri;
   bool failed = false, expanded = false;
   String provinceId = 'ag';
   Timer? ticker;
@@ -94,8 +103,15 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
       provinces = null;
     });
     try {
-      final loaded = await widget.load();
-      if (mounted) setState(() => provinces = loaded);
+      // Both bundled tables are required: a broken one is an error, not a
+      // card silently missing its Hijri date.
+      final (loaded, calendar) = await (widget.load(), widget.loadHijri()).wait;
+      if (mounted) {
+        setState(() {
+          hijri = calendar;
+          provinces = loaded;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
@@ -231,45 +247,61 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'INDIKI WAGT',
-                    style: TextStyle(
-                      color: _gold,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 2,
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'INDIKI WAGT',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 2,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text.rich(
-                    key: const Key('prayer-next'),
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: day.next.time.label,
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                  // Narrow phones shrink the line rather than hide the time.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      key: const Key('prayer-next'),
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: day.next.time.label,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        TextSpan(
-                          text: '  ${clockText(day.next.at)}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: _muted,
+                          TextSpan(
+                            text: '  ${clockText(day.next.at)}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: _muted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      maxLines: 1,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            _Countdown(minutes: left),
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _Countdown(minutes: left),
+                ),
+              ),
+            ),
             const SizedBox(width: 4),
             Icon(
               expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
@@ -332,21 +364,48 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 22,
+            runSpacing: 4,
             children: [
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 15,
-                color: _muted,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 15,
+                    color: _muted,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      dateText(wall),
+                      key: const Key('prayer-date'),
+                      style: const TextStyle(fontSize: 14, color: _muted),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  dateText(wall),
-                  key: const Key('prayer-date'),
-                  style: const TextStyle(fontSize: 14, color: _muted),
+              if (hijri!.dateOf(wall) case final h?)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.nightlight_round, size: 15, color: _gold),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$h',
+                        key: const Key('prayer-hijri'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: _gold,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
             ],
           ),
         ),
@@ -455,9 +514,12 @@ class _TimeCell extends StatelessWidget {
             const SizedBox(height: 6),
             SizedBox(
               height: 30,
-              child: Center(
+              // Break only between words ("Gün / dogýar"), never inside one;
+              // shrink when a word is still wider than the cell.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
-                  time.label,
+                  time.label.replaceAll(' ', '\n'),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: TextStyle(

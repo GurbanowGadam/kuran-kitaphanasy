@@ -8,8 +8,8 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
 
 - **Kapalı:** "INDIKI WAGT", sıradaki vaktin adı ve saati, kalan süre (`9 sag 22 min`,
   bir saatin altında `22 min`; dakika yukarı yuvarlanır).
-- **Açık:** "<Welaýat> welaýaty", ayar düğmesi (welaýat seçimi alt sayfası), tarih
-  (`29 noýabr 2026, Ýekşenbe`) ve yedi vakit: Imsak, Ertir, Gün dogýar, Öýle, Ikindi,
+- **Açık:** "<Welaýat> welaýaty", ayar düğmesi (welaýat seçimi alt sayfası), miladi ve
+  Hicri tarih (`29 noýabr 2026` · `19 Jemaziýelahyr 1448`) ve yedi vakit: Imsak, Ertir, Gün dogýar, Öýle, Ikindi,
   Agşam, Ýassy. İçinde bulunulan vakit çerçeveyle vurgulanır.
 - Ýassy'den sonra sıradaki vakit ertesi günün Imsak'ıdır; Imsak'tan önce içinde
   bulunulan vakit Ýassy'dir.
@@ -21,8 +21,27 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
 - Tablo okunamazsa: "Namaz wagtlary açylmady." + "Täzeden synanyş" (fail-closed).
 - Ağ isteği, konum izni veya yeni SDK yok.
 
-Henüz yok (sonra konuşulacak): Kıble, aylık tablo (imsakiye), dini günler, Hicri tarih,
-bildirimler, Aşgabat şehri.
+Sahibin kararı (2026-11-29): Kıble, Özel wagtlar, Imsakiýe, Dini günler düğmeleri şimdilik
+YOK; kartta yalnız vakitler. Bildirimler ve Aşgabat şehri de yok.
+
+## Hicri tarih
+
+- Namaz vakti verisinde Hicri tarih yok. Takvim: **Ümmü'l-Kura** (Suudi resmî, tabloya
+  dayalı). Sahibin örnek ekranı (29.11.2026 = 19 Cemaziyelahir 1448) ve 2022–2026'daki
+  16 bilinen Diyanet ay başı/bayram tarihinin hepsiyle tutuyor (test: `prayer_times_test.dart`).
+  Denenip bırakılanlar: aritmetik (tablo) takvim ~yarı yarıya 1 gün kayıyordu;
+  kavuşum saati ve İstanbul 2016 kriteri yaklaşımları örnek ekranı tutmadı.
+- Tablo: `assets/namaz_wagtlary/hijri_umalqura.json` = 1440–1500 (2018-09-11'den 732 ay),
+  ilk ay başı + ay uzunlukları (`0`=29, `1`=30). Üretici (Node, ICU):
+  `node tools/namaz_wagtlary/build_hijri.mjs [ilkYıl] [sonYıl]`.
+- Tablo dışındaki tarihte Hicri gösterilmez (tahmin yok). Tablo bozuksa kart
+  "Namaz wagtlary açylmady." + "Täzeden synanyş" gösterir.
+- Gün sınırı Türkmenistan'ın sivil günü (gece yarısı), gün batımı değil.
+- Türkmençe ay adları sahibin onayını bekliyor: Muharram, Sapar, Rebiwülewwel,
+  Rebiwülahyr, Jemaziýelewwel, Jemaziýelahyr, Rejep, Şaban, Remezan, Şewwal, Zilkaada,
+  Zilhijje (`lib/prayer_times/domain/hijri_calendar.dart`).
+- Resmî Türkmenistan (Müftülük) Hicri takvimi Ümmü'l-Kura'dan bir gün farklı olabilir;
+  böyle bir resmî tablo gelirse onunla değiştirilmeli.
 
 ## Veri
 
