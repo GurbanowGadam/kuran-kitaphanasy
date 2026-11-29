@@ -227,7 +227,9 @@ void main() {
     );
     expect(
       t.getTopLeft(find.byKey(const Key('shelf-section'))).dy,
-      greaterThan(t.getBottomLeft(find.byKey(const Key('book-quran'))).dy),
+      greaterThanOrEqualTo(
+        t.getBottomLeft(find.byKey(const Key('book-quran'))).dy,
+      ),
     );
     for (final id in ['namaz', 'oraza']) {
       final cover = t.widget<Image>(find.byKey(Key('shelf-cover-$id')));

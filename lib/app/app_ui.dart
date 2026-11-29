@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
+
+export 'app_theme.dart';
+
+/// Shared header of the three main pages (Kitaphana, Hasaplar, Sazlamalar):
+/// same height, icon, type and full-width divider on every tab.
+class AppPageHeader extends StatelessWidget {
+  const AppPageHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.titleKey,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final Key? titleKey;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        height: 60,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: Gap.l,
+            right: trailing == null ? Gap.l : Gap.s,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: context.colors.primary, size: IconSizes.medium),
+              const SizedBox(width: Gap.m),
+              Expanded(
+                child: Text(
+                  title,
+                  key: titleKey,
+                  style: context.text.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+      const Divider(),
+    ],
+  );
+}
+
+/// The one content-card look: card color, hairline border, 16 px corners.
+class AppCard extends StatelessWidget {
+  const AppCard({super.key, required this.child, this.onTap, this.inkKey});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  /// Key of the tappable surface (kept for existing widget-test lookups).
+  final Key? inkKey;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.palette.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Radii.card),
+      side: BorderSide(color: context.palette.cardBorder),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: onTap == null && inkKey == null
+        ? child
+        : InkWell(key: inkKey, onTap: onTap, child: child),
+  );
+}
+
+/// Small primary-colored label above a group of cards or rows.
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key, this.first = false});
+
+  final String text;
+
+  /// The first section of a page sits closer to the header.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(Gap.xs, first ? Gap.s : Gap.xl, Gap.xs, Gap.s),
+    child: Text(
+      text,
+      style: context.text.labelLarge?.copyWith(color: context.colors.primary),
+    ),
+  );
+}
+
+/// Title row of a modal bottom sheet.
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.l, Gap.s),
+    child: Row(
+      children: [
+        Expanded(child: Text(text, style: context.text.titleMedium)),
+        ?trailing,
+      ],
+    ),
+  );
+}

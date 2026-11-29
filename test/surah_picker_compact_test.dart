@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/app/app_theme.dart';
 import 'package:kuran_kitaphanasy/reader/presentation/reader.dart';
 import 'package:kuran_kitaphanasy/reader/presentation/surah_picker_list.dart';
 import 'package:kuran_kitaphanasy/reader/settings/reader_preferences.dart';
@@ -10,6 +11,7 @@ void main() {
   Future<void> open(WidgetTester t) async {
     await t.pumpWidget(
       MaterialApp(
+        theme: buildAppTheme(dark: false),
         home: Reader(
           data: Future.value(fixture()),
           store: MemoryReaderStore(),
@@ -50,7 +52,7 @@ void main() {
     expect(t.getSize(row).height, lessThanOrEqualTo(78));
     expect(t.getSize(row).height, greaterThanOrEqualTo(48));
     final metadata = (tile.subtitle as Padding).child as Text;
-    expect(metadata.style!.fontSize, 11);
+    expect(metadata.style!.fontSize, 12); // bodySmall of the type scale
     final badge = t.widget<Container>(find.byKey(const Key('surah-page-1')));
     expect((badge.child as Text).style!.fontSize, 11);
   });

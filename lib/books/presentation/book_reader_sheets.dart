@@ -124,10 +124,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                             hits.length >= 200
                                 ? '200-den köp netije; has anyk ýazyň.'
                                 : '${hits.length} netije',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: context.text.bodySmall,
                           ),
                         );
                       }
@@ -159,7 +156,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                           ),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, height: 1.4),
+                          style: context.text.bodyMedium,
                         ),
                         onTap: () => Navigator.pop(context, (hit.page, query)),
                       );
@@ -298,11 +295,8 @@ class _TocSheetState extends State<_TocSheet> {
             padding: const EdgeInsets.fromLTRB(24, 0, 12, 4),
             child: Row(
               children: [
-                const Expanded(
-                  child: Text(
-                    'Mazmuny',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                Expanded(
+                  child: Text('Mazmuny', style: context.text.titleMedium),
                 ),
                 if (anyNested)
                   IconButton(
@@ -314,7 +308,7 @@ class _TocSheetState extends State<_TocSheet> {
                 TextButton.icon(
                   key: const Key('book-go-to-page'),
                   onPressed: widget.askPage,
-                  icon: const Icon(Icons.numbers, size: 18),
+                  icon: const Icon(Icons.numbers, size: IconSizes.small),
                   label: const Text('Sahypa geç'),
                 ),
               ],
@@ -401,8 +395,7 @@ class _TocSheetState extends State<_TocSheet> {
                                   if (entry.subtitle case final subtitle?)
                                     Text(
                                       subtitle,
-                                      style: TextStyle(
-                                        fontSize: 14,
+                                      style: context.text.bodyMedium?.copyWith(
                                         color: colors.onSurfaceVariant,
                                       ),
                                     ),

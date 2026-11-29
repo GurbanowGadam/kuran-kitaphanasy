@@ -18,6 +18,9 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 
 ## Mimari harita
 
+- **Tasarım sistemi:** `lib/app/app_theme.dart` (palet, 6 boyutlu yazı ölçeği, `Gap`/`Radii`/`IconSizes`)
+  + `lib/app/app_ui.dart` (`AppPageHeader`, `AppCard`, `SectionLabel`, `SheetTitle`). Arayüzde sabit
+  renk/`fontSize`/köşe yazma; okuma içeriği hariç. Ayrıntı: docs/TASARIM.md
 - `lib/main.dart` → `lib/app/app.dart` (tema, alt menü Kitaphana·Hasaplar·Sazlamalar, Library↔Reader
   `IndexedStack`, ilk kare erteleme, paylaşılan `QuranAudioController`); `lib/app/about_dialog.dart`
 - `lib/trackers/{domain,data,presentation}` — kullanıcı takipleri ("Hasaplar"); katı JSON şeması,

@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../app/app_ui.dart';
+
 import 'package:flutter/services.dart';
 
 import '../data/tracker_book.dart';
@@ -40,13 +43,7 @@ class _TrackersPageState extends State<TrackersPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(
-                  'Täze hasap',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
-              ),
+              const SheetTitle('Täze hasap'),
               for (final t in trackerTemplates)
                 ListTile(
                   key: Key('template-${t.key}'),
@@ -133,57 +130,40 @@ class _TrackersPageState extends State<TrackersPage> {
       final ready = book.state == TrackerBookState.ready;
       return Scaffold(
         body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.checklist_outlined,
-                          color: colors.primary,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'Hasaplar',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.6,
-                            ),
-                          ),
-                        ),
-                        if (ready)
-                          IconButton.filledTonal(
-                            key: const Key('tracker-add'),
-                            tooltip: 'Täze hasap',
-                            onPressed: create,
-                            icon: const Icon(Icons.add),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: colors.outlineVariant),
-                  if (book.saveFailed)
-                    Container(
-                      key: const Key('trackers-save-failed'),
-                      color: colors.errorContainer,
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        'Soňky üýtgeşmeler ýatda saklanmady. Enjamda boş ýeri barlaň.',
-                        style: TextStyle(color: colors.onErrorContainer),
-                      ),
-                    ),
-                  Expanded(child: body(context)),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppPageHeader(
+                icon: Icons.checklist_outlined,
+                title: 'Hasaplar',
+                trailing: ready
+                    ? IconButton.filledTonal(
+                        key: const Key('tracker-add'),
+                        tooltip: 'Täze hasap',
+                        onPressed: create,
+                        icon: const Icon(Icons.add),
+                      )
+                    : null,
               ),
-            ),
+              if (book.saveFailed)
+                Container(
+                  key: const Key('trackers-save-failed'),
+                  color: colors.errorContainer,
+                  padding: const EdgeInsets.all(Gap.m),
+                  child: Text(
+                    'Soňky üýtgeşmeler ýatda saklanmady. Enjamda boş ýeri barlaň.',
+                    style: TextStyle(color: colors.onErrorContainer),
+                  ),
+                ),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: body(context),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -198,7 +178,7 @@ class _TrackersPageState extends State<TrackersPage> {
         return Center(
           key: const Key('trackers-load-error'),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(Gap.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -206,7 +186,7 @@ class _TrackersPageState extends State<TrackersPage> {
                   'Hasaplary okap bolmady. Ýatda saklanan maglumatlar üýtgedilmedi.',
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: Gap.m),
                 FilledButton(
                   key: const Key('trackers-retry'),
                   onPressed: book.load,
@@ -223,27 +203,27 @@ class _TrackersPageState extends State<TrackersPage> {
       return SingleChildScrollView(
         key: const Key('trackers-empty'),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Gap.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.checklist_rtl_outlined,
                 size: 48,
-                color: Theme.of(context).colorScheme.primary,
+                color: context.colors.primary,
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'Entek hasap ýok.',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 4),
-              const Text(
+              const SizedBox(height: Gap.m),
+              Text('Entek hasap ýok.', style: context.text.titleMedium),
+              const SizedBox(height: Gap.xs),
+              Text(
                 'Kaza namazlaryny, okan kitabyňyzy, hatymy ýa-da tesbihi '
                 'yzarlamak üçin täze hasap açyň.',
                 textAlign: TextAlign.center,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Gap.l),
               FilledButton.icon(
                 key: const Key('trackers-empty-add'),
                 onPressed: create,
@@ -257,11 +237,11 @@ class _TrackersPageState extends State<TrackersPage> {
     }
     final now = book.clock();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+      padding: const EdgeInsets.all(Gap.l),
       children: [
         for (final (i, t) in book.trackers.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: Gap.m),
             child: _TrackerCard(
               key: Key('tracker-${t.id}'),
               tracker: t,
@@ -327,34 +307,30 @@ class _TrackerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final today = tracker.today(now);
-    return Material(
-      color: colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
+    return AppCard(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 2, 10),
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.xs, Gap.m),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(_icon(tracker.kind), size: 18, color: colors.primary),
-                const SizedBox(width: 8),
+                Icon(
+                  _icon(tracker.kind),
+                  size: IconSizes.small,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: Gap.s),
                 Expanded(
                   child: Text(
                     tracker.name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.text.titleSmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 PopupMenuButton<String>(
-                  iconSize: 20,
+                  iconSize: IconSizes.medium,
                   padding: EdgeInsets.zero,
                   style: const ButtonStyle(
                     visualDensity: VisualDensity.compact,
@@ -394,7 +370,7 @@ class _TrackerCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.only(right: Gap.m),
               child: switch (tracker.kind) {
                 TrackerKind.counter => counter(context, today),
                 TrackerKind.progress => progress(context, today),
@@ -409,18 +385,8 @@ class _TrackerCard extends StatelessWidget {
   }
 
   /// Secondary line under a card's main value.
-  Widget note(BuildContext context, String text) => Text(
-    text,
-    style: TextStyle(
-      fontSize: 13,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
-  );
-
-  static const _valueStyle = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-  );
+  Widget note(BuildContext context, String text) =>
+      Text(text, style: context.text.bodySmall);
 
   static Widget _bar(double value) => ClipRRect(
     borderRadius: BorderRadius.circular(2),
@@ -444,18 +410,14 @@ class _TrackerCard extends StatelessWidget {
                 key: Key('tracker-value-$id'),
                 TextSpan(
                   text: '${item.value}',
-                  style: const TextStyle(
-                    fontSize: 24,
+                  style: context.text.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                   children: [
                     if (item.target != null)
                       TextSpan(
                         text: ' / ${item.target}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
+                        style: context.text.bodyMedium,
                       ),
                   ],
                 ),
@@ -475,7 +437,7 @@ class _TrackerCard extends StatelessWidget {
           tooltip: 'Yza al',
           style: _compact,
           onPressed: item.value > 0 ? () => onRecord(0, -1) : null,
-          icon: const Icon(Icons.undo, size: 20),
+          icon: const Icon(Icons.undo, size: IconSizes.medium),
         ),
         const SizedBox(width: 4),
         SizedBox(
@@ -493,7 +455,9 @@ class _TrackerCard extends StatelessWidget {
             },
             child: Text(
               '+${tracker.step}',
-              style: const TextStyle(fontSize: 16),
+              style: context.text.titleSmall?.copyWith(
+                color: context.colors.onPrimary,
+              ),
             ),
           ),
         ),
@@ -526,7 +490,7 @@ class _TrackerCard extends StatelessWidget {
                   Text(
                     '${item.value} / ${item.target}$unit · ${_percent(f)}',
                     key: Key('tracker-value-$id'),
-                    style: _valueStyle,
+                    style: context.text.titleSmall,
                   ),
                   note(
                     context,
@@ -544,7 +508,10 @@ class _TrackerCard extends StatelessWidget {
                     tooltip: 'Başga san',
                     style: _compact,
                     onPressed: () => onAmount(0),
-                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      size: IconSizes.medium,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   FilledButton.tonal(
@@ -575,7 +542,7 @@ class _TrackerCard extends StatelessWidget {
         Text(
           'Galan: ${tracker.total}$unit',
           key: Key('tracker-value-$id'),
-          style: _valueStyle,
+          style: context.text.titleSmall,
         ),
         note(context, 'Bu gün: $today · Tamamlanan: ${_percent(f)}'),
         const SizedBox(height: 6),
@@ -587,7 +554,7 @@ class _TrackerCard extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(item.label, style: const TextStyle(fontSize: 14)),
+                  child: Text(item.label, style: context.text.bodyMedium),
                 ),
                 TextButton(
                   key: Key('tracker-amount-$id-$i'),
@@ -601,10 +568,8 @@ class _TrackerCard extends StatelessWidget {
                   child: Text(
                     '${item.value}',
                     key: Key('tracker-item-$id-$i'),
-                    style: TextStyle(
-                      fontSize: 14,
+                    style: context.text.labelLarge?.copyWith(
                       color: item.value == 0 ? colors.primary : null,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -615,7 +580,7 @@ class _TrackerCard extends StatelessWidget {
                   onPressed: item.value < (item.target ?? 0)
                       ? () => onRecord(i, -1)
                       : null,
-                  icon: const Icon(Icons.undo, size: 18),
+                  icon: const Icon(Icons.undo, size: IconSizes.medium),
                 ),
                 const SizedBox(width: 2),
                 IconButton.filledTonal(
@@ -623,7 +588,7 @@ class _TrackerCard extends StatelessWidget {
                   tooltip: '${item.label}: kaza edildi',
                   style: _compact,
                   onPressed: item.value > 0 ? () => onRecord(i, 1) : null,
-                  icon: const Icon(Icons.check, size: 18),
+                  icon: const Icon(Icons.check, size: IconSizes.medium),
                 ),
               ],
             ),
@@ -659,21 +624,24 @@ class _TrackerCard extends StatelessWidget {
               Text(
                 'Yzygiderlilik: $streak gün',
                 key: Key('tracker-value-$id'),
-                style: _valueStyle,
+                style: context.text.titleSmall,
               ),
               doneToday
                   ? FilledButton.tonalIcon(
                       key: Key('tracker-today-$id'),
                       style: todayStyle,
                       onPressed: () => onToggleDay(now),
-                      icon: const Icon(Icons.check, size: 18),
+                      icon: const Icon(Icons.check, size: IconSizes.small),
                       label: const Text('Bu gün edildi'),
                     )
                   : FilledButton.icon(
                       key: Key('tracker-today-$id'),
                       style: todayStyle,
                       onPressed: () => onToggleDay(now),
-                      icon: const Icon(Icons.radio_button_unchecked, size: 18),
+                      icon: const Icon(
+                        Icons.radio_button_unchecked,
+                        size: IconSizes.small,
+                      ),
                       label: const Text('Bu gün belle'),
                     ),
             ],
@@ -695,8 +663,7 @@ class _TrackerCard extends StatelessWidget {
                         children: [
                           Text(
                             _weekdays[day.weekday - 1],
-                            style: TextStyle(
-                              fontSize: 11,
+                            style: context.text.labelSmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
                           ),
@@ -716,8 +683,7 @@ class _TrackerCard extends StatelessWidget {
                                     : colors.surfaceContainerHighest,
                                 child: Text(
                                   '${day.day}',
-                                  style: TextStyle(
-                                    fontSize: 11,
+                                  style: context.text.labelSmall?.copyWith(
                                     color: done
                                         ? colors.onPrimary
                                         : colors.onSurfaceVariant,

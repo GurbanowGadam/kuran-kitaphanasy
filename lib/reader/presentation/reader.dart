@@ -572,10 +572,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                               child: Text(
                                 title,
                                 style: isSurahSheet
-                                    ? theme.textTheme.titleMedium?.copyWith(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w600,
-                                      )
+                                    ? theme.textTheme.titleMedium
                                     : theme.textTheme.titleLarge,
                               ),
                             ),
@@ -732,10 +729,9 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                             textAlign: TextAlign.left,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleSmall,
                                           ),
                                         ),
                                         IconButton(
@@ -786,7 +782,9 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                         child: Text(
                                           labels[mode]!,
                                           maxLines: 2,
-                                          style: const TextStyle(fontSize: 13),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium,
                                         ),
                                       ),
                                       const Icon(Icons.arrow_drop_down),

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/app_ui.dart';
 import '../../reader/settings/reader_preferences.dart';
 import '../domain/hijri_calendar.dart';
 import '../domain/prayer_timetable.dart';
@@ -43,9 +44,6 @@ class PrayerTimesCard extends StatefulWidget {
 }
 
 class _PrayerTimesCardState extends State<PrayerTimesCard> {
-  static const _gold = Color(0xffe8c77a);
-  static const _muted = Color(0xffa3abc8);
-
   List<PrayerProvince>? provinces;
   HijriCalendar? hijri;
   bool failed = false, expanded = false;
@@ -133,24 +131,18 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             key: const Key('prayer-province-sheet'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(
-                  'Welaýaty saýlaň',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
-              ),
+              const SheetTitle('Welaýaty saýlaň'),
               for (final p in provinces!)
                 ListTile(
                   key: Key('prayer-province-${p.id}'),
                   leading: const Icon(Icons.location_on_outlined),
                   title: Text(p.name),
                   trailing: p.id == province.id
-                      ? const Icon(Icons.check)
+                      ? Icon(Icons.check, color: context.colors.primary)
                       : null,
                   onTap: () => Navigator.pop(context, p.id),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Gap.s),
             ],
           ),
         ),
@@ -163,38 +155,34 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       key: const Key('prayer-card'),
       width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
+        borderRadius: BorderRadius.circular(Radii.hero),
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xff2f3b63), Color(0xff1d2443)],
+          colors: [palette.heroTop, palette.heroBottom],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: .06)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Material(
         type: MaterialType.transparency,
         child: DefaultTextStyle.merge(
-          style: const TextStyle(color: Colors.white),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: failed
-                ? _failure()
-                : provinces == null
-                ? _loading()
-                : _content(),
+          style: TextStyle(color: palette.onHero),
+          child: IconTheme.merge(
+            data: IconThemeData(color: palette.onHeroMuted),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: failed
+                  ? _failure()
+                  : provinces == null
+                  ? _loading()
+                  : _content(),
+            ),
           ),
         ),
       ),
@@ -207,19 +195,21 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
 
   Widget _failure() => Padding(
     key: const Key('prayer-load-error'),
-    padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+    padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.m, Gap.l),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'Namaz wagtlary açylmady.',
-            style: TextStyle(fontSize: 14),
+            style: context.text.bodyMedium?.copyWith(
+              color: context.palette.onHero,
+            ),
           ),
         ),
         TextButton(
           key: const Key('prayer-retry'),
           onPressed: _load,
-          style: TextButton.styleFrom(foregroundColor: _gold),
+          style: TextButton.styleFrom(foregroundColor: context.palette.accent),
           child: const Text('Täzeden synanyş'),
         ),
       ],
@@ -227,36 +217,40 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   );
 
   Widget _content() {
+    final palette = context.palette;
+    final text = context.text;
     final wall = turkmenistanNow(widget.now());
     final day = prayerDay(province, wall);
     final left = minutesUntil(wall, day.next.at);
     final header = InkWell(
       key: const Key('prayer-toggle'),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(Radii.hero),
       onTap: () {
         setState(() => expanded = !expanded);
         _save();
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.m, Gap.l),
         child: Row(
           children: [
-            const Icon(Icons.mosque_outlined, color: _gold, size: 30),
-            const SizedBox(width: 14),
+            Icon(
+              Icons.mosque_outlined,
+              color: palette.accent,
+              size: IconSizes.large,
+            ),
+            const SizedBox(width: Gap.m),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const FittedBox(
+                  FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'INDIKI WAGT',
-                      style: TextStyle(
-                        color: _gold,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2,
+                      style: text.labelSmall?.copyWith(
+                        color: palette.accent,
+                        letterSpacing: 1.6,
                       ),
                     ),
                   ),
@@ -271,17 +265,18 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                         children: [
                           TextSpan(
                             text: day.next.time.label,
-                            style: const TextStyle(
-                              fontSize: 19,
+                            style: text.titleMedium?.copyWith(
+                              color: palette.onHero,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           TextSpan(
                             text: '  ${clockText(day.next.at)}',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: _muted,
+                            style: text.titleMedium?.copyWith(
+                              color: palette.onHeroMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -292,7 +287,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Gap.s),
             Flexible(
               child: Align(
                 alignment: Alignment.centerRight,
@@ -302,10 +297,9 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 ),
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: Gap.xs),
             Icon(
               expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-              color: _muted,
             ),
           ],
         ),
@@ -319,6 +313,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         child: header,
       );
     }
+    final hijriDate = hijri!.dateOf(wall);
     return Column(
       key: const Key('prayer-details'),
       mainAxisSize: MainAxisSize.min,
@@ -330,23 +325,24 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           child: header,
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Divider(height: 1, color: Colors.white.withValues(alpha: .1)),
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+          child: Divider(color: palette.onHero.withValues(alpha: .12)),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 14, 4),
+          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.m, Gap.xs),
           child: Row(
             children: [
-              const Icon(Icons.location_on, color: _gold, size: 22),
-              const SizedBox(width: 8),
+              Icon(
+                Icons.location_on,
+                color: palette.accent,
+                size: IconSizes.medium,
+              ),
+              const SizedBox(width: Gap.s),
               Expanded(
                 child: Text(
                   province.name,
                   key: const Key('prayer-province'),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: text.titleSmall?.copyWith(color: palette.onHero),
                 ),
               ),
               IconButton.filled(
@@ -354,63 +350,40 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 tooltip: 'Welaýaty saýla',
                 onPressed: _pickProvince,
                 style: IconButton.styleFrom(
-                  backgroundColor: _gold,
-                  foregroundColor: const Color(0xff1d2443),
+                  backgroundColor: palette.accent,
+                  foregroundColor: palette.heroBottom,
                 ),
-                icon: const Icon(Icons.tune),
+                icon: const Icon(Icons.tune, size: IconSizes.medium),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l),
           child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: 22,
-            runSpacing: 4,
+            spacing: Gap.xl,
+            runSpacing: Gap.xs,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 15,
-                    color: _muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      dateText(wall),
-                      key: const Key('prayer-date'),
-                      style: const TextStyle(fontSize: 14, color: _muted),
-                    ),
-                  ),
-                ],
+              _DateChip(
+                icon: Icons.calendar_today_outlined,
+                text: dateText(wall),
+                textKey: const Key('prayer-date'),
+                color: palette.onHeroMuted,
               ),
-              if (hijri!.dateOf(wall) case final h?)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.nightlight_round, size: 15, color: _gold),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '$h',
-                        key: const Key('prayer-hijri'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: _gold,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+              if (hijriDate != null)
+                _DateChip(
+                  icon: Icons.nightlight_round,
+                  text: '$hijriDate',
+                  textKey: const Key('prayer-hijri'),
+                  color: palette.accent,
+                  bold: true,
                 ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(10, 14, 10, 18),
+          padding: const EdgeInsets.fromLTRB(Gap.s, Gap.m, Gap.s, Gap.l),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -430,6 +403,40 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   }
 }
 
+class _DateChip extends StatelessWidget {
+  const _DateChip({
+    required this.icon,
+    required this.text,
+    required this.textKey,
+    required this.color,
+    this.bold = false,
+  });
+  final IconData icon;
+  final String text;
+  final Key textKey;
+  final Color color;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: color),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          text,
+          key: textKey,
+          style: context.text.bodyMedium?.copyWith(
+            color: color,
+            fontWeight: bold ? FontWeight.w600 : null,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 class _Countdown extends StatelessWidget {
   const _Countdown({required this.minutes});
   final int minutes;
@@ -437,14 +444,14 @@ class _Countdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = minutes ~/ 60, m = minutes % 60;
-    const big = TextStyle(
-      color: _PrayerTimesCardState._gold,
-      fontSize: 24,
-      fontWeight: FontWeight.w700,
+    final accent = context.palette.accent;
+    final big = context.text.titleLarge?.copyWith(
+      color: accent,
+      fontSize: 26,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
-    const unit = TextStyle(
-      color: _PrayerTimesCardState._gold,
-      fontSize: 14,
+    final unit = context.text.bodyMedium?.copyWith(
+      color: accent,
       fontWeight: FontWeight.w500,
     );
     return Semantics(
@@ -456,10 +463,10 @@ class _Countdown extends StatelessWidget {
           children: [
             if (h > 0) ...[
               TextSpan(text: '$h', style: big),
-              const TextSpan(text: ' sag ', style: unit),
+              TextSpan(text: ' sag ', style: unit),
             ],
             TextSpan(text: '$m', style: big),
-            const TextSpan(text: ' min', style: unit),
+            TextSpan(text: ' min', style: unit),
           ],
         ),
       ),
@@ -489,18 +496,17 @@ class _TimeCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = current
-        ? _PrayerTimesCardState._gold
-        : _PrayerTimesCardState._muted;
+    final palette = context.palette;
+    final color = current ? palette.accent : palette.onHeroMuted;
     return Container(
       key: Key('prayer-time-${time.name}'),
       margin: const EdgeInsets.symmetric(horizontal: 1.5),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 2),
       decoration: current
           ? BoxDecoration(
-              color: Colors.white.withValues(alpha: .06),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: .22)),
+              color: palette.onHero.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(Radii.control),
+              border: Border.all(color: palette.accent.withValues(alpha: .55)),
             )
           : null,
       child: Semantics(
@@ -510,7 +516,7 @@ class _TimeCell extends StatelessWidget {
         excludeSemantics: true,
         child: Column(
           children: [
-            Icon(_icons[time], color: color, size: 22),
+            Icon(_icons[time], color: color, size: IconSizes.medium),
             const SizedBox(height: 6),
             SizedBox(
               height: 30,
@@ -522,26 +528,23 @@ class _TimeCell extends StatelessWidget {
                   time.label.replaceAll(' ', '\n'),
                   textAlign: TextAlign.center,
                   maxLines: 2,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.15,
+                  style: context.text.labelSmall?.copyWith(
                     color: color,
-                    fontWeight: current ? FontWeight.w600 : FontWeight.w400,
+                    height: 1.15,
+                    letterSpacing: 0,
+                    fontWeight: current ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Gap.xs),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 clockText(at),
-                style: TextStyle(
-                  fontSize: 15,
+                style: context.text.titleSmall?.copyWith(
+                  color: palette.onHero,
                   fontWeight: FontWeight.w700,
-                  color: current
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: .9),
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

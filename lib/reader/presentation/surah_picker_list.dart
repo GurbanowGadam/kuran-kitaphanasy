@@ -83,7 +83,7 @@ class _SurahPickerListState extends State<SurahPickerList> {
           child: TextField(
             key: const Key('surah-name-search'),
             controller: _search,
-            style: const TextStyle(fontSize: 14),
+            style: theme.textTheme.bodyMedium,
             onChanged: _updateQuery,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => FocusScope.of(context).unfocus(),
@@ -173,9 +173,7 @@ class _SurahPickerListState extends State<SurahPickerList> {
                         ),
                         title: Text(
                           '$id. ${data.names[id]} süresi',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                          style: theme.textTheme.labelLarge?.copyWith(
                             height: 1.25,
                           ),
                         ),
@@ -183,11 +181,7 @@ class _SurahPickerListState extends State<SurahPickerList> {
                           padding: const EdgeInsets.only(top: 3),
                           child: Text(
                             metadata,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.3,
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: theme.textTheme.bodySmall,
                           ),
                         ),
                         trailing: Container(
@@ -202,9 +196,7 @@ class _SurahPickerListState extends State<SurahPickerList> {
                           ),
                           child: Text(
                             'sah. $page',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
+                            style: theme.textTheme.labelSmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
                           ),

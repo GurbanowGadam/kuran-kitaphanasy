@@ -123,11 +123,8 @@ class _PinchTextSizeState extends State<PinchTextSize> {
                       ),
                       child: Text(
                         'Harplar: ${label()}',
-                        style: TextStyle(
-                          color: colors.onInverseSurface,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(color: colors.onInverseSurface),
                       ),
                     ),
                   ),

@@ -116,7 +116,8 @@ extension _ReaderAudio on _ReaderState {
                   : !audioOpening && a.isOpening
                   ? 'Başlangyç'
                   : 'Aýat $ayah${count > 0 ? '/$count' : ''}'}',
-              style: const TextStyle(fontSize: 11, height: 1.1),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(fontWeight: FontWeight.w400, height: 1.1),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

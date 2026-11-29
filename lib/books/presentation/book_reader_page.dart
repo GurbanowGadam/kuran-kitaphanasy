@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../app/app_theme.dart';
+
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../reader/presentation/pinch_text_size.dart';
@@ -184,14 +187,14 @@ class _BookReaderPageState extends State<BookReaderPage> {
               doc.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              style: context.text.titleSmall,
             ),
             Text(
               sectionFor(doc, number)?.entry.title ?? doc.author,
               key: const Key('book-section'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+              style: context.text.bodySmall,
             ),
           ],
         ),
@@ -274,15 +277,18 @@ class _BookReaderPageState extends State<BookReaderPage> {
       padding: const EdgeInsets.only(left: 16),
       child: Row(
         children: [
-          Icon(Icons.search, size: 18, color: colors.onSecondaryContainer),
+          Icon(
+            Icons.search,
+            size: IconSizes.small,
+            color: colors.onSecondaryContainer,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '«$highlight» bellendi',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
+              style: context.text.bodySmall?.copyWith(
                 color: colors.onSecondaryContainer,
               ),
             ),

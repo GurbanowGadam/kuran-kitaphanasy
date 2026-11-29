@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_theme.dart';
+
 import '../domain/book_document.dart';
 
 /// One printed page: blocks in order, then its footnotes.
@@ -68,7 +70,7 @@ class BookPageView extends StatelessWidget {
           '— ${page.number} —',
           key: Key('book-page-number-${page.number}'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          style: context.text.bodySmall,
         ),
       ],
     );

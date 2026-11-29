@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../app/app_ui.dart';
+
 import 'package:flutter/services.dart';
 
 import '../app/about_dialog.dart';
@@ -87,102 +90,110 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    Widget header(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: colors.primary,
-        ),
+    Widget group(List<Widget> tiles) => AppCard(
+      child: Column(
+        children: [
+          for (final (i, tile) in tiles.indexed) ...[
+            if (i > 0) const Divider(indent: 56),
+            tile,
+          ],
+        ],
       ),
     );
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.settings_outlined,
-                        color: colors.primary,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'Sazlamalar',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -.6,
+        child: Column(
+          children: [
+            const AppPageHeader(
+              icon: Icons.settings_outlined,
+              title: 'Sazlamalar',
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  // A short page: build every group (no lazy list) so
+                  // all settings exist for accessibility and tests.
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(Gap.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SectionLabel('Görnüş', first: true),
+                        group([
+                          SwitchListTile(
+                            key: const Key('settings-dark'),
+                            secondary: Icon(
+                              dark
+                                  ? Icons.dark_mode_outlined
+                                  : Icons.light_mode_outlined,
+                            ),
+                            title: const Text('Garaňky görnüş'),
+                            value: dark,
+                            onChanged: setDark,
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: colors.outlineVariant),
-                header('Görnüş'),
-                SwitchListTile(
-                  key: const Key('settings-dark'),
-                  secondary: Icon(
-                    dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                  ),
-                  title: const Text('Garaňky görnüş'),
-                  value: dark,
-                  onChanged: setDark,
-                ),
-                header('Sesler'),
-                ListTile(
-                  key: const Key('settings-audio'),
-                  leading: const Icon(Icons.library_music_outlined),
-                  title: const Text('Ýüklenen sesler'),
-                  subtitle: const Text('Göwrümini görüň we gereksizini pozuň'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          DownloadsPage(audio: audio(), surahNames: surahNames),
+                        ]),
+                        const SectionLabel('Sesler'),
+                        group([
+                          ListTile(
+                            key: const Key('settings-audio'),
+                            leading: const Icon(Icons.library_music_outlined),
+                            title: const Text('Ýüklenen sesler'),
+                            subtitle: const Text(
+                              'Göwrümini görüň we gereksizini pozuň',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DownloadsPage(
+                                  audio: audio(),
+                                  surahNames: surahNames,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ]),
+                        const SectionLabel('Hasaplar'),
+                        group([
+                          ListTile(
+                            key: const Key('settings-export'),
+                            leading: const Icon(Icons.copy_all_outlined),
+                            title: const Text('Hasaplary göçür'),
+                            subtitle: const Text(
+                              'Ätiýaçlyk nusgany tekst görnüşinde bufere göçürýär',
+                            ),
+                            onTap: () => export(context),
+                          ),
+                          ListTile(
+                            key: const Key('settings-import'),
+                            leading: const Icon(Icons.restore_outlined),
+                            title: const Text('Hasaplary dikelt'),
+                            subtitle: const Text(
+                              'Göçürilen ätiýaçlyk nusgany goýuň',
+                            ),
+                            onTap: () => import(context),
+                          ),
+                        ]),
+                        const SectionLabel('Programma'),
+                        group([
+                          ListTile(
+                            key: const Key('source-about'),
+                            leading: const Icon(Icons.info_outline),
+                            title: const Text('Çeşmeler we programma barada'),
+                            subtitle: const Text(
+                              'Gizlinlik, ygtyýarnamalar, wersiýa',
+                            ),
+                            onTap: () => showAboutSources(context),
+                          ),
+                        ]),
+                      ],
                     ),
                   ),
                 ),
-                header('Hasaplar'),
-                ListTile(
-                  key: const Key('settings-export'),
-                  leading: const Icon(Icons.copy_all_outlined),
-                  title: const Text('Hasaplary göçür'),
-                  subtitle: const Text(
-                    'Ätiýaçlyk nusgany tekst görnüşinde bufere göçürýär',
-                  ),
-                  onTap: () => export(context),
-                ),
-                ListTile(
-                  key: const Key('settings-import'),
-                  leading: const Icon(Icons.restore_outlined),
-                  title: const Text('Hasaplary dikelt'),
-                  subtitle: const Text('Göçürilen ätiýaçlyk nusgany goýuň'),
-                  onTap: () => import(context),
-                ),
-                header('Programma'),
-                ListTile(
-                  key: const Key('source-about'),
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('Çeşmeler we programma barada'),
-                  subtitle: const Text('Gizlinlik, ygtyýarnamalar, wersiýa'),
-                  onTap: () => showAboutSources(context),
-                ),
-                const SizedBox(height: 24),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

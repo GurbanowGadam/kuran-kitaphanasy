@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'startup_page.dart';
 import '../library.dart';
 import '../reader_data.dart';
@@ -150,26 +151,13 @@ class _QuranAppState extends State<QuranApp> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff18685f),
-      brightness: dark ? Brightness.dark : Brightness.light,
-      surface: dark ? const Color(0xff142320) : const Color(0xfffaf7ef),
-    );
     return MaterialApp(
       title: 'Kuran Kitaphanasy',
       debugShowCheckedModeBanner: false,
       // Restored preferences must apply on the first library frame, not fade
       // through the temporary launch palette.
       themeAnimationDuration: Duration.zero,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: scheme.surface,
-        appBarTheme: AppBarTheme(
-          backgroundColor: scheme.surface,
-          surfaceTintColor: Colors.transparent,
-        ),
-      ),
+      theme: buildAppTheme(dark: dark),
       home: initializing || initializationFailed
           ? StartupPage(failed: initializationFailed, retry: initialize)
           : IndexedStack(

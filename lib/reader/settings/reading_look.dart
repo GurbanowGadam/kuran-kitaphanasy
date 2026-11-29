@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_theme.dart';
+
 /// Reading colours shared by every reader (Kurany Kerim and shelf books), so
 /// both settings sheets offer the same names, order and colours.
 enum ReadingLook {
@@ -89,14 +91,17 @@ ThemeData readingTheme(ThemeData inherited, ReadingLook look) {
       outlineVariant: const Color(0xffd6c6a6),
     );
   }
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
-    appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-    ),
+  final base = scheme.brightness == Brightness.dark
+      ? AppPalette.dark
+      : AppPalette.light;
+  return themeFromScheme(
+    scheme,
+    look == ReadingLook.sepia
+        ? base.copyWith(
+            card: const Color(0xfff6ecd8),
+            cardBorder: const Color(0xffd6c6a6),
+          )
+        : base,
   );
 }
 
@@ -110,11 +115,8 @@ class ReadingSettingTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: 16, bottom: 8),
     child: Text(
       text,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
   );
 }
