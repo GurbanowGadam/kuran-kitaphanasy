@@ -303,6 +303,40 @@ void main() {
     expect(find.textContaining('Balkan welaýaty'), findsOneWidget);
   });
 
+  testWidgets('last lines stay above the phone navigation bar', (t) async {
+    await pumpApp(t, notifier: FakeNotifier());
+    t.view.padding = const FakeViewPadding(bottom: 48 * 2.625);
+    t.view.viewPadding = const FakeViewPadding(bottom: 48 * 2.625);
+    addTearDown(t.view.resetPadding);
+    addTearDown(t.view.resetViewPadding);
+    await t.pumpAndSettle();
+    await openSheet(t);
+    final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
+    final footer = find.byKey(const Key('alerts-footer'));
+    await t.scrollUntilVisible(footer, 300, scrollable: sheetScrollable());
+    // Scroll to the very end: the footer must end above the bar.
+    await t.drag(sheetScrollable(), const Offset(0, -2000));
+    await t.pumpAndSettle();
+    expect(t.getBottomLeft(footer).dy, lessThanOrEqualTo(screen - 48));
+
+    await tapInSheet(t, 'alert-expand-ertir');
+    await t.pumpAndSettle();
+    await tapInSheet(t, 'alert-at-ertir');
+    await t.pumpAndSettle();
+    final picker = find
+        .descendant(
+          of: find.byKey(const Key('sound-picker')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await t.drag(picker, const Offset(0, -2000));
+    await t.pumpAndSettle();
+    expect(
+      t.getBottomLeft(find.byKey(const Key('sound-ses5'))).dy,
+      lessThanOrEqualTo(screen - 48),
+    );
+  });
+
   testWidgets('sheet fits a small phone with large text', (t) async {
     final notifier = FakeNotifier()..exact = false;
     await pumpApp(t, notifier: notifier);

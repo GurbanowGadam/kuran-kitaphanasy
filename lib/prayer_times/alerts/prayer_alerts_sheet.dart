@@ -25,6 +25,15 @@ const _soundLength = {
   AlertSound.ses5: '0:04',
 };
 
+/// List padding that keeps the last lines above the phone's navigation bar
+/// (gesture bar or buttons), which a bottom sheet otherwise extends under.
+EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
+  Gap.l,
+  0,
+  Gap.l,
+  Gap.xl + MediaQuery.viewPaddingOf(context).bottom,
+);
+
 Future<void> showPrayerAlertsSheet(
   BuildContext context,
   PrayerAlerts alerts,
@@ -87,7 +96,7 @@ class _AlertsSheetState extends State<_AlertsSheet> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
+              padding: _listPadding(context),
               children: [
                 if (!a.allowed)
                   _Banner(
@@ -543,7 +552,7 @@ class _SoundPickerState extends State<_SoundPicker> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
+            padding: _listPadding(context),
             children: [
               const SectionLabel('Esasy', first: true),
               group(const [
