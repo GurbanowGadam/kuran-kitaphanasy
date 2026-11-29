@@ -154,41 +154,23 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Container(
-      key: const Key('prayer-card'),
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.hero),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [palette.heroTop, palette.heroBottom],
-        ),
-        border: Border.all(color: palette.cardBorder),
+  Widget build(BuildContext context) => SizedBox(
+    key: const Key('prayer-card'),
+    width: double.infinity,
+    // An ordinary card, like every other one; only highlights are gold.
+    child: AppCard(
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: failed
+            ? _failure()
+            : provinces == null
+            ? _loading()
+            : _content(),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: palette.onHero),
-          child: IconTheme.merge(
-            data: IconThemeData(color: palette.onHeroMuted),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: failed
-                  ? _failure()
-                  : provinces == null
-                  ? _loading()
-                  : _content(),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 
   // The bundled table loads in milliseconds; a still placeholder of the
   // collapsed height avoids both a spinner flash and a layout jump.
@@ -203,7 +185,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           child: Text(
             'Namaz wagtlary açylmady.',
             style: context.text.bodyMedium?.copyWith(
-              color: context.palette.onHero,
+              color: context.colors.onSurface,
             ),
           ),
         ),
@@ -225,7 +207,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     final left = minutesUntil(wall, day.next.at);
     final header = InkWell(
       key: const Key('prayer-toggle'),
-      borderRadius: BorderRadius.circular(Radii.hero),
+      borderRadius: BorderRadius.circular(Radii.card),
       onTap: () {
         setState(() => expanded = !expanded);
         _save();
@@ -267,14 +249,14 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                           TextSpan(
                             text: day.next.time.label,
                             style: text.titleMedium?.copyWith(
-                              color: palette.onHero,
+                              color: context.colors.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           TextSpan(
                             text: '  ${clockText(day.next.at)}',
                             style: text.titleMedium?.copyWith(
-                              color: palette.onHeroMuted,
+                              color: context.colors.onSurfaceVariant,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -327,7 +309,9 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-          child: Divider(color: palette.onHero.withValues(alpha: .12)),
+          child: Divider(
+            color: context.colors.onSurface.withValues(alpha: .12),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.m, Gap.xs),
@@ -343,7 +327,9 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 child: Text(
                   province.name,
                   key: const Key('prayer-province'),
-                  style: text.titleSmall?.copyWith(color: palette.onHero),
+                  style: text.titleSmall?.copyWith(
+                    color: context.colors.onSurface,
+                  ),
                 ),
               ),
               IconButton.filled(
@@ -352,7 +338,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 onPressed: _pickProvince,
                 style: IconButton.styleFrom(
                   backgroundColor: palette.accent,
-                  foregroundColor: palette.heroBottom,
+                  foregroundColor: palette.card,
                 ),
                 icon: const Icon(Icons.tune, size: IconSizes.medium),
               ),
@@ -370,7 +356,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 icon: Icons.calendar_today_outlined,
                 text: dateText(wall),
                 textKey: const Key('prayer-date'),
-                color: palette.onHeroMuted,
+                color: context.colors.onSurfaceVariant,
               ),
               if (hijriDate != null)
                 _DateChip(
@@ -498,14 +484,14 @@ class _TimeCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = current ? palette.accent : palette.onHeroMuted;
+    final color = current ? palette.accent : context.colors.onSurfaceVariant;
     return Container(
       key: Key('prayer-time-${time.name}'),
       margin: const EdgeInsets.symmetric(horizontal: 1.5),
       padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 2),
       decoration: current
           ? BoxDecoration(
-              color: palette.onHero.withValues(alpha: .08),
+              color: context.colors.onSurface.withValues(alpha: .08),
               borderRadius: BorderRadius.circular(Radii.control),
               border: Border.all(color: palette.accent.withValues(alpha: .55)),
             )
@@ -544,7 +530,7 @@ class _TimeCell extends StatelessWidget {
               child: Text(
                 clockText(at),
                 style: context.text.titleSmall?.copyWith(
-                  color: palette.onHero,
+                  color: context.colors.onSurface,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

@@ -19,8 +19,8 @@ abstract final class Radii {
   /// Every content card.
   static const double card = 16;
 
-  /// The one featured (hero) card, sheets and dialogs.
-  static const double hero = 20;
+  /// Sheets and dialogs.
+  static const double sheet = 20;
 }
 
 abstract final class IconSizes {
@@ -40,63 +40,35 @@ class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.card,
     required this.cardBorder,
-    required this.heroTop,
-    required this.heroBottom,
-    required this.onHero,
-    required this.onHeroMuted,
     required this.accent,
   });
 
   /// Background and outline of every content card.
   final Color card, cardBorder;
 
-  /// Featured card gradient (the prayer-times card): light in the light
-  /// theme, dark in the dark theme.
-  final Color heroTop, heroBottom;
-  final Color onHero, onHeroMuted;
-
-  /// Gold accent on the featured card (deep gold in light, warm in dark).
+  /// Gold accent for highlights inside cards (prayer card): deep gold in
+  /// light, warm gold in dark; readable on [card] in both.
   final Color accent;
 
   static const light = AppPalette(
     card: Color(0xfffffdf7),
     cardBorder: Color(0xffe2ddd0),
-    // Light featured card: soft mint, dark green text, deep gold accent.
-    heroTop: Color(0xffeef6f1),
-    heroBottom: Color(0xffdeece4),
-    onHero: Color(0xff10392f),
-    onHeroMuted: Color(0xff3f5c51),
     accent: Color(0xff8a5d0a),
   );
 
   static const dark = AppPalette(
     card: Color(0xff1b302b),
     cardBorder: Color(0xff2d4741),
-    heroTop: Color(0xff1d5546),
-    heroBottom: Color(0xff113a30),
-    onHero: Color(0xffffffff),
-    onHeroMuted: Color(0xffb6d0c5),
     accent: Color(0xffe3c27a),
   );
 
   @override
-  AppPalette copyWith({
-    Color? card,
-    Color? cardBorder,
-    Color? heroTop,
-    Color? heroBottom,
-    Color? onHero,
-    Color? onHeroMuted,
-    Color? accent,
-  }) => AppPalette(
-    card: card ?? this.card,
-    cardBorder: cardBorder ?? this.cardBorder,
-    heroTop: heroTop ?? this.heroTop,
-    heroBottom: heroBottom ?? this.heroBottom,
-    onHero: onHero ?? this.onHero,
-    onHeroMuted: onHeroMuted ?? this.onHeroMuted,
-    accent: accent ?? this.accent,
-  );
+  AppPalette copyWith({Color? card, Color? cardBorder, Color? accent}) =>
+      AppPalette(
+        card: card ?? this.card,
+        cardBorder: cardBorder ?? this.cardBorder,
+        accent: accent ?? this.accent,
+      );
 
   @override
   AppPalette lerp(AppPalette? other, double t) {
@@ -105,10 +77,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     return AppPalette(
       card: c(card, other.card),
       cardBorder: c(cardBorder, other.cardBorder),
-      heroTop: c(heroTop, other.heroTop),
-      heroBottom: c(heroBottom, other.heroBottom),
-      onHero: c(onHero, other.onHero),
-      onHeroMuted: c(onHeroMuted, other.onHeroMuted),
       accent: c(accent, other.accent),
     );
   }
@@ -262,14 +230,14 @@ ThemeData themeFromScheme(ColorScheme scheme, AppPalette palette) {
       backgroundColor: palette.card,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.hero)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: palette.card,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.hero),
+        borderRadius: BorderRadius.circular(Radii.sheet),
       ),
       titleTextStyle: text.titleMedium?.copyWith(color: colors.onSurface),
     ),

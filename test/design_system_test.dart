@@ -37,14 +37,8 @@ void main() {
       final palette = theme.extension<AppPalette>()!;
       expect(theme.colorScheme.surfaceContainerLow, palette.card);
       expect(theme.bottomSheetTheme.backgroundColor, palette.card);
-      // The featured prayer card follows the theme: light on light, dark on
-      // dark, with readable text and accent on it.
-      for (final bg in [palette.heroTop, palette.heroBottom]) {
-        expect(bg.computeLuminance() > .5, !dark, reason: 'hero $bg');
-        expect(contrast(palette.onHero, bg), greaterThan(7));
-        expect(contrast(palette.onHeroMuted, bg), greaterThan(4.5));
-        expect(contrast(palette.accent, bg), greaterThan(4.5));
-      }
+      // The gold accent (prayer card highlights) is readable on cards.
+      expect(contrast(palette.accent, palette.card), greaterThan(4.5));
     }
   });
 
@@ -92,6 +86,18 @@ void main() {
 
     await visit(null);
     expect(cardColor(t, find.text('Kurany Kerim')), palette.card);
+    // The prayer card is an ordinary card too: same color and border.
+    final prayer = t.widget<Material>(
+      find.descendant(
+        of: find.byKey(const Key('prayer-card')),
+        matching: find.byType(Material),
+      ).first,
+    );
+    expect(prayer.color, palette.card);
+    expect(
+      (prayer.shape! as RoundedRectangleBorder).side.color,
+      palette.cardBorder,
+    );
     await t.ensureVisible(find.byKey(const Key('shelf-book-namaz')));
     expect(cardColor(t, find.text('Namaz kitaby')), palette.card);
 
