@@ -135,14 +135,14 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                     ],
                   ),
                 ),
-                const SectionLabel('Anna namazy'),
+                const SectionLabel('Juma namazy'),
                 AppCard(
                   child: Column(
                     children: [
                       SwitchListTile(
                         key: const Key('friday-skip'),
                         secondary: const Icon(Icons.do_not_disturb_on_outlined),
-                        title: const Text('Anna namazynda ses bolmasyn'),
+                        title: const Text('Juma namazynda ses bolmasyn'),
                         subtitle: const Text(
                           'Anna güni öýle wagtynyň bildirişleri gelmeýär',
                         ),
@@ -154,7 +154,7 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                       SwitchListTile(
                         key: const Key('friday-reminder'),
                         secondary: const Icon(Icons.mosque_outlined),
-                        title: const Text('Anna namazyna ýatlatma'),
+                        title: const Text('Juma namazyna ýatlatma'),
                         subtitle: Text('Öýleden ${s.fridayMinutes} minut öň'),
                         value: s.fridayReminder,
                         onChanged: (v) =>

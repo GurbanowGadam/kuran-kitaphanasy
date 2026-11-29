@@ -15,19 +15,22 @@ void main() {
   DateTime tm(int month, int day, int h, int m) =>
       DateTime.utc(2026, month, day, h, m).subtract(turkmenistanOffset);
 
-  test('defaults: the five prayers at their time with the system sound', () {
-    const s = PrayerAlertSettings();
-    for (final p in PrayerTime.values) {
-      final a = s.of(p);
-      final prayer = p != PrayerTime.imsak && p != PrayerTime.gunDogyar;
-      expect(a.enabled, prayer, reason: p.label);
-      expect(a.atSound, AlertSound.system);
-      expect(a.beforeSound, AlertSound.off);
-      expect(a.beforeMinutes, 30);
-    }
-    expect(s.fridaySkipNoon, isFalse);
-    expect(s.fridayReminder, isFalse);
-  });
+  test(
+    'defaults: the five prayers at their time and 30 min before, system sound',
+    () {
+      const s = PrayerAlertSettings();
+      for (final p in PrayerTime.values) {
+        final a = s.of(p);
+        final prayer = p != PrayerTime.imsak && p != PrayerTime.gunDogyar;
+        expect(a.enabled, prayer, reason: p.label);
+        expect(a.atSound, AlertSound.system);
+        expect(a.beforeSound, AlertSound.system);
+        expect(a.beforeMinutes, 30);
+      }
+      expect(s.fridaySkipNoon, isFalse);
+      expect(s.fridayReminder, isFalse);
+    },
+  );
 
   test('plan lists future alerts only, at the Türkmenistan instant', () {
     // Sunday 29 Nov 2026, 14:00 in Türkmenistan.
@@ -37,12 +40,19 @@ void main() {
       now: tm(11, 29, 14, 0),
       days: 1,
     );
-    expect(plan.map((a) => a.time), [
-      PrayerTime.ikindi,
-      PrayerTime.agsam,
-      PrayerTime.yassy,
+    // Each prayer: 30 minutes before, then at its time.
+    expect(plan.map((a) => (a.time, a.kind)), [
+      (PrayerTime.ikindi, AlertKind.before),
+      (PrayerTime.ikindi, AlertKind.at),
+      (PrayerTime.agsam, AlertKind.before),
+      (PrayerTime.agsam, AlertKind.at),
+      (PrayerTime.yassy, AlertKind.before),
+      (PrayerTime.yassy, AlertKind.at),
     ]);
-    final ikindi = plan.first;
+    expect(plan.first.at, tm(11, 29, 15, 50));
+    expect(plan.first.body, '30 minut galdy · Ahal welaýaty');
+    expect(plan.first.sound, AlertSound.system);
+    final ikindi = plan[1];
     expect(ikindi.at, tm(11, 29, 16, 20));
     expect(ikindi.at.isUtc, isTrue);
     expect(ikindi.title, 'Ikindi 16:20');
@@ -73,7 +83,11 @@ void main() {
     expect(plan.first.sound, AlertSound.ses2);
     expect(plan.last.sound, AlertSound.ses1);
     expect(alertSummary(s.of(PrayerTime.oyle)), 'Wagtynda we 45 minut öň');
-    expect(alertSummary(const PrayerAlert()), 'Wagtynda');
+    expect(alertSummary(const PrayerAlert()), 'Wagtynda we 30 minut öň');
+    expect(
+      alertSummary(const PrayerAlert(beforeSound: AlertSound.off)),
+      'Wagtynda',
+    );
     expect(alertSummary(const PrayerAlert(enabled: false)), 'Öçük');
     expect(
       alertSummary(
@@ -102,7 +116,7 @@ void main() {
     plan = planPrayerAlerts(province: ag, settings: s, now: now, days: 1);
     final friday = plan.singleWhere((a) => a.kind == AlertKind.friday);
     expect(friday.at, tm(12, 4, 12, 30));
-    expect(friday.title, 'Anna namazy');
+    expect(friday.title, 'Juma namazy');
     expect(friday.body, 'Öýle 13:30 · 60 minut galdy');
 
     // Not on other days.
@@ -128,7 +142,9 @@ void main() {
     s = const PrayerAlertSettings();
     s = s.update(
       PrayerTime.ertir,
-      s.of(PrayerTime.ertir).copyWith(atSound: AlertSound.off),
+      s
+          .of(PrayerTime.ertir)
+          .copyWith(atSound: AlertSound.off, beforeSound: AlertSound.off),
     );
     expect(
       planPrayerAlerts(
@@ -210,6 +226,44 @@ void main() {
     expect(partly.fridayMinutes, 45);
     expect(partly.of(PrayerTime.agsam).enabled, isTrue);
   });
+
+  test(
+    'older saves get the new default early alert on untouched rows only',
+    () {
+      final old = PrayerAlertSettings.fromJson({
+        'version': 1,
+        'alerts': {
+          // Untouched old default: gains the 30-minute early alert.
+          'oyle': {
+            'enabled': true,
+            'at': 'system',
+            'before': 'off',
+            'minutes': 30,
+          },
+          // Changed by the user: kept as it was.
+          'agsam': {
+            'enabled': true,
+            'at': 'ses3',
+            'before': 'off',
+            'minutes': 30,
+          },
+          'imsak': {
+            'enabled': false,
+            'at': 'system',
+            'before': 'off',
+            'minutes': 30,
+          },
+        },
+        'asked': true,
+      });
+      expect(old.of(PrayerTime.oyle).beforeSound, AlertSound.system);
+      expect(old.of(PrayerTime.agsam).beforeSound, AlertSound.off);
+      expect(old.of(PrayerTime.agsam).atSound, AlertSound.ses3);
+      expect(old.of(PrayerTime.imsak).enabled, isFalse);
+      expect(old.asked, isTrue);
+      expect(old.toJson()['version'], 2);
+    },
+  );
 
   test('minute steps stay within 5 to 120', () {
     expect(stepMinutes(30, 1), 35);

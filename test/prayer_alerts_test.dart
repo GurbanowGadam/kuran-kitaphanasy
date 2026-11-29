@@ -175,7 +175,13 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('Wagtynda we 30 minut öň'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('alert-row-oyle')),
+        matching: find.text('Wagtynda we 30 minut öň'),
+      ),
+      findsOneWidget,
+    );
     for (var i = 0; i < 3; i++) {
       await t.tap(find.byKey(const Key('alert-minutes-oyle-plus')));
       await t.pump();

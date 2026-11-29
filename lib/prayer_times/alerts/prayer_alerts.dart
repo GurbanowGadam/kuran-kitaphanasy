@@ -30,7 +30,7 @@ class PrayerAlert {
   const PrayerAlert({
     this.enabled = true,
     this.atSound = AlertSound.system,
-    this.beforeSound = AlertSound.off,
+    this.beforeSound = AlertSound.system,
     this.beforeMinutes = 30,
   });
 
@@ -83,7 +83,7 @@ class PrayerAlertSettings {
   /// Only changed rows are stored; [of] fills in the defaults.
   final Map<PrayerTime, PrayerAlert> alerts;
 
-  /// Friday: no Öýle alerts during the Friday prayer.
+  /// Friday: no Öýle alerts during the Juma prayer.
   final bool fridaySkipNoon;
 
   /// Friday: a reminder [fridayMinutes] before Öýle.
@@ -113,7 +113,7 @@ class PrayerAlertSettings {
   );
 
   Map<String, dynamic> toJson() => {
-    'version': 1,
+    'version': 2,
     'alerts': {for (final t in PrayerTime.values) t.name: of(t).toJson()},
     'fridaySkipNoon': fridaySkipNoon,
     'fridayReminder': fridayReminder,
@@ -123,7 +123,8 @@ class PrayerAlertSettings {
 
   /// Unknown or damaged values fall back one by one to the defaults.
   factory PrayerAlertSettings.fromJson(Object? json) {
-    if (json is! Map || json['version'] != 1) {
+    final version = json is Map ? json['version'] : null;
+    if (json is! Map || (version != 1 && version != 2)) {
       return const PrayerAlertSettings();
     }
     AlertSound? sound(Object? v) {
@@ -147,12 +148,23 @@ class PrayerAlertSettings {
         final a = raw[t.name];
         if (a is! Map) continue;
         final d = _defaultFor(t);
-        alerts[t] = PrayerAlert(
+        var row = PrayerAlert(
           enabled: a['enabled'] is bool ? a['enabled'] as bool : d.enabled,
           atSound: sound(a['at']) ?? d.atSound,
           beforeSound: sound(a['before']) ?? d.beforeSound,
           beforeMinutes: minutes(a['minutes']) ?? d.beforeMinutes,
         );
+        // Version 1 saved every row with the early alert off, the default
+        // then. A row still equal to that old default was never touched:
+        // it gets today's default (early alert on, owner 2026-11-30).
+        if (version == 1 &&
+            row.enabled == d.enabled &&
+            row.atSound == AlertSound.system &&
+            row.beforeSound == AlertSound.off &&
+            row.beforeMinutes == 30) {
+          row = row.copyWith(beforeSound: d.beforeSound);
+        }
+        alerts[t] = row;
       }
     }
     bool flag(String k) => json[k] is bool && json[k] as bool;
@@ -274,7 +286,7 @@ List<PlannedAlert> planPrayerAlerts({
         PrayerTime.oyle,
         noon.subtract(Duration(minutes: settings.fridayMinutes)),
         AlertSound.system,
-        'Anna namazy',
+        'Juma namazy',
         'Öýle ${clockText(noon)} · ${settings.fridayMinutes} minut galdy',
       );
     }

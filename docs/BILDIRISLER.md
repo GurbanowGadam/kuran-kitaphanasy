@@ -11,12 +11,15 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   **Wagt girende** sesi, **Wagtyndan öň** sesi, **Näçe minut öň** (5–120, 5'er).
 - Ses seçenekleri: Öçük (bu uyarı gelmez) · Sessiz (bildirim gelir, ses yok) · Ulgam sesi ·
   Ses 1–5 (dinlenebilir; seçim anında kaydedilir, sayfa açık kalır).
-- Varsayılan: Ertir, Öýle, Ikindi, Agşam, Ýassy açık, vaktinde ulgam sesi; Agyz beklemek ve
-  Gün dogýar kapalı; "öň" uyarısı kapalı (açılınca 30 min).
-- **Anna namazy:** "Anna namazynda ses bolmasyn" → cuma günü Öýle'nin iki uyarısı da
-  gelmez. "Anna namazyna ýatlatma" → cuma Öýle'den N dakika önce (varsayılan 45) hatırlatma.
+- Varsayılan (sahip, 2026-11-30): Ertir, Öýle, Ikindi, Agşam, Ýassy açık; **vaktinde ve
+  30 dakika önce**, ikisi de Ulgam sesi. Agyz beklemek ve Gün dogýar kapalı.
+  Ayar şeması sürüm 2: sürüm 1 kayıtlarında hiç dokunulmamış (eski varsayılana eşit) satırlar
+  "önce" uyarısını alır; kullanıcının değiştirdiği satırlar korunur.
+- **Juma namazy** (sahip: "Anna namazy" değil): "Juma namazynda ses bolmasyn" → cuma (Anna
+  güni) Öýle'nin iki uyarısı da gelmez. "Juma namazyna ýatlatma" → cuma Öýle'den N dakika
+  önce (varsayılan 45) hatırlatma.
 - Bildirim: başlık "Öýle 13:30", metin "Wagt girdi · Aşgabat şäheri" / "30 minut galdy · …";
-  cuma: "Anna namazy" / "Öýle 13:30 · 45 minut galdy".
+  cuma: "Juma namazy" / "Öýle 13:30 · 45 minut galdy".
 - İzin yoksa sayfanın üstünde Türkmençe uyarı + "Rugsat ber". Tam zamanlı alarm izni yoksa
   ("Alarmlar we ýatlatmalar", Android 12+) uyarı: bildirimler birkaç dakika gecikebilir.
 
