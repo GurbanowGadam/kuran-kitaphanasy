@@ -50,28 +50,30 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Background and outline of every content card.
   final Color card, cardBorder;
 
-  /// Featured card gradient (the prayer-times card).
+  /// Featured card gradient (the prayer-times card): light in the light
+  /// theme, dark in the dark theme.
   final Color heroTop, heroBottom;
   final Color onHero, onHeroMuted;
 
-  /// Gold accent: highlights on the featured card and book artwork.
+  /// Gold accent on the featured card (deep gold in light, warm in dark).
   final Color accent;
 
   static const light = AppPalette(
     card: Color(0xfffffdf7),
     cardBorder: Color(0xffe2ddd0),
-    heroTop: Color(0xff1f5e4e),
-    heroBottom: Color(0xff0f3a30),
-    onHero: Color(0xffffffff),
-    onHeroMuted: Color(0xffb6d0c5),
-    accent: Color(0xffe3c27a),
+    // Light featured card: soft mint, dark green text, deep gold accent.
+    heroTop: Color(0xffeef6f1),
+    heroBottom: Color(0xffdeece4),
+    onHero: Color(0xff10392f),
+    onHeroMuted: Color(0xff3f5c51),
+    accent: Color(0xff8a5d0a),
   );
 
   static const dark = AppPalette(
     card: Color(0xff1b302b),
     cardBorder: Color(0xff2d4741),
-    heroTop: Color(0xff23604f),
-    heroBottom: Color(0xff123c32),
+    heroTop: Color(0xff1d5546),
+    heroBottom: Color(0xff113a30),
     onHero: Color(0xffffffff),
     onHeroMuted: Color(0xffb6d0c5),
     accent: Color(0xffe3c27a),

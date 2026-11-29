@@ -18,11 +18,14 @@ yazılmaz**; aşağıdaki değerler kullanılır. Test: `test/design_system_test
 | Kart (`palette.card`) | `#FFFDF7` | `#1B302B` | tüm kartlar, alt sayfalar, diyaloglar, alt menü |
 | Kart çizgisi (`palette.cardBorder`) | `#E2DDD0` | `#2D4741` | kart kenarı, ayırıcılar |
 | Marka yeşili (`primary`) | `#174E40` | `#B7D7C8` | düğmeler, ikonlar, bölüm etiketleri, ilerleme |
-| Öne çıkan kart (`heroTop/heroBottom`) | `#1F5E4E → #0F3A30` | `#23604F → #123C32` | yalnız namaz vakti kartı |
-| Altın vurgu (`palette.accent`) | `#E3C27A` | aynı | öne çıkan karttaki vurgular |
+| Öne çıkan kart (`heroTop/heroBottom`) | `#EEF6F1 → #DEECE4` (açık mint) | `#1D5546 → #113A30` | yalnız namaz vakti kartı |
+| Kart üstü yazı (`onHero` / `onHeroMuted`) | `#10392F` / `#3F5C51` | `#FFFFFF` / `#B6D0C5` | namaz kartı |
+| Altın vurgu (`palette.accent`) | `#8A5D0A` (koyu altın) | `#E3C27A` | namaz kartındaki vurgular |
 
-Namaz kartı lacivertten marka yeşiline alındı (kapakla ve tüm uygulamayla aynı aile).
-İstenirse yalnız `heroTop/heroBottom` değiştirilir.
+Namaz kartı temaya uyar (sahip, 2026-11-29: "açık temada açık, koyu temada koyu"):
+açık temada açık mint zemin + koyu yeşil yazı + koyu altın, koyu temada koyu yeşil +
+beyaz yazı + sıcak altın. Kart üstü yazı ve vurgu kontrastı test edilir (≥7 ana yazı,
+≥4,5 ikincil yazı ve altın).
 
 ### Yazı ölçeği (6 boyut, `context.text`)
 

@@ -166,6 +166,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           end: Alignment.bottomRight,
           colors: [palette.heroTop, palette.heroBottom],
         ),
+        border: Border.all(color: palette.cardBorder),
       ),
       child: Material(
         type: MaterialType.transparency,

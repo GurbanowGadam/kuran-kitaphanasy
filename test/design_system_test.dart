@@ -9,6 +9,11 @@ import 'package:kuran_kitaphanasy/trackers/domain/tracker.dart';
 
 import 'reader_fixture.dart';
 
+double contrast(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (x > y ? x + .05 : y + .05) / (x > y ? y + .05 : x + .05);
+}
+
 void main() {
   test('one six-step type scale in both themes', () {
     for (final dark in [false, true]) {
@@ -32,6 +37,14 @@ void main() {
       final palette = theme.extension<AppPalette>()!;
       expect(theme.colorScheme.surfaceContainerLow, palette.card);
       expect(theme.bottomSheetTheme.backgroundColor, palette.card);
+      // The featured prayer card follows the theme: light on light, dark on
+      // dark, with readable text and accent on it.
+      for (final bg in [palette.heroTop, palette.heroBottom]) {
+        expect(bg.computeLuminance() > .5, !dark, reason: 'hero $bg');
+        expect(contrast(palette.onHero, bg), greaterThan(7));
+        expect(contrast(palette.onHeroMuted, bg), greaterThan(4.5));
+        expect(contrast(palette.accent, bg), greaterThan(4.5));
+      }
     }
   });
 
