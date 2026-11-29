@@ -181,7 +181,7 @@ void main() {
 
   testWidgets('collapsed card shows the next time and countdown', (t) async {
     await pumpCard(t);
-    expect(textOf(t, 'prayer-next'), 'Selälik  06:12'); // tomorrow
+    expect(textOf(t, 'prayer-next'), 'Agyz beklemek  06:12'); // tomorrow
     expect(find.byKey(const Key('prayer-details')), findsNothing);
     final now = turkmenistanNow(tm(20, 19));
     final left = minutesUntil(now, prayerDay(ahal, now).next.at);
