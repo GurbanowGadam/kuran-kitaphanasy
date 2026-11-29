@@ -25,6 +25,8 @@ DateTime turkmenistanNow(DateTime instant) =>
 
 class PrayerProvince {
   const PrayerProvince(this.id, this.name, this.days);
+
+  /// Display name, e.g. "Ahal welaýaty" or "Aşgabat şäheri".
   final String id, name;
 
   /// 366 rows (leap-year calendar order) of seven minutes-after-midnight.

@@ -23,7 +23,7 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 - `lib/trackers/{domain,data,presentation}` — kullanıcı takipleri ("Hasaplar"); katı JSON şeması,
   bozuk kayıt üzerine yazılmaz. Anahtar `kuran_kitaphanasy.trackers` değişmemeli. Ayrıntı: docs/HASAPLAR.md
 - `lib/prayer_times/{domain,presentation}` — Kitaphana üstündeki açılır "Namaz wagtlary" kartı;
-  `assets/namaz_wagtlary/wagtlar.json` (5 welaýat × 366 gün, UTC+5), üretici
+  `assets/namaz_wagtlary/wagtlar.json` (Aşgabat=Ahal + 5 welaýat × 366 gün, UTC+5; ham `namaz_wagtlary/` git dışı), üretici
   `tools/namaz_wagtlary/build_wagtlar.py`; Hicri tarih Ümmü'l-Kura tablosu
   `hijri_umalqura.json` (1440–1500, üretici `build_hijri.mjs`). Ayrıntı ve açık konular: docs/NAMAZ_WAGTLARY.md
 - `lib/settings/settings_page.dart` — tema, indirilen sesler, hasap yedeği (pano), Hakkında

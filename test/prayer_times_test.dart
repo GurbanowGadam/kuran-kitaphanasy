@@ -27,18 +27,22 @@ Map<String, dynamic> bundledHijri() => jsonDecode(
 void main() {
   final provinces = parsePrayerTimetable(bundled());
   final hijri = parseHijriCalendar(bundledHijri());
-  final ahal = provinces.first;
+  final ahal = provinces.firstWhere((p) => p.id == 'ag');
 
   group('timetable', () {
-    test('bundles the five provinces with 366 days each', () {
+    test('bundles Aşgabat (Ahal times) and five provinces, 366 days', () {
       expect(provinces.map((p) => p.name), [
-        'Ahal',
-        'Balkan',
-        'Daşoguz',
-        'Lebap',
-        'Mary',
+        'Aşgabat şäheri',
+        'Ahal welaýaty',
+        'Balkan welaýaty',
+        'Daşoguz welaýaty',
+        'Lebap welaýaty',
+        'Mary welaýaty',
       ]);
       expect(provinces.every((p) => p.days.length == 366), isTrue);
+      final asgabat = provinces.firstWhere((p) => p.id == 'as');
+      final ahal = provinces.firstWhere((p) => p.id == 'ag');
+      expect(asgabat.days, ahal.days);
     });
 
     test('fails closed on a missing day, a bad time or wrong order', () {
@@ -128,7 +132,7 @@ void main() {
       });
       expect(
         '${hijri.dateOf(DateTime.utc(2026, 11, 29))}',
-        '19 Jemaziýelahyr 1448',
+        '19 Tirkeşik 4 1448',
       );
     });
 
@@ -191,7 +195,7 @@ void main() {
     expect(find.byKey(const Key('prayer-details')), findsOneWidget);
     expect(find.text('Ahal welaýaty'), findsOneWidget);
     expect(find.text('29 noýabr 2026'), findsOneWidget);
-    expect(find.text('19 Jemaziýelahyr 1448'), findsOneWidget);
+    expect(find.text('19 Tirkeşik 4 1448'), findsOneWidget);
     for (final p in PrayerTime.values) {
       expect(find.byKey(Key('prayer-time-${p.name}')), findsOneWidget);
     }

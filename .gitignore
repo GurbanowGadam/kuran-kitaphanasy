@@ -69,3 +69,5 @@ __pycache__/
 
 # Sahibin bıraktığı ham kitap PDF'leri (asıl kaynak: ~/kuran-kitaphanasy-kaynak/namaz)
 /namazly_kitaplar/
+# Sahibin namaz wagtlary ham verisi (times.db, CSV); yerelde kalır, git'e girmez
+/namaz_wagtlary/

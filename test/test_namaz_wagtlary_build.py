@@ -47,8 +47,12 @@ class BuildWagtlarTest(unittest.TestCase):
 
     def test_copies_every_day_verbatim_in_calendar_order(self):
         data = self.build(lambda c, m, d, r: [*r[:6], f"19:{d:02d}"] if m == 2 else r)
-        self.assertEqual([p["id"] for p in data["provinces"]], ["ag", "bn", "dz", "lb", "mr"])
-        days = data["provinces"][0]["days"]
+        self.assertEqual(
+            [p["id"] for p in data["provinces"]], ["as", "ag", "bn", "dz", "lb", "mr"]
+        )
+        self.assertEqual(data["provinces"][0]["sameAs"], "ag")
+        self.assertEqual(data["provinces"][0]["days"], data["provinces"][1]["days"])
+        days = data["provinces"][1]["days"]
         self.assertEqual(len(days), 366)
         self.assertEqual(days[31 + 28][6], "19:29")  # Feb 29 kept
         self.assertEqual(days[0], ROW)
@@ -65,7 +69,7 @@ class BuildWagtlarTest(unittest.TestCase):
     def test_bundled_asset_matches_shape(self):
         data = json.loads((ROOT / "assets/namaz_wagtlary/wagtlar.json").read_text())
         self.assertEqual(data["format"], 1)
-        self.assertEqual(len(data["provinces"]), 5)
+        self.assertEqual(len(data["provinces"]), 6)
         for p in data["provinces"]:
             self.assertEqual(len(p["days"]), 366)
 

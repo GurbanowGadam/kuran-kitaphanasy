@@ -3,20 +3,21 @@
 /// have no Hijri date; nothing is estimated.
 library;
 
-/// Türkmen month names, Muharram first.
+/// Türkmen month names given by the owner (2026-11-29), Muharram first.
+/// The four "dört tirkeşik" months are numbered 1–4.
 const hijriMonths = [
-  'Muharram',
+  'Aşyr',
   'Sapar',
-  'Rebiwülewwel',
-  'Rebiwülahyr',
-  'Jemaziýelewwel',
-  'Jemaziýelahyr',
+  'Tirkeşik 1',
+  'Tirkeşik 2',
+  'Tirkeşik 3',
+  'Tirkeşik 4',
   'Rejep',
-  'Şaban',
-  'Remezan',
-  'Şewwal',
-  'Zilkaada',
-  'Zilhijje',
+  'Meret',
+  'Oraza',
+  'Baýram',
+  'Boş aý',
+  'Gurban',
 ];
 
 class HijriDate {

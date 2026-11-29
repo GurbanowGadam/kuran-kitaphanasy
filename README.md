@@ -21,8 +21,8 @@ kaldığı sayfayı hatırlama; Arapça dualar PDF'ten kesilmiş görüntülerdi
 Bkz. `docs/KITAPLAR.md`. (Hadis yer tutucusu ve Risale-i Nur bölümü şimdilik
 kaldırıldı; bkz. `docs/RISALE.md`.)
 
-Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: seçilen welaýat
-(Ahal, Balkan, Daşoguz, Lebap, Mary) için sıradaki vakit, kalan süre ve günün yedi vakti,
+Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: seçilen yer
+(Aşgabat şäheri — Ahal vakitleriyle —, Ahal, Balkan, Daşoguz, Lebap, Mary) için sıradaki vakit, kalan süre ve günün yedi vakti,
 Türkmenistan saatiyle, çevrimdışı. Bkz. `docs/NAMAZ_WAGTLARY.md`.
 
 Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir

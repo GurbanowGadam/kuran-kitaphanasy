@@ -15,6 +15,8 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
   bulunulan vakit Ýassy'dir.
 - **Saat:** her zaman Türkmenistan saati (UTC+5, yaz saati yok), telefonun saat
   diliminden bağımsız. Kart 20 saniyede bir yenilenir.
+- Seçenekler: Aşgabat şäheri (sahibin kararıyla Ahal'ın vakitleri, JSON'da `"sameAs":"ag"`),
+  Ahal, Balkan, Daşoguz, Lebap, Mary welaýaty.
 - Seçilen welaýat ve açık/kapalı durum `ReaderStore` içinde `_namaz_wagtlary`
   anahtarıyla saklanır (`{"version":1,"province":"ag","expanded":false}`). Varsayılan
   Ahal, kapalı.
@@ -22,7 +24,7 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
 - Ağ isteği, konum izni veya yeni SDK yok.
 
 Sahibin kararı (2026-11-29): Kıble, Özel wagtlar, Imsakiýe, Dini günler düğmeleri şimdilik
-YOK; kartta yalnız vakitler. Bildirimler ve Aşgabat şehri de yok.
+YOK; kartta yalnız vakitler. Bildirimler de yok.
 
 ## Hicri tarih
 
@@ -37,9 +39,10 @@ YOK; kartta yalnız vakitler. Bildirimler ve Aşgabat şehri de yok.
 - Tablo dışındaki tarihte Hicri gösterilmez (tahmin yok). Tablo bozuksa kart
   "Namaz wagtlary açylmady." + "Täzeden synanyş" gösterir.
 - Gün sınırı Türkmenistan'ın sivil günü (gece yarısı), gün batımı değil.
-- Türkmençe ay adları sahibin onayını bekliyor: Muharram, Sapar, Rebiwülewwel,
-  Rebiwülahyr, Jemaziýelewwel, Jemaziýelahyr, Rejep, Şaban, Remezan, Şewwal, Zilkaada,
-  Zilhijje (`lib/prayer_times/domain/hijri_calendar.dart`).
+- Ay adları sahibin verdiği Türkmen adlarıdır (2026-11-29): Aşyr, Sapar, Tirkeşik 1–4,
+  Rejep, Meret, Oraza, Baýram, Boş aý, Gurban (`lib/prayer_times/domain/hijri_calendar.dart`).
+  Sahip "4 Tirkeşik 1…4" yazdı; gün sayısıyla karışmasın diye baştaki "4" gösterilmiyor.
+- Sahip (2026-11-29): Ümmü'l-Kura hesabıyla devam.
 - Resmî Türkmenistan (Müftülük) Hicri takvimi Ümmü'l-Kura'dan bir gün farklı olabilir;
   böyle bir resmî tablo gelirse onunla değiştirilmeli.
 
@@ -47,8 +50,9 @@ YOK; kartta yalnız vakitler. Bildirimler ve Aşgabat şehri de yok.
 
 - Kaynak: sahibin verdiği `namaz_wagtlary/times.db` (tablo `pray_times`; dosyanın kendi
   notu: "Namazly Android app, assets/files/times.db"). 5 welaýat (ag, bn, dz, lb, mr) ×
-  366 gün (29 Şubat dahil), yıldan bağımsız ay/gün tablosu. Ham klasör git dışında
-  tutulmalı (önerilen yer `~/kuran-kitaphanasy-kaynak/namaz_wagtlary/`).
+  366 gün (29 Şubat dahil), yıldan bağımsız ay/gün tablosu. Ham klasör sahibin isteğiyle
+  proje kökünde `namaz_wagtlary/` olarak yerelde kalır; `.gitignore` ile git dışıdır.
+  Uygulama tablosunda bunlara ek olarak `as` (Aşgabat şäheri) = Ahal'ın kopyası.
 - Üretici: `python3 tools/namaz_wagtlary/build_wagtlar.py [times.db] [çıktı]` →
   `assets/namaz_wagtlary/wagtlar.json` (~105 KB). Değerler aynen kopyalanır; eksik gün,
   HH:MM dışı saat veya sırası bozuk gün varsa üretim durur. Kaynağın SHA-256'sı JSON'da.
@@ -62,4 +66,4 @@ YOK; kartta yalnız vakitler. Bildirimler ve Aşgabat şehri de yok.
 - **Kaynakta şüpheli iki satır (düzeltilmedi, kaynağa sadık):**
   Balkan 31 Mart ýassy `20:09` (agşam 19:49; komşu günlerde fark 80 dk),
   Balkan 31 Aralık gün dogýar `08:03` (bir önceki gün 08:43).
-- Aşgabat şehri verisi yok.
+- Aşgabat'ın kendi vakitleri yok; Ahal'ınki gösteriliyor.

@@ -25,12 +25,14 @@ DEFAULT_OUT = ROOT / "assets" / "namaz_wagtlary" / "wagtlar.json"
 # Column order is the order of the day; names are the source's Türkmen labels.
 COLUMNS = ["fasting", "morning", "sunrise", "noon", "afternoon", "evening", "night"]
 PROVINCES = {
-    "ag": "Ahal",
-    "bn": "Balkan",
-    "dz": "Daşoguz",
-    "lb": "Lebap",
-    "mr": "Mary",
+    "ag": "Ahal welaýaty",
+    "bn": "Balkan welaýaty",
+    "dz": "Daşoguz welaýaty",
+    "lb": "Lebap welaýaty",
+    "mr": "Mary welaýaty",
 }
+# The source has no city rows; the owner chose Ahal's times for Aşgabat.
+ALIASES = {"as": ("Aşgabat şäheri", "ag")}
 TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -68,6 +70,12 @@ def build(source: Path) -> dict:
         if days is None or set(days) != set(calendar):
             raise ValueError(f"{code}: expected exactly 366 calendar days")
         provinces.append({"id": code, "name": name, "days": [days[k] for k in calendar]})
+    by_id = {p["id"]: p for p in provinces}
+    aliases = [
+        {"id": code, "name": name, "sameAs": of, "days": by_id[of]["days"]}
+        for code, (name, of) in ALIASES.items()
+    ]
+    provinces = aliases + provinces
     return {
         "format": 1,
         "source": "Namazly Android app, assets/files/times.db (table pray_times)",
@@ -87,7 +95,7 @@ def main(argv: list[str]) -> int:
         json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
-    print(f"wrote {out} ({len(data['provinces'])} provinces × 366 days)")
+    print(f"wrote {out} ({len(data['provinces'])} places × 366 days)")
     return 0
 
 

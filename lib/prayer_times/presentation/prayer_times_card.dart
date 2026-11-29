@@ -144,7 +144,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 ListTile(
                   key: Key('prayer-province-${p.id}'),
                   leading: const Icon(Icons.location_on_outlined),
-                  title: Text('${p.name} welaýaty'),
+                  title: Text(p.name),
                   trailing: p.id == province.id
                       ? const Icon(Icons.check)
                       : null,
@@ -341,7 +341,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${province.name} welaýaty',
+                  province.name,
                   key: const Key('prayer-province'),
                   style: const TextStyle(
                     fontSize: 17,
