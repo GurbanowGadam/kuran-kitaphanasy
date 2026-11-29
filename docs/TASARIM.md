@@ -36,7 +36,7 @@ rengi yoktur. Altının kart zeminindeki kontrastı test edilir (≥4,5).
 | `labelLarge` / `labelMedium` / `labelSmall` | 14 / 12 / 11 | düğme, yoğun etiket, üst etiket |
 
 İstisna (bilerek): Kuran metni, meal, okuma görünümleri (Açyk/Krem/Garaňky), sure
-açılışları, secde işaretleri, kapak çizimleri, namaz kartındaki geri sayım (26) ve
+açılışları, secde işaretleri, kapak çizimleri, namaz kartındaki geri sayım (20) ve
 ses çubuğundaki saat (10). Sure listesindeki bakır vurgu sure açılışıyla aynı tondadır.
 
 ### Boşluk, köşe, ikon
@@ -45,7 +45,7 @@ ses çubuğundaki saat (10). Sure listesindeki bakır vurgu sure açılışıyla
   bölüm etiketi üstü 24.
 - Köşe (`Radii`): kontrol 12 · kart 16 · alt sayfa / diyalog 20 (`Radii.sheet`).
 - İkon (`IconSizes`): 18 düğme içi · 22 başlık, liste ve tek başına ikon düğmesi ·
-  28 namaz kartı ikonu. Alt menü 24.
+  28 (ayrılmış; şu an kullanılmıyor). Alt menü 24.
 
 ### Ortak parçalar (`app_ui.dart`)
 

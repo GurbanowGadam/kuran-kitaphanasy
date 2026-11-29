@@ -132,7 +132,7 @@ void main() {
       });
       expect(
         '${hijri.dateOf(DateTime.utc(2026, 11, 29))}',
-        '19 Tirkeşik 4 1448',
+        '19 · 4 Tirkeşik 4 · 1448',
       );
     });
 
@@ -195,7 +195,7 @@ void main() {
     expect(find.byKey(const Key('prayer-details')), findsOneWidget);
     expect(find.text('Ahal welaýaty'), findsOneWidget);
     expect(find.text('29 noýabr 2026'), findsOneWidget);
-    expect(find.text('19 Tirkeşik 4 1448'), findsOneWidget);
+    expect(find.text('19 · 4 Tirkeşik 4 · 1448'), findsOneWidget);
     for (final p in PrayerTime.values) {
       expect(find.byKey(Key('prayer-time-${p.name}')), findsOneWidget);
     }
@@ -239,6 +239,44 @@ void main() {
     await pumpCard(t, store: store);
     expect(find.byKey(const Key('prayer-details')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('neighbouring times are clearly apart, with separators', (
+    t,
+  ) async {
+    for (final width in [320.0, 411.0]) {
+      t.view.physicalSize = Size(width, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final store = MemoryReaderStore();
+      await store.write(PrayerTimesCard.storeKey, {
+        'version': 1,
+        'province': 'ag',
+        'expanded': true,
+      });
+      await pumpCard(t, store: store);
+      expect(
+        find.byKey(const Key('prayer-time-divider')),
+        findsNWidgets(PrayerTime.values.length - 1),
+      );
+      final rects = [
+        for (final p in PrayerTime.values)
+          t.getRect(
+            find.descendant(
+              of: find.byKey(Key('prayer-time-${p.name}')),
+              matching: find.textContaining(':'),
+            ),
+          ),
+      ];
+      for (var i = 1; i < rects.length; i++) {
+        expect(
+          rects[i].left - rects[i - 1].right,
+          greaterThanOrEqualTo(8),
+          reason: 'gap before ${PrayerTime.values[i].label} at $width',
+        );
+      }
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('load failure shows a Türkmen retry', (t) async {

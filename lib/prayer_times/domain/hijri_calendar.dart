@@ -3,15 +3,15 @@
 /// have no Hijri date; nothing is estimated.
 library;
 
-/// Türkmen month names given by the owner (2026-11-29), Muharram first.
-/// The four "dört tirkeşik" months are numbered 1–4.
+/// Türkmen month names exactly as given by the owner (2026-11-29),
+/// Muharram first.
 const hijriMonths = [
   'Aşyr',
   'Sapar',
-  'Tirkeşik 1',
-  'Tirkeşik 2',
-  'Tirkeşik 3',
-  'Tirkeşik 4',
+  '4 Tirkeşik 1',
+  '4 Tirkeşik 2',
+  '4 Tirkeşik 3',
+  '4 Tirkeşik 4',
   'Rejep',
   'Meret',
   'Oraza',
@@ -24,8 +24,10 @@ class HijriDate {
   const HijriDate(this.year, this.month, this.day);
   final int year, month, day;
 
+  /// "20 · 4 Tirkeşik 4 · 1448": the dots keep the day apart from month
+  /// names that start with a number.
   @override
-  String toString() => '$day ${hijriMonths[month - 1]} $year';
+  String toString() => '$day · ${hijriMonths[month - 1]} · $year';
 }
 
 class HijriCalendar {

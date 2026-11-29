@@ -174,7 +174,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
 
   // The bundled table loads in milliseconds; a still placeholder of the
   // collapsed height avoids both a spinner flash and a layout jump.
-  Widget _loading() => const SizedBox(key: Key('prayer-loading'), height: 80);
+  Widget _loading() => const SizedBox(key: Key('prayer-loading'), height: 64);
 
   Widget _failure() => Padding(
     key: const Key('prayer-load-error'),
@@ -213,13 +213,13 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         _save();
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.m, Gap.l),
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.m, Gap.m),
         child: Row(
           children: [
             Icon(
               Icons.mosque_outlined,
               color: palette.accent,
-              size: IconSizes.large,
+              size: IconSizes.medium,
             ),
             const SizedBox(width: Gap.m),
             Expanded(
@@ -248,14 +248,14 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                         children: [
                           TextSpan(
                             text: day.next.time.label,
-                            style: text.titleMedium?.copyWith(
+                            style: text.titleSmall?.copyWith(
                               color: context.colors.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           TextSpan(
                             text: '  ${clockText(day.next.at)}',
-                            style: text.titleMedium?.copyWith(
+                            style: text.titleSmall?.copyWith(
                               color: context.colors.onSurfaceVariant,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -371,18 +371,34 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.s, Gap.m, Gap.s, Gap.l),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final t in PrayerTime.values)
-                Expanded(
-                  child: _TimeCell(
-                    time: t,
-                    at: day.times[t.index],
-                    current: t == day.current,
+          // Thin separators keep neighbouring times visibly apart.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final t in PrayerTime.values) ...[
+                  if (t.index > 0)
+                    KeyedSubtree(
+                      key: ValueKey('divider-${t.name}'),
+                      child: VerticalDivider(
+                        key: const Key('prayer-time-divider'),
+                        width: 1,
+                        thickness: 1,
+                        indent: Gap.m,
+                        endIndent: Gap.m,
+                        color: context.palette.cardBorder,
+                      ),
+                    ),
+                  Expanded(
+                    child: _TimeCell(
+                      time: t,
+                      at: day.times[t.index],
+                      current: t == day.current,
+                    ),
                   ),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
       ],
@@ -434,10 +450,10 @@ class _Countdown extends StatelessWidget {
     final accent = context.palette.accent;
     final big = context.text.titleLarge?.copyWith(
       color: accent,
-      fontSize: 26,
+      fontSize: 20,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final unit = context.text.bodyMedium?.copyWith(
+    final unit = context.text.bodySmall?.copyWith(
       color: accent,
       fontWeight: FontWeight.w500,
     );
@@ -487,8 +503,8 @@ class _TimeCell extends StatelessWidget {
     final color = current ? palette.accent : context.colors.onSurfaceVariant;
     return Container(
       key: Key('prayer-time-${time.name}'),
-      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-      padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: Gap.xs),
       decoration: current
           ? BoxDecoration(
               color: context.colors.onSurface.withValues(alpha: .08),
@@ -529,9 +545,10 @@ class _TimeCell extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 clockText(at),
-                style: context.text.titleSmall?.copyWith(
+                style: context.text.bodyMedium?.copyWith(
                   color: context.colors.onSurface,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 0,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
