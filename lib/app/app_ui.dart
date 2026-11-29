@@ -4,18 +4,22 @@ import 'app_theme.dart';
 
 export 'app_theme.dart';
 
-/// Shared header of the three main pages (Kitaphana, Hasaplar, Sazlamalar):
+/// Shared header of the main pages (Kitaphana, Hasaplar, Tesbih, Sazlamalar):
 /// same height, icon, type and full-width divider on every tab.
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     this.titleKey,
     this.trailing,
-  });
+  }) : assert(icon != null || leading != null);
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// A custom glyph in place of [icon] (e.g. the tesbih beads).
+  final Widget? leading;
   final String title;
   final Key? titleKey;
   final Widget? trailing;
@@ -33,7 +37,13 @@ class AppPageHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, color: context.colors.primary, size: IconSizes.medium),
+              IconTheme.merge(
+                data: IconThemeData(
+                  color: context.colors.primary,
+                  size: IconSizes.medium,
+                ),
+                child: leading ?? Icon(icon),
+              ),
               const SizedBox(width: Gap.m),
               Expanded(
                 child: Text(

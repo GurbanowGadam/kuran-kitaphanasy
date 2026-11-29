@@ -14,7 +14,7 @@ yazıda düğmeler alt satıra kayar (`Wrap`). "Başga san" artık kalem simgesi
 
 | Tür (`kind`) | Türkmençe | Davranış | Hazır şablon |
 | --- | --- | --- | --- |
-| `counter` | Sanagyç | Her basışta `step` kadar artar; isteğe bağlı tur hedefi; "Nola gaýtar" | Tesbih (33) |
+| `counter` | Sanagyç | Her basışta `step` kadar artar; isteğe bağlı tur hedefi; "Nola gaýtar" | — (Tesbih şablonu 2026-11-29 kaldırıldı; ayrı Tesbih sekmesi, docs/TESBIH.md. Eski sayaçlar çalışır; "Öz hasabyň" ile açılabilir) |
 | `progress` | Maksada çenli | Hedefe kadar ilerler, hedefte durur | Kitap okamak (300 sahypa), Hatym (604 sahypa) |
 | `debt` | Bergi | Birden çok satır; her satır kalan sayıdan geri sayar, başlangıç toplamı `target` | Kaza namazlary (Ertir, Öýle, Ikindi, Agşam, Ýassy, Witr) |
 | `habit` | Gündelik endik | Günde bir kez işaretlenir, ardışık gün serisi; son 7 gün düzeltilebilir | Gündelik endik |

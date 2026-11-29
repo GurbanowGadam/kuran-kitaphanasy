@@ -11,6 +11,8 @@ import '../audio/quran_audio_controller.dart';
 import '../settings/settings_page.dart';
 import '../trackers/data/tracker_book.dart';
 import '../trackers/presentation/trackers_page.dart';
+import '../tesbih/data/tesbih_store.dart';
+import '../tesbih/presentation/tesbih_page.dart';
 import '../books/data/book_repository.dart';
 import '../books/presentation/book_reader_page.dart';
 import '../prayer_times/presentation/prayer_times_card.dart';
@@ -22,6 +24,7 @@ class QuranApp extends StatefulWidget {
     this.repository,
     this.store,
     this.trackerStore,
+    this.tesbihStore,
     this.audioController,
     this.onStartupReady,
   });
@@ -33,6 +36,7 @@ class QuranApp extends StatefulWidget {
   final BookRepository? repository;
   final ReaderStore? store;
   final TrackerStore? trackerStore;
+  final TesbihStore? tesbihStore;
   final QuranAudioController? audioController;
   @override
   State<QuranApp> createState() => _QuranAppState();
@@ -50,12 +54,21 @@ class _QuranAppState extends State<QuranApp> {
   LibraryBook? selectedBook;
   late final ShelfRepository shelfRepository = ShelfRepository();
 
-  /// Bottom navigation: 0 Kitaphana, 1 Hasaplar, 2 Sazlamalar.
+  /// Bottom navigation: 0 Kitaphana, 1 Hasaplar, 2 Tesbih, 3 Sazlamalar.
   int tab = 0;
 
   /// Hasaplar storage is read only once its tab is first opened, so startup
   /// and the library never wait for it.
   bool trackersOpened = false;
+
+  /// Tesbih is built (and its storage read) on first visit, like Hasaplar.
+  bool tesbihOpened = false;
+  late final TesbihBook tesbih = TesbihBook(
+    widget.tesbihStore ??
+        (widget.data != null
+            ? MemoryTesbihStore()
+            : SharedPreferencesTesbihStore()),
+  );
   late final TrackerBook trackers = TrackerBook(
     store:
         widget.trackerStore ??
@@ -194,6 +207,9 @@ class _QuranAppState extends State<QuranApp> {
                         trackersOpened
                             ? TrackersPage(book: trackers)
                             : const SizedBox.shrink(),
+                        tesbihOpened
+                            ? TesbihPage(book: tesbih)
+                            : const SizedBox.shrink(),
                         SettingsPage(
                           dark: dark,
                           setDark: setTheme,
@@ -214,21 +230,28 @@ class _QuranAppState extends State<QuranApp> {
                       onDestinationSelected: (i) => setState(() {
                         tab = i;
                         if (i == 1) trackersOpened = true;
+                        if (i == 2) tesbihOpened = true;
                       }),
-                      destinations: const [
-                        NavigationDestination(
+                      destinations: [
+                        const NavigationDestination(
                           key: Key('tab-library'),
                           icon: Icon(Icons.auto_stories_outlined),
                           selectedIcon: Icon(Icons.auto_stories),
                           label: 'Kitaphana',
                         ),
-                        NavigationDestination(
+                        const NavigationDestination(
                           key: Key('tab-trackers'),
                           icon: Icon(Icons.checklist_outlined),
                           selectedIcon: Icon(Icons.checklist),
                           label: 'Hasaplar',
                         ),
-                        NavigationDestination(
+                        const NavigationDestination(
+                          key: Key('tab-tesbih'),
+                          icon: TesbihIcon(),
+                          selectedIcon: TesbihIcon(filled: true),
+                          label: 'Tesbih',
+                        ),
+                        const NavigationDestination(
                           key: Key('tab-settings'),
                           icon: Icon(Icons.settings_outlined),
                           selectedIcon: Icon(Icons.settings),

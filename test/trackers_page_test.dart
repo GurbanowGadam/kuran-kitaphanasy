@@ -45,13 +45,19 @@ String valueText(WidgetTester t, String id) {
 
 void main() {
   testWidgets(
-    'bottom navigation shows Kitaphana, Hasaplar, Sazlamalar as icons',
+    'bottom navigation shows Kitaphana, Hasaplar, Tesbih, Sazlamalar as icons',
     (t) async {
       await t.pumpWidget(QuranApp(data: Future.value(fixture())));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('main-navigation')), findsOneWidget);
       expect(find.byKey(const Key('library-title')), findsOneWidget);
-      for (final label in ['Kitaphana', 'Hasaplar', 'Sazlamalar']) {
+      // Four tabs, Tesbih to the right of Hasaplar.
+      final tabs = ['library', 'trackers', 'tesbih', 'settings'];
+      final xs = [
+        for (final k in tabs) t.getCenter(find.byKey(Key('tab-$k'))).dx,
+      ];
+      expect(xs, [...xs]..sort());
+      for (final label in ['Kitaphana', 'Hasaplar', 'Tesbih', 'Sazlamalar']) {
         // Icons only: the name is a tooltip, never a visible label.
         expect(
           find.descendant(
@@ -119,10 +125,33 @@ void main() {
     expect(k.items[1].value, 370);
   });
 
-  testWidgets('tesbih counts taps and resets for a new round', (t) async {
-    final store = await openTrackers(t);
-    await chooseTemplate(t, 'tesbih');
-    await save(t);
+  testWidgets('Hasaplar no longer offers a tesbih template', (t) async {
+    await openTrackers(t);
+    await t.tap(find.byKey(const Key('tracker-add')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('template-tesbih')), findsNothing);
+    expect(trackerTemplates.map((t) => t.key), isNot(contains('tesbih')));
+  });
+
+  testWidgets('an existing counter (old tesbih) still counts and resets', (
+    t,
+  ) async {
+    final store = await openTrackers(
+      t,
+      store: MemoryTrackerStore(
+        jsonEncode(
+          encodeTrackers([
+            const Tracker(
+              id: 'old',
+              name: 'Tesbih',
+              kind: TrackerKind.counter,
+              unit: 'gezek',
+              items: [TrackerItem(label: '', value: 0, target: 33)],
+            ),
+          ]),
+        ),
+      ),
+    );
     final id = only(store).id;
     for (var i = 0; i < 3; i++) {
       await t.tap(find.byKey(Key('tracker-inc-$id')));

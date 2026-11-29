@@ -25,7 +25,8 @@ Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: se�
 (Aşgabat şäheri — Ahal vakitleriyle —, Ahal, Balkan, Daşoguz, Lebap, Mary) için sıradaki vakit, kalan süre ve günün yedi vakti,
 Türkmenistan saatiyle, çevrimdışı. Bkz. `docs/NAMAZ_WAGTLARY.md`.
 
-Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Sazlamalar**. Hasaplar, kullanıcının kendi takipleridir
+Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Tesbih · Sazlamalar**. Tesbih: zikir
+seçimi, büyük boncuğa dokunarak sayma, 33/99/100 turlar, titreşim (bkz. `docs/TESBIH.md`). Hasaplar, kullanıcının kendi takipleridir
 (kaza namazları, kitap/hatim ilerlemesi, tesbih sayacı, günlük alışkanlık veya özel takip);
 yalnız cihazda tutulur, Sazlamalar'dan panoya yedeklenip geri yüklenebilir.
 Sazlamalar'da tema, indirilen seslerin yönetimi ve kaynak/gizlilik bilgisi bulunur.

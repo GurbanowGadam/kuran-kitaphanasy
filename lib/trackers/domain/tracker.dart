@@ -383,15 +383,6 @@ const trackerTemplates = [
     target: 604,
   ),
   TrackerTemplate(
-    key: 'tesbih',
-    title: 'Tesbih',
-    description: 'Her basanyňyzda bir sanalýar; maksat 33.',
-    kind: TrackerKind.counter,
-    name: 'Tesbih',
-    unit: 'gezek',
-    target: 33,
-  ),
-  TrackerTemplate(
     key: 'habit',
     title: 'Gündelik endik',
     description: 'Oraza, sadaka ýaly her gün belleýän işiňiz.',

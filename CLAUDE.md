@@ -21,7 +21,7 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 - **Tasarım sistemi:** `lib/app/app_theme.dart` (palet, 6 boyutlu yazı ölçeği, `Gap`/`Radii`/`IconSizes`)
   + `lib/app/app_ui.dart` (`AppPageHeader`, `AppCard`, `SectionLabel`, `SheetTitle`). Arayüzde sabit
   renk/`fontSize`/köşe yazma; okuma içeriği hariç. Ayrıntı: docs/TASARIM.md
-- `lib/main.dart` → `lib/app/app.dart` (tema, alt menü Kitaphana·Hasaplar·Sazlamalar, Library↔Reader
+- `lib/main.dart` → `lib/app/app.dart` (tema, alt menü Kitaphana·Hasaplar·Tesbih·Sazlamalar, Library↔Reader
   `IndexedStack`, ilk kare erteleme, paylaşılan `QuranAudioController`); `lib/app/about_dialog.dart`
 - `lib/trackers/{domain,data,presentation}` — kullanıcı takipleri ("Hasaplar"); katı JSON şeması,
   bozuk kayıt üzerine yazılmaz. Anahtar `kuran_kitaphanasy.trackers` değişmemeli. Ayrıntı: docs/HASAPLAR.md
@@ -29,6 +29,8 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
   `assets/namaz_wagtlary/wagtlar.json` (Aşgabat=Ahal + 5 welaýat × 366 gün, UTC+5; ham `namaz_wagtlary/` git dışı), üretici
   `tools/namaz_wagtlary/build_wagtlar.py`; Hicri tarih Ümmü'l-Kura tablosu
   `hijri_umalqura.json` (1440–1500, üretici `build_hijri.mjs`). Ayrıntı ve açık konular: docs/NAMAZ_WAGTLARY.md
+- `lib/tesbih/{domain,data,presentation}` — Tesbih sekmesi (zikir sayacı, turlar, titreşim);
+  anahtar `kuran_kitaphanasy.tesbih`. Ayrıntı: docs/TESBIH.md
 - `lib/settings/settings_page.dart` — tema, indirilen sesler, hasap yedeği (pano), Hakkında
 - `lib/library/{domain,data,presentation}` — kitap kataloğu, `BookRepository`
 - `lib/books/{domain,data,presentation}` — raf kitapları (`assets/kitaplar/<id>/book.json` + Arapça/foto
