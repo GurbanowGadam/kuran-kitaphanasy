@@ -71,24 +71,22 @@ int stepMinutes(int minutes, int direction) =>
 PrayerAlert _defaultFor(PrayerTime t) =>
     PrayerAlert(enabled: t != PrayerTime.imsak && t != PrayerTime.gunDogyar);
 
+/// Juma namazy, a row of its own (owner 2026-11-30). On Fridays it takes the
+/// place of the Öýle alerts; switched off, nothing sounds at that time.
+const jumaLabel = 'Juma namazy';
+
 class PrayerAlertSettings {
   const PrayerAlertSettings({
     this.alerts = const {},
-    this.fridaySkipNoon = false,
-    this.fridayReminder = false,
-    this.fridayMinutes = 45,
+    this.juma = const PrayerAlert(),
     this.asked = false,
   });
 
   /// Only changed rows are stored; [of] fills in the defaults.
   final Map<PrayerTime, PrayerAlert> alerts;
 
-  /// Friday: no Öýle alerts during the Juma prayer.
-  final bool fridaySkipNoon;
-
-  /// Friday: a reminder [fridayMinutes] before Öýle.
-  final bool fridayReminder;
-  final int fridayMinutes;
+  /// Friday noon: the Juma prayer's own alerts instead of Öýle's.
+  final PrayerAlert juma;
 
   /// The notification permission was requested once on first start.
   final bool asked;
@@ -100,31 +98,28 @@ class PrayerAlertSettings {
 
   PrayerAlertSettings copyWith({
     Map<PrayerTime, PrayerAlert>? alerts,
-    bool? fridaySkipNoon,
-    bool? fridayReminder,
-    int? fridayMinutes,
+    PrayerAlert? juma,
     bool? asked,
   }) => PrayerAlertSettings(
     alerts: alerts ?? this.alerts,
-    fridaySkipNoon: fridaySkipNoon ?? this.fridaySkipNoon,
-    fridayReminder: fridayReminder ?? this.fridayReminder,
-    fridayMinutes: fridayMinutes ?? this.fridayMinutes,
+    juma: juma ?? this.juma,
     asked: asked ?? this.asked,
   );
 
   Map<String, dynamic> toJson() => {
-    'version': 2,
+    'version': 3,
     'alerts': {for (final t in PrayerTime.values) t.name: of(t).toJson()},
-    'fridaySkipNoon': fridaySkipNoon,
-    'fridayReminder': fridayReminder,
-    'fridayMinutes': fridayMinutes,
+    'juma': juma.toJson(),
     'asked': asked,
   };
 
   /// Unknown or damaged values fall back one by one to the defaults.
+  ///
+  /// Older versions: v1 stored rows with the early alert off (then the
+  /// default), v1–v2 had two Friday switches instead of the Juma row.
   factory PrayerAlertSettings.fromJson(Object? json) {
     final version = json is Map ? json['version'] : null;
-    if (json is! Map || (version != 1 && version != 2)) {
+    if (json is! Map || (version != 1 && version != 2 && version != 3)) {
       return const PrayerAlertSettings();
     }
     AlertSound? sound(Object? v) {
@@ -141,38 +136,50 @@ class PrayerAlertSettings {
             v % alertMinuteStep == 0
         ? v
         : null;
+    PrayerAlert row(Object? a, PrayerAlert d) => a is Map
+        ? PrayerAlert(
+            enabled: a['enabled'] is bool ? a['enabled'] as bool : d.enabled,
+            atSound: sound(a['at']) ?? d.atSound,
+            beforeSound: sound(a['before']) ?? d.beforeSound,
+            beforeMinutes: minutes(a['minutes']) ?? d.beforeMinutes,
+          )
+        : d;
     final alerts = <PrayerTime, PrayerAlert>{};
     final raw = json['alerts'];
     if (raw is Map) {
       for (final t in PrayerTime.values) {
-        final a = raw[t.name];
-        if (a is! Map) continue;
+        if (raw[t.name] is! Map) continue;
         final d = _defaultFor(t);
-        var row = PrayerAlert(
-          enabled: a['enabled'] is bool ? a['enabled'] as bool : d.enabled,
-          atSound: sound(a['at']) ?? d.atSound,
-          beforeSound: sound(a['before']) ?? d.beforeSound,
-          beforeMinutes: minutes(a['minutes']) ?? d.beforeMinutes,
-        );
-        // Version 1 saved every row with the early alert off, the default
-        // then. A row still equal to that old default was never touched:
-        // it gets today's default (early alert on, owner 2026-11-30).
+        var r = row(raw[t.name], d);
+        // A v1 row still equal to the old default was never touched: it
+        // gets today's default (early alert on, owner 2026-11-30).
         if (version == 1 &&
-            row.enabled == d.enabled &&
-            row.atSound == AlertSound.system &&
-            row.beforeSound == AlertSound.off &&
-            row.beforeMinutes == 30) {
-          row = row.copyWith(beforeSound: d.beforeSound);
+            r.enabled == d.enabled &&
+            r.atSound == AlertSound.system &&
+            r.beforeSound == AlertSound.off &&
+            r.beforeMinutes == 30) {
+          r = r.copyWith(beforeSound: d.beforeSound);
         }
-        alerts[t] = row;
+        alerts[t] = r;
       }
     }
     bool flag(String k) => json[k] is bool && json[k] as bool;
+    var juma = const PrayerAlert();
+    if (version == 3) {
+      juma = row(json['juma'], juma);
+    } else {
+      // "No sound during Juma" becomes the row switch; a Friday reminder's
+      // minutes become the row's early alert.
+      juma = juma.copyWith(
+        enabled: !flag('fridaySkipNoon'),
+        beforeMinutes: flag('fridayReminder')
+            ? minutes(json['fridayMinutes'])
+            : null,
+      );
+    }
     return PrayerAlertSettings(
       alerts: alerts,
-      fridaySkipNoon: flag('fridaySkipNoon'),
-      fridayReminder: flag('fridayReminder'),
-      fridayMinutes: minutes(json['fridayMinutes']) ?? 45,
+      juma: juma,
       asked: flag('asked'),
     );
   }
@@ -187,7 +194,7 @@ String alertSummary(PrayerAlert a) {
   return at ? 'Wagtynda' : 'Diňe ${a.beforeMinutes} minut öň';
 }
 
-enum AlertKind { at, before, friday }
+enum AlertKind { at, before }
 
 class PlannedAlert {
   const PlannedAlert({
@@ -198,6 +205,7 @@ class PlannedAlert {
     required this.sound,
     required this.title,
     required this.body,
+    this.juma = false,
   });
 
   /// Stable per day/time/kind, so rescheduling replaces the same alarms.
@@ -209,10 +217,19 @@ class PlannedAlert {
   final AlertKind kind;
   final AlertSound sound;
   final String title, body;
+
+  /// A Friday Juma alert (at Öýle's time).
+  final bool juma;
 }
 
 /// Days of alarms kept scheduled; renewed whenever the app opens.
 const alertHorizonDays = 14;
+
+/// The next Friday on or after the civil day of [wall] (Türkmenistan).
+DateTime nextFriday(DateTime wall) {
+  final day = DateTime.utc(wall.year, wall.month, wall.day);
+  return day.add(Duration(days: (DateTime.friday - day.weekday) % 7));
+}
 
 /// Every alert from [now] (UTC instant) for [days] Türkmenistan days.
 List<PlannedAlert> planPrayerAlerts({
@@ -229,66 +246,47 @@ List<PlannedAlert> planPrayerAlerts({
     final friday = date.weekday == DateTime.friday;
     // Day number since 2020 keeps ids stable and unique for decades.
     final dayId = date.difference(DateTime.utc(2020)).inDays;
-    void add(
-      AlertKind kind,
-      PrayerTime t,
-      DateTime wall,
-      AlertSound sound,
-      String title,
-      String body,
-    ) {
-      final at = wall.subtract(turkmenistanOffset);
-      if (!at.isAfter(now)) return;
-      out.add(
-        PlannedAlert(
-          id: dayId * 32 + t.index * 3 + kind.index,
-          at: at,
-          time: t,
-          kind: kind,
-          sound: sound,
-          title: title,
-          body: body,
-        ),
-      );
-    }
-
-    for (final t in PrayerTime.values) {
-      final a = settings.of(t);
-      if (!a.enabled) continue;
-      if (friday && settings.fridaySkipNoon && t == PrayerTime.oyle) continue;
+    void plan(PrayerTime t, PrayerAlert a, String label, int slot) {
+      if (!a.enabled) return;
       final wall = times[t.index];
-      final title = '${t.label} ${clockText(wall)}';
+      final title = '$label ${clockText(wall)}';
+      void add(AlertKind kind, DateTime when, AlertSound sound, String body) {
+        final at = when.subtract(turkmenistanOffset);
+        if (!at.isAfter(now)) return;
+        out.add(
+          PlannedAlert(
+            id: dayId * 32 + slot * 3 + kind.index,
+            at: at,
+            time: t,
+            kind: kind,
+            sound: sound,
+            title: title,
+            body: body,
+            juma: slot == PrayerTime.values.length,
+          ),
+        );
+      }
+
       if (a.beforeSound != AlertSound.off) {
         add(
           AlertKind.before,
-          t,
           wall.subtract(Duration(minutes: a.beforeMinutes)),
           a.beforeSound,
-          title,
           '${a.beforeMinutes} minut galdy · ${province.name}',
         );
       }
       if (a.atSound != AlertSound.off) {
-        add(
-          AlertKind.at,
-          t,
-          wall,
-          a.atSound,
-          title,
-          'Wagt girdi · ${province.name}',
-        );
+        add(AlertKind.at, wall, a.atSound, 'Wagt girdi · ${province.name}');
       }
     }
-    if (friday && settings.fridayReminder) {
-      final noon = times[PrayerTime.oyle.index];
-      add(
-        AlertKind.friday,
-        PrayerTime.oyle,
-        noon.subtract(Duration(minutes: settings.fridayMinutes)),
-        AlertSound.system,
-        'Juma namazy',
-        'Öýle ${clockText(noon)} · ${settings.fridayMinutes} minut galdy',
-      );
+
+    for (final t in PrayerTime.values) {
+      if (friday && t == PrayerTime.oyle) {
+        // Juma replaces Öýle on Fridays; slot 7 keeps its ids apart.
+        plan(t, settings.juma, jumaLabel, PrayerTime.values.length);
+      } else {
+        plan(t, settings.of(t), t.label, t.index);
+      }
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));

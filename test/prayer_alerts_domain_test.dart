@@ -27,8 +27,11 @@ void main() {
         expect(a.beforeSound, AlertSound.system);
         expect(a.beforeMinutes, 30);
       }
-      expect(s.fridaySkipNoon, isFalse);
-      expect(s.fridayReminder, isFalse);
+      // Juma: its own row, on, like the prayers.
+      expect(s.juma.enabled, isTrue);
+      expect(s.juma.atSound, AlertSound.system);
+      expect(s.juma.beforeSound, AlertSound.system);
+      expect(s.juma.beforeMinutes, 30);
     },
   );
 
@@ -100,34 +103,64 @@ void main() {
     );
   });
 
-  test('Friday: noon can stay quiet, and a Friday reminder can be added', () {
+  test('Friday: Juma alerts take the place of Öýle', () {
     // 4 Dec 2026 is a Friday.
     final now = tm(12, 4, 6, 0);
     expect(DateTime.utc(2026, 12, 4).weekday, DateTime.friday);
-    var s = const PrayerAlertSettings().copyWith(fridaySkipNoon: true);
-    s = s.update(
-      PrayerTime.oyle,
-      s.of(PrayerTime.oyle).copyWith(beforeSound: AlertSound.system),
-    );
-    var plan = planPrayerAlerts(province: ag, settings: s, now: now, days: 1);
-    expect(plan.where((a) => a.time == PrayerTime.oyle), isEmpty);
-
-    s = s.copyWith(fridayReminder: true, fridayMinutes: 60);
-    plan = planPrayerAlerts(province: ag, settings: s, now: now, days: 1);
-    final friday = plan.singleWhere((a) => a.kind == AlertKind.friday);
-    expect(friday.at, tm(12, 4, 12, 30));
-    expect(friday.title, 'Juma namazy');
-    expect(friday.body, 'Öýle 13:30 · 60 minut galdy');
-
-    // Not on other days.
-    plan = planPrayerAlerts(
+    var s = const PrayerAlertSettings();
+    s = s.copyWith(juma: s.juma.copyWith(beforeMinutes: 60));
+    var noon = planPrayerAlerts(
       province: ag,
       settings: s,
+      now: now,
+      days: 1,
+    ).where((a) => a.time == PrayerTime.oyle).toList();
+    expect(noon.map((a) => (a.kind, a.juma)), [
+      (AlertKind.before, true),
+      (AlertKind.at, true),
+    ]);
+    expect(noon.first.at, tm(12, 4, 12, 30));
+    expect(noon.first.title, 'Juma namazy 13:30');
+    expect(noon.first.body, '60 minut galdy · Ahal welaýaty');
+    expect(noon.last.body, 'Wagt girdi · Ahal welaýaty');
+
+    // Öýle's own settings do not apply on Friday; Juma off = silence.
+    s = s.update(
+      PrayerTime.oyle,
+      s.of(PrayerTime.oyle).copyWith(atSound: AlertSound.ses5),
+    );
+    s = s.copyWith(juma: s.juma.copyWith(enabled: false));
+    noon = planPrayerAlerts(
+      province: ag,
+      settings: s,
+      now: now,
+      days: 1,
+    ).where((a) => a.time == PrayerTime.oyle).toList();
+    expect(noon, isEmpty);
+
+    // Other days keep Öýle, and Juma never appears.
+    final thursday = planPrayerAlerts(
+      province: ag,
+      settings: s.copyWith(juma: const PrayerAlert()),
       now: tm(12, 3, 6, 0),
       days: 1,
     );
-    expect(plan.where((a) => a.kind == AlertKind.friday), isEmpty);
-    expect(plan.where((a) => a.time == PrayerTime.oyle), isNotEmpty);
+    expect(thursday.any((a) => a.juma), isFalse);
+    expect(
+      thursday.where((a) => a.time == PrayerTime.oyle).map((a) => a.sound),
+      contains(AlertSound.ses5),
+    );
+  });
+
+  test('next Friday for the Juma row', () {
+    expect(
+      nextFriday(DateTime.utc(2026, 11, 30, 9)),
+      DateTime.utc(2026, 12, 4),
+    );
+    expect(
+      nextFriday(DateTime.utc(2026, 12, 4, 23)),
+      DateTime.utc(2026, 12, 4),
+    );
   });
 
   test('off switches and the "off" sound produce nothing', () {
@@ -135,6 +168,7 @@ void main() {
     for (final p in PrayerTime.values) {
       s = s.update(p, s.of(p).copyWith(enabled: false));
     }
+    s = s.copyWith(juma: const PrayerAlert(enabled: false));
     expect(
       planPrayerAlerts(province: ag, settings: s, now: tm(11, 29, 0, 0)),
       isEmpty,
@@ -158,7 +192,7 @@ void main() {
   });
 
   test('14 days by default, unique ids, sorted, within Android limits', () {
-    var s = const PrayerAlertSettings().copyWith(fridayReminder: true);
+    var s = const PrayerAlertSettings();
     for (final p in PrayerTime.values) {
       s = s.update(
         p,
@@ -181,9 +215,11 @@ void main() {
 
   test('settings json round trip; damage falls back field by field', () {
     var s = const PrayerAlertSettings().copyWith(
-      fridaySkipNoon: true,
-      fridayReminder: true,
-      fridayMinutes: 90,
+      juma: const PrayerAlert(
+        enabled: false,
+        atSound: AlertSound.ses1,
+        beforeMinutes: 90,
+      ),
       asked: true,
     );
     s = s.update(
@@ -223,7 +259,7 @@ void main() {
     expect(oyle.atSound, AlertSound.system);
     expect(oyle.beforeSound, AlertSound.ses2);
     expect(oyle.beforeMinutes, 30);
-    expect(partly.fridayMinutes, 45);
+    expect(partly.juma.beforeMinutes, 30);
     expect(partly.of(PrayerTime.agsam).enabled, isTrue);
   });
 
@@ -261,9 +297,29 @@ void main() {
       expect(old.of(PrayerTime.agsam).atSound, AlertSound.ses3);
       expect(old.of(PrayerTime.imsak).enabled, isFalse);
       expect(old.asked, isTrue);
-      expect(old.toJson()['version'], 2);
+      expect(old.toJson()['version'], 3);
     },
   );
+
+  test('older Friday switches become the Juma row', () {
+    final quiet = PrayerAlertSettings.fromJson({
+      'version': 2,
+      'fridaySkipNoon': true,
+      'fridayReminder': false,
+      'fridayMinutes': 45,
+    });
+    expect(quiet.juma.enabled, isFalse);
+    final reminder = PrayerAlertSettings.fromJson({
+      'version': 2,
+      'fridaySkipNoon': false,
+      'fridayReminder': true,
+      'fridayMinutes': 60,
+    });
+    expect(reminder.juma.enabled, isTrue);
+    expect(reminder.juma.beforeMinutes, 60);
+    expect(reminder.toJson()['version'], 3);
+    expect(reminder.toJson().containsKey('fridaySkipNoon'), isFalse);
+  });
 
   test('minute steps stay within 5 to 120', () {
     expect(stepMinutes(30, 1), 35);

@@ -53,7 +53,9 @@ class _AlertsSheet extends StatefulWidget {
 
 class _AlertsSheetState extends State<_AlertsSheet> {
   PrayerProvince? province;
-  PrayerTime? open;
+
+  /// Key of the expanded row: a [PrayerTime.name] or 'juma'.
+  String? open;
 
   @override
   void initState() {
@@ -71,6 +73,7 @@ class _AlertsSheetState extends State<_AlertsSheet> {
       final s = a.settings;
       final wall = turkmenistanNow(a.now());
       final times = province?.timesOn(wall);
+      final friday = province == null ? null : nextFriday(wall);
       return Column(
         key: const Key('prayer-alerts-sheet'),
         children: [
@@ -121,53 +124,36 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                     children: [
                       for (final t in PrayerTime.values) ...[
                         if (t.index > 0) const Divider(),
-                        _AlertRow(
-                          time: t,
+                        _row(
+                          id: t.name,
+                          label: t.label,
+                          icon: prayerTimeIcons[t]!,
                           alert: s.of(t),
-                          today: times?[t.index],
-                          open: open == t,
-                          onToggleOpen: () =>
-                              setState(() => open = open == t ? null : t),
-                          onChanged: (v) => a.update(s.update(t, v)),
-                          pickSound: (before) => _pickSound(t, before),
+                          day: times?[t.index],
+                          dayLabel: 'Bu gün',
+                          set: (v) => a.update(a.settings.update(t, v)),
+                          get: () => a.settings.of(t),
                         ),
                       ],
                     ],
                   ),
                 ),
-                const SectionLabel('Juma namazy'),
+                // Fridays: these alerts replace Öýle's (same time).
+                const SectionLabel(jumaLabel),
                 AppCard(
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        key: const Key('friday-skip'),
-                        secondary: const Icon(Icons.do_not_disturb_on_outlined),
-                        title: const Text('Juma namazynda ses bolmasyn'),
-                        subtitle: const Text(
-                          'Anna güni öýle wagtynyň bildirişleri gelmeýär',
-                        ),
-                        value: s.fridaySkipNoon,
-                        onChanged: (v) =>
-                            a.update(s.copyWith(fridaySkipNoon: v)),
-                      ),
-                      const Divider(indent: 56),
-                      SwitchListTile(
-                        key: const Key('friday-reminder'),
-                        secondary: const Icon(Icons.mosque_outlined),
-                        title: const Text('Juma namazyna ýatlatma'),
-                        subtitle: Text('Öýleden ${s.fridayMinutes} minut öň'),
-                        value: s.fridayReminder,
-                        onChanged: (v) =>
-                            a.update(s.copyWith(fridayReminder: v)),
-                      ),
-                      if (s.fridayReminder)
-                        _MinutesRow(
-                          keyPrefix: 'friday-minutes',
-                          minutes: s.fridayMinutes,
-                          onChanged: (m) =>
-                              a.update(s.copyWith(fridayMinutes: m)),
-                        ),
-                    ],
+                  child: _row(
+                    id: 'juma',
+                    label: jumaLabel,
+                    icon: Icons.mosque_outlined,
+                    alert: s.juma,
+                    day: friday == null
+                        ? null
+                        : province?.timesOn(friday)[PrayerTime.oyle.index],
+                    dayLabel: friday != null && friday.day == wall.day
+                        ? 'Bu gün'
+                        : 'Indiki Anna',
+                    set: (v) => a.update(a.settings.copyWith(juma: v)),
+                    get: () => a.settings.juma,
                   ),
                 ),
                 const SizedBox(height: Gap.l),
@@ -189,22 +175,44 @@ class _AlertsSheetState extends State<_AlertsSheet> {
     },
   );
 
-  Future<void> _pickSound(PrayerTime t, bool before) async {
-    final a = widget.alerts;
+  Widget _row({
+    required String id,
+    required String label,
+    required IconData icon,
+    required PrayerAlert alert,
+    required DateTime? day,
+    required String dayLabel,
+    required ValueChanged<PrayerAlert> set,
+    required PrayerAlert Function() get,
+  }) => _AlertRow(
+    id: id,
+    label: label,
+    icon: icon,
+    alert: alert,
+    day: day,
+    dayLabel: dayLabel,
+    open: open == id,
+    onToggleOpen: () => setState(() => open = open == id ? null : id),
+    onChanged: set,
+    pickSound: (before) => _pickSound(label, before, get, set),
+  );
+
+  Future<void> _pickSound(
+    String label,
+    bool before,
+    PrayerAlert Function() get,
+    ValueChanged<PrayerAlert> set,
+  ) async {
     void apply(AlertSound picked) {
-      final s = a.settings;
-      final row = s.of(t);
-      a.update(
-        s.update(
-          t,
-          before
-              ? row.copyWith(beforeSound: picked, enabled: true)
-              : row.copyWith(atSound: picked, enabled: true),
-        ),
+      final row = get();
+      set(
+        before
+            ? row.copyWith(beforeSound: picked, enabled: true)
+            : row.copyWith(atSound: picked, enabled: true),
       );
     }
 
-    final row = a.settings.of(t);
+    final row = get();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -212,7 +220,7 @@ class _AlertsSheetState extends State<_AlertsSheet> {
       builder: (context) => FractionallySizedBox(
         heightFactor: .85,
         child: _SoundPicker(
-          title: '${t.label} – ${before ? 'Wagtyndan öň' : 'Wagt girende'}',
+          title: '$label – ${before ? 'Wagtyndan öň' : 'Wagt girende'}',
           selected: before ? row.beforeSound : row.atSound,
           preview: widget.preview,
           onSelected: apply,
@@ -225,17 +233,27 @@ class _AlertsSheetState extends State<_AlertsSheet> {
 
 class _AlertRow extends StatelessWidget {
   const _AlertRow({
-    required this.time,
+    required this.id,
+    required this.label,
+    required this.icon,
     required this.alert,
-    required this.today,
+    required this.day,
+    required this.dayLabel,
     required this.open,
     required this.onToggleOpen,
     required this.onChanged,
     required this.pickSound,
   });
-  final PrayerTime time;
+
+  /// Key suffix: a [PrayerTime.name] or 'juma'.
+  final String id;
+  final String label;
+  final IconData icon;
   final PrayerAlert alert;
-  final DateTime? today;
+
+  /// The time shown in the open row ("Bu gün 13:30 · öňünden 13:00").
+  final DateTime? day;
+  final String dayLabel;
   final bool open;
   final VoidCallback onToggleOpen;
   final ValueChanged<PrayerAlert> onChanged;
@@ -247,21 +265,21 @@ class _AlertRow extends StatelessWidget {
     final on = alert.enabled;
     final before = alert.beforeSound != AlertSound.off;
     return Column(
-      key: Key('alert-row-${time.name}'),
+      key: Key('alert-row-$id'),
       children: [
         ListTile(
           onTap: onToggleOpen,
           leading: Icon(
-            prayerTimeIcons[time],
+            icon,
             color: on ? colors.primary : colors.onSurfaceVariant,
           ),
-          title: Text(time.label, style: context.text.titleSmall),
+          title: Text(label, style: context.text.titleSmall),
           subtitle: Text(alertSummary(alert)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                key: Key('alert-expand-${time.name}'),
+                key: Key('alert-expand-$id'),
                 tooltip: open ? 'Ýygna' : 'Sazlamalar',
                 onPressed: onToggleOpen,
                 icon: Icon(
@@ -269,7 +287,7 @@ class _AlertRow extends StatelessWidget {
                 ),
               ),
               Switch(
-                key: Key('alert-switch-${time.name}'),
+                key: Key('alert-switch-$id'),
                 value: on,
                 onChanged: (v) => onChanged(alert.copyWith(enabled: v)),
               ),
@@ -278,31 +296,31 @@ class _AlertRow extends StatelessWidget {
         ),
         if (open) ...[
           const Divider(indent: Gap.l, endIndent: Gap.l),
-          if (today case final t?)
+          if (day case final t?)
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   [
-                    'Bu gün ${clockText(t)}',
+                    '$dayLabel ${clockText(t)}',
                     if (before)
                       'öňünden ${clockText(t.subtract(Duration(minutes: alert.beforeMinutes)))}',
                   ].join(' · '),
-                  key: Key('alert-today-${time.name}'),
+                  key: Key('alert-today-$id'),
                   style: context.text.bodySmall,
                 ),
               ),
             ),
           ListTile(
-            key: Key('alert-at-${time.name}'),
+            key: Key('alert-at-$id'),
             leading: const Icon(Icons.notifications_active_outlined),
             title: const Text('Wagt girende'),
             trailing: _SoundValue(alert.atSound),
             onTap: () => pickSound(false),
           ),
           ListTile(
-            key: Key('alert-before-${time.name}'),
+            key: Key('alert-before-$id'),
             leading: const Icon(Icons.schedule),
             title: const Text('Wagtyndan öň'),
             trailing: _SoundValue(alert.beforeSound),
@@ -310,7 +328,7 @@ class _AlertRow extends StatelessWidget {
           ),
           if (before)
             _MinutesRow(
-              keyPrefix: 'alert-minutes-${time.name}',
+              keyPrefix: 'alert-minutes-$id',
               minutes: alert.beforeMinutes,
               onChanged: (m) => onChanged(alert.copyWith(beforeMinutes: m)),
             ),

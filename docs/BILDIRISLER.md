@@ -15,11 +15,14 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   30 dakika önce**, ikisi de Ulgam sesi. Agyz beklemek ve Gün dogýar kapalı.
   Ayar şeması sürüm 2: sürüm 1 kayıtlarında hiç dokunulmamış (eski varsayılana eşit) satırlar
   "önce" uyarısını alır; kullanıcının değiştirdiği satırlar korunur.
-- **Juma namazy** (sahip: "Anna namazy" değil): "Juma namazynda ses bolmasyn" → cuma (Anna
-  güni) Öýle'nin iki uyarısı da gelmez. "Juma namazyna ýatlatma" → cuma Öýle'den N dakika
-  önce (varsayılan 45) hatırlatma.
+- **Juma namazy** (sahip, 2026-11-30): ayrı bölümde, cami ikonlu **tek satır**; diğer
+  vakitlerle aynı kontroller (aç/kapa, Wagt girende, Wagtyndan öň, Näçe minut öň; varsayılan
+  açık, vaktinde + 30 min önce, Ulgam sesi). Cuma günü Öýle'nin yerini alır: Öýle ayarları o
+  gün uygulanmaz; Juma kapalıysa o saatte hiçbir bildirim gelmez. Satırda "Indiki Anna 13:30 ·
+  öňünden 13:00". Eski iki anahtar (v1–v2) dönüştürülür: "ses bolmasyn" açıksa Juma kapalı,
+  hatırlatma dakikası Juma'nın "öň" dakikası olur. Şema sürüm 3.
 - Bildirim: başlık "Öýle 13:30", metin "Wagt girdi · Aşgabat şäheri" / "30 minut galdy · …";
-  cuma: "Juma namazy" / "Öýle 13:30 · 45 minut galdy".
+  cuma: "Juma namazy 13:30" / "30 minut galdy · …" (id yuvası 7).
 - İzin yoksa sayfanın üstünde Türkmençe uyarı + "Rugsat ber". Tam zamanlı alarm izni yoksa
   ("Alarmlar we ýatlatmalar", Android 12+) uyarı: bildirimler birkaç dakika gecikebilir.
 

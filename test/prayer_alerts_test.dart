@@ -194,39 +194,51 @@ void main() {
     expect(early.sound, AlertSound.ses2);
     expect(early.body, startsWith('45 minut galdy'));
 
-    // Turning the row off removes both Öýle alerts.
+    // Turning the row off removes both Öýle alerts (Juma on Fridays is
+    // its own row and stays).
     await t.tap(find.byKey(const Key('alert-switch-oyle')));
     await settle(t);
-    expect(notifier.scheduled.any((a) => a.time == PrayerTime.oyle), isFalse);
+    expect(
+      notifier.scheduled.any((a) => a.time == PrayerTime.oyle && !a.juma),
+      isFalse,
+    );
   });
 
-  testWidgets('Friday options are saved and planned', (t) async {
+  testWidgets('Juma namazy is its own row, like the prayers', (t) async {
     final store = MemoryReaderStore();
     final notifier = FakeNotifier();
     await pumpApp(t, notifier: notifier, store: store);
     await openSheet(t);
-    await tapInSheet(t, 'friday-skip');
+    expect(find.text('Juma namazy'), findsWidgets);
+    expect(notifier.scheduled.where((a) => a.juma), isNotEmpty);
+
+    // Same controls as the other rows: open, early minutes, switch.
+    await tapInSheet(t, 'alert-expand-juma');
     await t.pumpAndSettle();
-    await tapInSheet(t, 'friday-reminder');
+    expect(find.byKey(const Key('alert-today-juma')), findsOneWidget);
+    expect(
+      t.widget<Text>(find.byKey(const Key('alert-today-juma'))).data,
+      matches(RegExp(r'^(Bu gün|Indiki Anna) \d\d:\d\d · öňünden ')),
+    );
+    await tapInSheet(t, 'alert-minutes-juma-plus');
     await settle(t);
+    expect(find.text('35 min'), findsOneWidget);
+    await tapInSheet(t, 'alert-switch-juma');
+    await settle(t);
+
     final saved = PrayerAlertSettings.fromJson(
       await store.read(PrayerAlerts.storeKey),
     );
-    expect(saved.fridaySkipNoon, isTrue);
-    expect(saved.fridayReminder, isTrue);
-    expect(
-      notifier.scheduled.where((a) => a.kind == AlertKind.friday),
-      hasLength(greaterThanOrEqualTo(1)),
-    );
+    expect(saved.juma.enabled, isFalse);
+    expect(saved.juma.beforeMinutes, 35);
+    expect(notifier.scheduled.where((a) => a.juma), isEmpty);
+    // Friday noon is silent; Öýle on other days still comes.
     for (final a in notifier.scheduled) {
-      final wall = turkmenistanNow(a.at);
-      if (wall.weekday == DateTime.friday) {
-        expect(
-          a.time == PrayerTime.oyle && a.kind != AlertKind.friday,
-          isFalse,
-        );
+      if (turkmenistanNow(a.at).weekday == DateTime.friday) {
+        expect(a.time, isNot(PrayerTime.oyle));
       }
     }
+    expect(notifier.scheduled.any((a) => a.time == PrayerTime.oyle), isTrue);
   });
 
   testWidgets('missing permissions show Türkmen banners with actions', (
