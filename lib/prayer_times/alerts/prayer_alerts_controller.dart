@@ -91,10 +91,14 @@ class PrayerAlerts extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> reschedule() async {
     try {
       final p = await province();
+      final at = now();
       final plan = p == null
           ? const <PlannedAlert>[]
-          : planPrayerAlerts(province: p, settings: settings, now: now());
-      await notifier.replaceAll(plan, exact: exact);
+          : planPrayerAlerts(province: p, settings: settings, now: at);
+      final pinned = p == null
+          ? const <PinnedLine>[]
+          : planPinned(province: p, settings: settings, now: at);
+      await notifier.replaceAll(plan, exact: exact, pinned: pinned);
       scheduledCount = plan.length;
       scheduleFailed = false;
     } catch (_) {

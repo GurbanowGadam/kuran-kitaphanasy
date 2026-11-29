@@ -79,6 +79,7 @@ class PrayerAlertSettings {
   const PrayerAlertSettings({
     this.alerts = const {},
     this.juma = const PrayerAlert(),
+    this.pinned = false,
     this.asked = false,
   });
 
@@ -87,6 +88,9 @@ class PrayerAlertSettings {
 
   /// Friday noon: the Juma prayer's own alerts instead of Öýle's.
   final PrayerAlert juma;
+
+  /// A silent "next time" line kept in the notification shade.
+  final bool pinned;
 
   /// The notification permission was requested once on first start.
   final bool asked;
@@ -99,10 +103,12 @@ class PrayerAlertSettings {
   PrayerAlertSettings copyWith({
     Map<PrayerTime, PrayerAlert>? alerts,
     PrayerAlert? juma,
+    bool? pinned,
     bool? asked,
   }) => PrayerAlertSettings(
     alerts: alerts ?? this.alerts,
     juma: juma ?? this.juma,
+    pinned: pinned ?? this.pinned,
     asked: asked ?? this.asked,
   );
 
@@ -110,6 +116,7 @@ class PrayerAlertSettings {
     'version': 3,
     'alerts': {for (final t in PrayerTime.values) t.name: of(t).toJson()},
     'juma': juma.toJson(),
+    'pinned': pinned,
     'asked': asked,
   };
 
@@ -180,6 +187,7 @@ class PrayerAlertSettings {
     return PrayerAlertSettings(
       alerts: alerts,
       juma: juma,
+      pinned: flag('pinned'),
       asked: flag('asked'),
     );
   }
@@ -290,5 +298,81 @@ List<PlannedAlert> planPrayerAlerts({
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));
+  return out;
+}
+
+/// One "next time" line of the notification shade. It appears at [start]
+/// (null: right now) and disappears at [until], when the next line appears.
+class PinnedLine {
+  const PinnedLine({
+    required this.id,
+    required this.start,
+    required this.until,
+    required this.title,
+    required this.body,
+  });
+  final int id;
+  final DateTime? start;
+
+  /// UTC instant of the next time; the line counts down to it.
+  final DateTime until;
+  final String title, body;
+}
+
+/// The "now" line's id; scheduled lines use slots 23–29 of their day.
+const pinnedNowId = 23;
+
+/// Lines for the pinned "next time" notification, [days] ahead.
+List<PinnedLine> planPinned({
+  required PrayerProvince province,
+  required PrayerAlertSettings settings,
+  required DateTime now,
+  int days = alertHorizonDays,
+}) {
+  if (!settings.pinned) return const [];
+  final today = turkmenistanNow(now);
+  // Every time from today until one day past the window, in order.
+  final marks = <({DateTime at, String label, int id})>[];
+  for (var d = 0; d <= days; d++) {
+    final date = DateTime.utc(today.year, today.month, today.day + d);
+    final times = province.timesOn(date);
+    final friday = date.weekday == DateTime.friday;
+    final dayId = date.difference(DateTime.utc(2020)).inDays;
+    for (final t in PrayerTime.values) {
+      final wall = times[t.index];
+      final label = friday && t == PrayerTime.oyle ? jumaLabel : t.label;
+      marks.add((
+        at: wall.subtract(turkmenistanOffset),
+        label: '$label ${clockText(wall)}',
+        id: dayId * 32 + pinnedNowId + t.index,
+      ));
+    }
+  }
+  final end = DateTime.utc(
+    today.year,
+    today.month,
+    today.day + days,
+  ).subtract(turkmenistanOffset);
+  final next = marks.indexWhere((m) => m.at.isAfter(now));
+  final out = <PinnedLine>[
+    PinnedLine(
+      id: pinnedNowId,
+      start: null,
+      until: marks[next].at,
+      title: 'Indiki wagt: ${marks[next].label}',
+      body: province.name,
+    ),
+  ];
+  for (var i = next; i + 1 < marks.length && marks[i].at.isBefore(end); i++) {
+    out.add(
+      PinnedLine(
+        id: marks[i].id,
+        start: marks[i].at,
+        until: marks[i + 1].at,
+        title: 'Indiki wagt: ${marks[i + 1].label}',
+        body: province.name,
+      ),
+    );
+  }
   return out;
 }

@@ -21,6 +21,15 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   gün uygulanmaz; Juma kapalıysa o saatte hiçbir bildirim gelmez. Satırda "Indiki Anna 13:30 ·
   öňünden 13:00". Eski iki anahtar (v1–v2) dönüştürülür: "ses bolmasyn" açıksa Juma kapalı,
   hatırlatma dakikası Juma'nın "öň" dakikası olur. Şema sürüm 3.
+- **Bildiriş paneli** (sahip, 2026-11-30): "Bildiriş panelinde hemişe görkez" anahtarı
+  (varsayılan kapalı). Açıkken panelde sessiz bir satır: "Indiki wagt: Ikindi 16:20" ·
+  il adı + Android'in çizdiği geri sayım (uygulama açık olmadan, pilsiz). Her vakitte
+  zamanlanmış alarm satırı bir sonrakine çevirir; her satır kendi süresi dolunca kaybolur
+  (`timeoutAfter`), panelde hep tek satır kalır. Cuma öğlesi "Juma namazy". İkon: uygulama
+  ikonunun açık kitabı, tek renk (`res/drawable/ic_stat_app.xml`). Ayrı sessiz kanal
+  `namaz_wagty_panel`. Ön plan servisi yok (Play gerekçesi gerekmez), yeni izin yok.
+  Sınırlar: Android 14+ kullanıcı kaydırarak kapatabilir (bir sonraki vakitte döner);
+  alarm izni yoksa geçiş birkaç dakika gecikebilir; 14 gün ufku.
 - Bildirim: başlık "Öýle 13:30", metin "Wagt girdi · Aşgabat şäheri" / "30 minut galdy · …";
   cuma: "Juma namazy 13:30" / "30 minut galdy · …" (id yuvası 7).
 - İzin yoksa sayfanın üstünde Türkmençe uyarı + "Rugsat ber". Tam zamanlı alarm izni yoksa

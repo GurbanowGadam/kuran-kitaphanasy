@@ -18,8 +18,13 @@ abstract interface class PrayerNotifier {
   /// Opens the system screen for exact alarms.
   Future<void> requestExact();
 
-  /// Cancels every scheduled alert and schedules [alerts].
-  Future<void> replaceAll(List<PlannedAlert> alerts, {required bool exact});
+  /// Cancels every scheduled alert and schedules [alerts]; shows the first
+  /// [pinned] line now and schedules the rest (empty: no pinned line).
+  Future<void> replaceAll(
+    List<PlannedAlert> alerts, {
+    required bool exact,
+    List<PinnedLine> pinned = const [],
+  });
 }
 
 /// Does nothing; for widget tests and platforms without notifications.
@@ -35,8 +40,11 @@ class NoopPrayerNotifier implements PrayerNotifier {
   @override
   Future<void> requestExact() async {}
   @override
-  Future<void> replaceAll(List<PlannedAlert> alerts, {required bool exact}) =>
-      Future.value();
+  Future<void> replaceAll(
+    List<PlannedAlert> alerts, {
+    required bool exact,
+    List<PinnedLine> pinned = const [],
+  }) => Future.value();
 }
 
 /// Android notifications through flutter_local_notifications. Each sound is
@@ -51,6 +59,45 @@ class LocalPrayerNotifier implements PrayerNotifier {
       >();
 
   static String channelId(AlertSound s) => 'namaz_wagty_${s.name}';
+
+  /// Silent channel of the pinned "next time" line.
+  static const pinnedChannel = AndroidNotificationChannel(
+    'namaz_wagty_panel',
+    'Indiki wagt (bildiriş paneli)',
+    description: 'Indiki namaz wagty we galan wagt; ses çykarmaýar',
+    importance: Importance.low,
+    playSound: false,
+    enableVibration: false,
+    showBadge: false,
+  );
+
+  /// The pinned line: no sound, stays, counts down to [PinnedLine.until]
+  /// (drawn by Android, so no running app is needed) and removes itself
+  /// then, when the next line appears.
+  static NotificationDetails pinnedDetails(PinnedLine line, DateTime from) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          pinnedChannel.id,
+          pinnedChannel.name,
+          channelDescription: pinnedChannel.description,
+          importance: Importance.low,
+          priority: Priority.low,
+          icon: 'ic_stat_app',
+          ongoing: true,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          silent: true,
+          playSound: false,
+          enableVibration: false,
+          showWhen: true,
+          when: line.until.millisecondsSinceEpoch,
+          usesChronometer: true,
+          chronometerCountDown: true,
+          timeoutAfter: line.until.difference(from).inMilliseconds,
+          category: AndroidNotificationCategory.status,
+          visibility: NotificationVisibility.public,
+        ),
+      );
 
   static AndroidNotificationChannel channel(AlertSound s) =>
       AndroidNotificationChannel(
@@ -81,6 +128,7 @@ class LocalPrayerNotifier implements PrayerNotifier {
         await _android?.createNotificationChannel(channel(s));
       }
     }
+    await _android?.createNotificationChannel(pinnedChannel);
     _ready = true;
   }
 
@@ -105,10 +153,40 @@ class LocalPrayerNotifier implements PrayerNotifier {
   Future<void> replaceAll(
     List<PlannedAlert> alerts, {
     required bool exact,
+    List<PinnedLine> pinned = const [],
   }) async {
     await init();
     if (!_ready) return;
     await _plugin.cancelAllPendingNotifications();
+    // Remove the pinned line on screen; a fresh one follows when enabled.
+    for (final n in await _plugin.getActiveNotifications()) {
+      if (n.channelId == pinnedChannel.id && n.id != null) {
+        await _plugin.cancel(id: n.id!);
+      }
+    }
+    final mode = exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+    for (final line in pinned) {
+      final start = line.start;
+      if (start == null) {
+        await _plugin.show(
+          id: line.id,
+          title: line.title,
+          body: line.body,
+          notificationDetails: pinnedDetails(line, DateTime.now().toUtc()),
+        );
+      } else {
+        await _plugin.zonedSchedule(
+          id: line.id,
+          scheduledDate: tz.TZDateTime.from(start, tz.UTC),
+          title: line.title,
+          body: line.body,
+          androidScheduleMode: mode,
+          notificationDetails: pinnedDetails(line, start),
+        );
+      }
+    }
     for (final a in alerts) {
       final c = channel(a.sound);
       await _plugin.zonedSchedule(
@@ -116,9 +194,7 @@ class LocalPrayerNotifier implements PrayerNotifier {
         scheduledDate: tz.TZDateTime.from(a.at, tz.UTC),
         title: a.title,
         body: a.body,
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: mode,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             c.id,

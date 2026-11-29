@@ -18,6 +18,7 @@ class FakeNotifier implements PrayerNotifier {
   bool allowed = true, exact = true;
   int permissionRequests = 0, exactRequests = 0;
   List<PlannedAlert> scheduled = const [];
+  List<PinnedLine> pinned = const [];
   bool lastExact = false;
 
   @override
@@ -38,8 +39,10 @@ class FakeNotifier implements PrayerNotifier {
   Future<void> replaceAll(
     List<PlannedAlert> alerts, {
     required bool exact,
+    List<PinnedLine> pinned = const [],
   }) async {
     scheduled = alerts;
+    this.pinned = pinned;
     lastExact = exact;
   }
 }
@@ -152,15 +155,15 @@ void main() {
 
     // Agyz beklemek is off by default; switching it on schedules it.
     expect(notifier.scheduled.any((a) => a.time == PrayerTime.imsak), isFalse);
-    await t.tap(find.byKey(const Key('alert-switch-imsak')));
+    await tapInSheet(t, 'alert-switch-imsak');
     await settle(t);
     expect(notifier.scheduled.any((a) => a.time == PrayerTime.imsak), isTrue);
 
     // Öýle: an early alert with Ses 2, 45 minutes before.
-    await t.tap(find.byKey(const Key('alert-expand-oyle')));
+    await tapInSheet(t, 'alert-expand-oyle');
     await t.pumpAndSettle();
     expect(find.textContaining('Bu gün '), findsOneWidget);
-    await t.tap(find.byKey(const Key('alert-before-oyle')));
+    await tapInSheet(t, 'alert-before-oyle');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sound-picker')), findsOneWidget);
     await t.tap(find.byKey(const Key('sound-play-ses1')));
@@ -183,7 +186,7 @@ void main() {
       findsOneWidget,
     );
     for (var i = 0; i < 3; i++) {
-      await t.tap(find.byKey(const Key('alert-minutes-oyle-plus')));
+      await tapInSheet(t, 'alert-minutes-oyle-plus');
       await t.pump();
     }
     await settle(t);
@@ -196,7 +199,7 @@ void main() {
 
     // Turning the row off removes both Öýle alerts (Juma on Fridays is
     // its own row and stays).
-    await t.tap(find.byKey(const Key('alert-switch-oyle')));
+    await tapInSheet(t, 'alert-switch-oyle');
     await settle(t);
     expect(
       notifier.scheduled.any((a) => a.time == PrayerTime.oyle && !a.juma),
@@ -209,11 +212,11 @@ void main() {
     final notifier = FakeNotifier();
     await pumpApp(t, notifier: notifier, store: store);
     await openSheet(t);
-    expect(find.text('Juma namazy'), findsWidgets);
     expect(notifier.scheduled.where((a) => a.juma), isNotEmpty);
 
     // Same controls as the other rows: open, early minutes, switch.
     await tapInSheet(t, 'alert-expand-juma');
+    expect(find.text('Juma namazy'), findsWidgets);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('alert-today-juma')), findsOneWidget);
     expect(
@@ -239,6 +242,27 @@ void main() {
       }
     }
     expect(notifier.scheduled.any((a) => a.time == PrayerTime.oyle), isTrue);
+  });
+
+  testWidgets('pinned "next time" line can be switched on and off', (t) async {
+    final store = MemoryReaderStore();
+    final notifier = FakeNotifier();
+    await pumpApp(t, notifier: notifier, store: store);
+    expect(notifier.pinned, isEmpty);
+    await openSheet(t);
+    await t.tap(find.byKey(const Key('alerts-pinned')));
+    await settle(t);
+    expect(notifier.pinned, isNotEmpty);
+    expect(notifier.pinned.first.start, isNull);
+    expect(notifier.pinned.first.title, startsWith('Indiki wagt: '));
+    expect(
+      PrayerAlertSettings.fromJson(await store.read(PrayerAlerts.storeKey))
+          .pinned,
+      isTrue,
+    );
+    await t.tap(find.byKey(const Key('alerts-pinned')));
+    await settle(t);
+    expect(notifier.pinned, isEmpty);
   });
 
   testWidgets('missing permissions show Türkmen banners with actions', (

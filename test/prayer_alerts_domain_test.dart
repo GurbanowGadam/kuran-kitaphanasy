@@ -321,6 +321,66 @@ void main() {
     expect(reminder.toJson().containsKey('fridaySkipNoon'), isFalse);
   });
 
+  group('pinned "next time" line', () {
+    test('off by default; saved like the other settings', () {
+      expect(const PrayerAlertSettings().pinned, isFalse);
+      final on = const PrayerAlertSettings().copyWith(pinned: true);
+      expect(PrayerAlertSettings.fromJson(on.toJson()).pinned, isTrue);
+    });
+
+    test('nothing planned while off', () {
+      expect(
+        planPinned(
+          province: ag,
+          settings: const PrayerAlertSettings(),
+          now: tm(11, 29, 14, 0),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('shows the next time now, then switches at every time', () {
+      final s = const PrayerAlertSettings().copyWith(pinned: true);
+      final plan = planPinned(
+        province: ag,
+        settings: s,
+        now: tm(11, 29, 14, 0),
+        days: 1,
+      );
+      // Now (until Ikindi), then at Ikindi, Agşam and Ýassy.
+      expect(plan.first.start, isNull);
+      expect(plan.first.title, 'Indiki wagt: Ikindi 16:20');
+      expect(plan.first.body, 'Ahal welaýaty');
+      expect(plan.first.until, tm(11, 29, 16, 20));
+      expect(plan.map((e) => e.start), [
+        null,
+        tm(11, 29, 16, 20),
+        tm(11, 29, 18, 0),
+        tm(11, 29, 19, 20),
+      ]);
+      expect(plan[1].title, 'Indiki wagt: Agşam 18:00');
+      // After Ýassy the next is tomorrow's Agyz beklemek.
+      expect(plan.last.title, 'Indiki wagt: Agyz beklemek 06:12');
+      expect(plan.last.until, tm(11, 30, 6, 12));
+      // Every line ends where the next one starts: one line at a time.
+      for (var i = 1; i < plan.length; i++) {
+        expect(plan[i].start, plan[i - 1].until);
+      }
+      expect(plan.map((e) => e.id).toSet().length, plan.length);
+    });
+
+    test('on Friday the noon line says Juma namazy', () {
+      final s = const PrayerAlertSettings().copyWith(pinned: true);
+      final plan = planPinned(
+        province: ag,
+        settings: s,
+        now: tm(12, 4, 9, 0),
+        days: 1,
+      );
+      expect(plan.first.title, 'Indiki wagt: Juma namazy 13:30');
+    });
+  });
+
   test('minute steps stay within 5 to 120', () {
     expect(stepMinutes(30, 1), 35);
     expect(stepMinutes(5, -1), 5);

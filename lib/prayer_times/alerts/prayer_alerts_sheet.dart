@@ -127,7 +127,20 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                     action: 'Täzeden synanyş',
                     onPressed: a.reschedule,
                   ),
-                const SectionLabel('Namaz wagtlary', first: true),
+                const SectionLabel('Bildiriş paneli', first: true),
+                AppCard(
+                  child: SwitchListTile(
+                    key: const Key('alerts-pinned'),
+                    secondary: const Icon(Icons.push_pin_outlined),
+                    title: const Text('Bildiriş panelinde hemişe görkez'),
+                    subtitle: const Text(
+                      'Indiki wagt we galan wagt; ses çykarmaýar',
+                    ),
+                    value: s.pinned,
+                    onChanged: (v) => a.update(a.settings.copyWith(pinned: v)),
+                  ),
+                ),
+                const SectionLabel('Namaz wagtlary'),
                 AppCard(
                   child: Column(
                     children: [
