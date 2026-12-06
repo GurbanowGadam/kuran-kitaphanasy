@@ -28,12 +28,12 @@ taşınmaz; "Täze hasap" listesinde artık şablonu yok.
   `kaza-amount-i`), **son 30 gün** çubuk grafiği (dokun/sürükle → o günün sayısı;
   Jemi, Günde ortaça, bu hızla tahmini bitiş günü) ve **Taryh**: her ekleme/çıkarma
   gün başlıklı, saatli yazı satırı ("+3 kaza edildi", "1 yza alyndy",
-  "Bergä 30 goşuldy", "Bergiden 5 aýryldy"). Düzenle (`kaza-edit`) yalnız galan
+  "Kaza 30 goşuldy", "Kazadan 5 aýryldy"; 2026-12-06 sahip isteği: kaza ekranlarında "bergi" yerine "kaza" kelimesi, sayı diyaloğunda "Kaza goş"). Düzenle (`kaza-edit`) yalnız galan
   sayıları açar (ad/birim/satır ekle-sil yok; Ýyl+Gün yardımcısı var).
 - Geçmiş (`log`) yalnız kaza hasabında tutulur; son 31 gün, en çok 2000 satır.
   Aynı satıra 10 dakika içinde aynı türden dokunuşlar tek satırda birleşir.
   Grafik `days` haritasından çizilir (geçmişten önceki günler de görünür).
-- Galan sayının elle değiştirilmesi (`adjustDebt`, editör, "Bergä goş") başlangıç
+- Galan sayının elle değiştirilmesi (`adjustDebt`, editör, "Kaza goş") başlangıç
   toplamını da birlikte oynatır: kaza edilen sayı ve yüzde bozulmaz, gün kaydına
   sayılmaz.
 - Düzeltilen hata: eskiden Bergi satırında "Bergä goş" başlangıç toplamını aşınca

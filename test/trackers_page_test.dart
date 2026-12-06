@@ -182,6 +182,9 @@ void main() {
     await t.tap(find.byKey(const Key('kaza-amount-2')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('amount-field')), '4');
+    // For namaz the word is kaza, never bergi.
+    expect(find.text('Kaza goş'), findsOneWidget);
+    expect(find.text('Bergä goş'), findsNothing);
     await t.tap(find.byKey(const Key('amount-subtract')));
     await t.pumpAndSettle();
 
@@ -202,7 +205,7 @@ void main() {
     expect(find.byKey(const Key('kaza-estimate')), findsOneWidget);
     // History: two taps merged, the undo, the dialog amount, the new debt.
     await t.scrollUntilVisible(
-      find.text('Ikindi  Bergä 4 goşuldy', findRichText: true),
+      find.text('Ikindi  Kaza 4 goşuldy', findRichText: true),
       200,
       scrollable: find.byType(Scrollable).last,
     );

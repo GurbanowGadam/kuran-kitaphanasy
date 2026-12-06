@@ -53,9 +53,7 @@ String kazaEventText(TrackerEvent e) => switch (e.kind) {
   TrackerEventKind.done => '+${e.amount} kaza edildi',
   TrackerEventKind.undo => '${e.amount} yza alyndy',
   TrackerEventKind.debt =>
-    e.amount > 0
-        ? 'Bergä ${e.amount} goşuldy'
-        : 'Bergiden ${-e.amount} aýryldy',
+    e.amount > 0 ? 'Kaza ${e.amount} goşuldy' : 'Kazadan ${-e.amount} aýryldy',
 };
 
 /// Short pinned card at the top of Hasaplar; opens [KazaPage].
@@ -232,7 +230,7 @@ class _KazaPageState extends State<KazaPage> {
           padding: const EdgeInsets.all(Gap.l),
           child: Text(
             'Soňky $kazaHistoryDays günde ýazgy ýok. Namaz kaza edeniňizde '
-            'ýa-da bergi goşanyňyzda şu ýerde görüner.',
+            'ýa-da kaza goşanyňyzda şu ýerde görüner.',
             textAlign: TextAlign.center,
             style: context.text.bodyMedium?.copyWith(
               color: context.colors.onSurfaceVariant,

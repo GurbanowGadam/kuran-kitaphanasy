@@ -74,7 +74,13 @@ class _AmountDialogState extends State<TrackerAmountDialog> {
         TextButton(
           key: const Key('amount-subtract'),
           onPressed: () => submit(-1),
-          child: Text(debt ? 'Bergä goş' : 'Aýyr'),
+          child: Text(
+            t.isKaza
+                ? 'Kaza goş'
+                : debt
+                ? 'Bergä goş'
+                : 'Aýyr',
+          ),
         ),
         FilledButton(
           key: const Key('amount-add'),
