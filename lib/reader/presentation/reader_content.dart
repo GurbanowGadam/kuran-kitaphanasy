@@ -180,7 +180,7 @@ extension _ReaderContent on _ReaderState {
               fontWeight: FontWeight.bold,
             ),
           ),
-        TextSpan(text: block.text),
+        ...markedMeal(block.text),
         for (final id in block.footnoteIds)
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,

@@ -42,7 +42,9 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 - Risale-i Nur askıda: `tools/risale/` + `assets/risale/` depoda, pakette değil. docs/RISALE.md
 - `lib/reader/data/reader_data.dart` — 10 JSON dataset'i yükler, **fail-closed** doğrular, indeksler
 - `lib/reader/presentation/reader.dart` + `part` dosyaları (`reader_content`, `reader_bookmarks`,
-  `reader_audio`, `../settings/reader_settings_sheet`) — tek büyük `_ReaderState`
+  `reader_audio`, `reader_search`, `../settings/reader_settings_sheet`) — tek büyük `_ReaderState`
+- `lib/reader/domain/quran_search.dart` + `presentation/quran_search_sheet.dart` — Türkmençe
+  meal/düşündiriş araması (Arapça yok). Ayrıntı: docs/KURAN_ARAMA.md
 - `lib/reader/settings/reader_preferences.dart` — sürümlü tercih şeması, `PreferenceWriter` (debounce)
 - `lib/audio/` — `quran_audio_controller` (seçim/kuyruk durumu), `audio_catalog` (tam-sure
   modeli + doğrulama), `audio_download` (akışlı indirme, artımlı SHA-256, atomik kurulum),

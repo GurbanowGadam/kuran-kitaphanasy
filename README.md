@@ -9,6 +9,9 @@ alanıdır (ilk Play sürümü `1.0.0+3`).
 
 Kitaphana'dan kitabı açın; Arapça, Türkmençe veya birlikte görünümü seçin.
 Sure listesi, okuma sayfaları, açıklama notları ve okuyucu tercihleri cihazda çalışır.
+Okuyucudaki **Gözle** düğmesi Türkmençe meal ve düşündirişlerde arar (Türkmen harfleri
+olmadan da; çok sözcük, "tırnaklı ifade", sözün başı/doly söz, süre süzgeci, `2:255` ile
+ayete geçiş); sonuç açılınca sözler sayfada vurgulanır. Bkz. `docs/KURAN_ARAMA.md`.
 Tam veri paketinin kapsamı: 114 sure, 6.236 Arapça ayet, 605 kaynak okuma sayfası;
 meal kaynak blokları gerektiğinde birden çok ayeti kapsar, bloklar yeniden çevrilmez
 veya keyfî bölünmez. Kapsam ve metin korunumu için `tools/check_full_content.py`

@@ -6,7 +6,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../../app/app_theme.dart';
 import '../data/reader_data.dart';
+import '../domain/quran_search.dart';
+import 'quran_search_sheet.dart';
 import '../../audio/quran_audio_controller.dart';
 import 'surah_opening.dart';
 import 'surah_picker_list.dart';
@@ -20,6 +23,7 @@ part '../settings/reader_settings_sheet.dart';
 part 'reader_content.dart';
 part 'reader_bookmarks.dart';
 part 'reader_audio.dart';
+part 'reader_search.dart';
 
 class Reader extends StatefulWidget {
   const Reader({
@@ -479,6 +483,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
 
   int selected = 0;
   String mode = 'both';
+  final search = _ReaderSearchState();
   @override
   void dispose() {
     audioOpenGeneration++;
@@ -602,23 +607,52 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
     );
   }
 
-  void detail(String title, String text, {bool footnote = false}) => sheet(
-    title,
-    SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Text(
-        // Presentation-only: preserve every stored source character unchanged.
-        footnote ? text.replaceFirst(RegExp(r'^\s*Düşündiriş:\s*'), '') : text,
-        style: const TextStyle(
-          fontFamily: 'NotoSerif',
-          fontSize: 18,
-          height: 1.7,
+  void detail(
+    String title,
+    String text, {
+    bool footnote = false,
+    List<(int, int)> marks = const [],
+  }) {
+    // Presentation-only: preserve every stored source character unchanged.
+    final shown = footnote
+        ? text.replaceFirst(RegExp(r'^\s*Düşündiriş:\s*'), '')
+        : text;
+    final cut = text.length - shown.length;
+    final colors = readerTheme.colorScheme;
+    sheet(
+      title,
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              for (final s in searchSpans(shown, [
+                for (final (a, b) in marks)
+                  if (a >= cut) (a - cut, b - cut),
+              ]))
+                TextSpan(
+                  text: s.text,
+                  style: s.match
+                      ? TextStyle(
+                          backgroundColor: colors.tertiaryContainer,
+                          color: colors.onTertiaryContainer,
+                        )
+                      : null,
+                ),
+            ],
+          ),
+          style: const TextStyle(
+            fontFamily: 'NotoSerif',
+            fontSize: 18,
+            height: 1.7,
+          ),
         ),
       ),
-    ),
-    key: 'detail-sheet',
-    fitContent: footnote,
-  );
+      key: 'detail-sheet',
+      fitContent: footnote,
+    );
+  }
+
   void surahs(ReaderData data) => sheet(
     'Süreler',
     SurahPickerList(
@@ -626,19 +660,24 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
       selectedSurah: activeSurah ?? data.pages[selected].verses.first.surah,
       onSelected: (id) {
         Navigator.pop(context);
-        final target = data.startPage(id);
-        go(target);
-        changeState(() => activeSurah = id);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          final section =
-              sectionKeys['${data.pages[target].id}:$id']?.currentContext;
-          if (section != null) Scrollable.ensureVisible(section);
-        });
+        openSurah(data, id);
       },
     ),
     key: 'surah-sheet',
   );
+
+  void openSurah(ReaderData data, int id) {
+    final target = data.startPage(id);
+    go(target);
+    changeState(() => activeSurah = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final section =
+          sectionKeys['${data.pages[target].id}:$id']?.currentContext;
+      if (section != null) Scrollable.ensureVisible(section);
+    });
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !widget.active,
@@ -977,6 +1016,9 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (!search.marked.isEmpty &&
+                                  !(audioVisible && audio != null))
+                                searchBar(data),
                               if (audioVisible && audio != null)
                                 ListenableBuilder(
                                   listenable: audio!,
@@ -1023,6 +1065,12 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                       icon: const Icon(
                                         Icons.headphones_outlined,
                                       ),
+                                    ),
+                                    IconButton(
+                                      key: const Key('reader-search'),
+                                      tooltip: 'Gözle',
+                                      onPressed: () => openSearch(data),
+                                      icon: const Icon(Icons.search),
                                     ),
                                     const Spacer(),
                                     // Pinned where the library (home) button
