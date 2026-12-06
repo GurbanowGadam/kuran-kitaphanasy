@@ -71,3 +71,5 @@ __pycache__/
 /namazly_kitaplar/
 # Sahibin namaz wagtlary ham verisi (times.db, CSV); yerelde kalır, git'e girmez
 /namaz_wagtlary/
+# Sahibin bıraktığı ham bildirim sesleri (asıl kaynak: ~/kuran-kitaphanasy-kaynak/sesler)
+/ses_*.mp3
