@@ -54,7 +54,7 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   keser, en çok 5 sn + yumuşak bitiş, −16 LUFS → 22.05 kHz mono WAV:
   `android/app/src/main/res/raw/wagt_ses_N.wav` (kanal) + `assets/sounds/vK/` (önizleme).
   `res/raw/keep.xml` küçültmede korur.
-  Kaynaklar: Ses 1 sahibin dosyası (kaynağı/lisansı sahipte); Ses 2
+  Kaynaklar: Ses 1 sahibin dosyası (sahip 2026-12-06: kullanımı serbest); Ses 2
   [freesound 563312](https://freesound.org/s/563312/) "harp-motif1" (DaVince21), Ses 3
   [freesound 563355](https://freesound.org/s/563355/) "Celesta Chime" (nicholasdaryl);
   ikisi de CC0 1.0 (atıf gerekmez). Freesound'un herkese açık HQ önizleme MP3'ü kullanıldı.
@@ -74,5 +74,4 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
 
 - Gerçek cihazda doğrulanacak: izin penceresi, tam zamanlı alarm izni ekranı, seslerin
   bildirimde çalması, telefon yeniden başlayınca uyarıların kalması.
-- Ses 1'in (`ses_1.mp3`) kaynağı ve lisansı belgelenmedi — sahipten öğrenilecek.
 - iOS: yapılandırılmadı (uygulama Android odaklı).

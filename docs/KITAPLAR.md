@@ -19,8 +19,11 @@ sahibin verdiği PNG'lerden (`~/Downloads/*_kitaby.png`, 1086×1448) 240×320 JP
 (~20 KB). Bunlar uygulama çizimidir, yayıncının resmî kapağı değildir.
 
 Hazırlayan: Türkmenistanyň Müftüsiniň müdiriýeti; yayıncı Türkmen döwlet neşirýat
-gullugy. **Hak durumu:** açık yeniden dağıtım izni belgelenmedi; herkese açık mağaza
-yayınından önce yazılı izin alınmalı (bkz. `TELIF_HAKLARI_INCELEMESI.md`).
+gullugy. **Hak durumu (sahip kararı 2026-12-06):** Kurany Kerim'in Türkmençe mealiyle aynı
+muamele: yayımlanır; kaynak "Çeşmeler we programma barada"da adıyla belirtilir, metin
+değiştirilmez. Açık yeniden dağıtım izni belgesi yoktur (meal için de yoktur); risk sahip
+tarafından kabul edildi. TARİHSEL: önceki not "mağazadan önce yazılı izin alınmalı" diyordu.
+Bkz. `TELIF_HAKLARI_INCELEMESI.md`.
 
 ## Okuyucu (kullanıcı için)
 

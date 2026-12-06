@@ -3,7 +3,8 @@
 Türkmençe Kur'an okuma kütüphanesi. Flutter uygulaması; Arapça kaynak metin,
 Türkmençe meal, sure girişleri, açıklama notları ve fontlar paket içinde bulunur.
 Ürün kimliği `tm.kuran.kitaphanasy`; güncel sürüm `pubspec.yaml` içindeki `version`
-alanıdır (ilk Play sürümü `1.0.0+3`).
+alanıdır (ilk kapalı test `1.0.0+3`; üretime aday `1.1.0+4`, bkz.
+`docs/play-store/URETIME_BASVURUSU.md`).
 
 ## Kullanım
 

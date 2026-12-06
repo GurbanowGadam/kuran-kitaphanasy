@@ -1,4 +1,7 @@
-# Play Console'a yükleme rehberi — 1.0.0+3
+# Play Console'a yükleme rehberi — 1.0.0+3 (ilk yükleme)
+
+> **Güncel (2026-12-06):** kapalı test bitti; 1.1.0+4 ve üretime geçiş adımları
+> `URETIME_BASVURUSU.md`'de. Bu belgedeki tablo ve ekran görüntüsü satırı 1.0.0+3'e aittir (TARİHSEL).
 
 Sahip için adım adım yol. Sıra önemlidir. Hesap türü: **kişisel** → üretime çıkmadan
 önce kapalı test zorunluluğu var (adım 7).
@@ -108,7 +111,7 @@ Crashlytics), hesap veya başka bir SDK eklenirse beyan güncellenmelidir.
 | Uygulama adı, kısa ve tam açıklama | `STORE_LISTING_TK.md` (Türkmençe) veya `STORE_LISTING_TR.md` (Türkçe) |
 | Uygulama simgesi 512×512 | `docs/play-store/assets/play-icon-512.png` |
 | Öne çıkan görsel 1024×500 | `docs/play-store/assets/feature-graphic-1024x500.png` |
-| Telefon ekran görüntüleri | `docs/play-store/assets/screenshots/01…07-*.png` (1080×2125; 1.0.0+3, Galaxy A15'ten 2026-11-19'da çekildi, durum/gezinme çubukları kırpıldı → 2:1 sınırına uyar). Sırayla yükleyin. |
+| Telefon ekran görüntüleri | `docs/play-store/assets/screenshots/01…08-*.png` (1080×2125; 1.1.0+4 için 2026-12-06'da yeniden çekildi — 1.0.0+3'ün 7 görüntüsü git geçmişinde; Galaxy A15, durum/gezinme çubukları kırpıldı → 2:1 sınırına uyar). Sırayla yükleyin. |
 | Kategori | **Kitaplar ve Referans** (Books & Reference) |
 | E-posta | `kurankitaphanasy@gmail.com` |
 | Web sitesi (isteğe bağlı) | `https://gurbanowgadam.github.io/kuran-kitaphanasy/` |

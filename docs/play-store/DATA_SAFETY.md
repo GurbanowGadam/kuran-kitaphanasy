@@ -1,6 +1,6 @@
 # Google Play Data Safety — sahibin karar çalışma notu
 
-Hedef: Android 1.0.0+3. Bu hazır doldurulmuş form, hukukî görüş veya “veri toplanmaz” garantisi değildir. Güncel Play tanımları ve final uygulama davranışı üzerinden sahibi karar vermelidir. Bu görev Console'a erişmedi ve üçüncü tarafların günlüklerini denetlemedi.
+Hedef: Android 1.1.0+4 (1.0.0+3'ten beri yeni veri akışı yok: namaz vakti bildirimleri, hasaplar ve tesbih yalnız cihazda; konum izni yok, il elle seçilir). Bu hazır doldurulmuş form, hukukî görüş veya “veri toplanmaz” garantisi değildir. Güncel Play tanımları ve final uygulama davranışı üzerinden sahibi karar vermelidir. Bu görev Console'a erişmedi ve üçüncü tarafların günlüklerini denetlemedi.
 
 ## Koddan gözlenen veri akışı
 

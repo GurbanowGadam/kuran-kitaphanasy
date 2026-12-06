@@ -24,7 +24,8 @@ README'deki “sahibi izinleri sağladığını beyan etti” kaydı bağımsız
 | EveryAyah — beş kâri, 75 ZIP | Tamamında koşullu haricî lisans bağlantısı var; bağlantı 404 | Bu kayıtlar için yeniden barındırma/indirtme/çevrimdışı kullanım ve APK gömme kapsamını yazılı teyit et |
 | APK'daki eş-Şatri besmele kaydı | Aynı kârinin 001001.mp3 kaynak baytları; APK içinde gerçekten mevcut | Kısalığı veya ayet olması otomatik izin değil; dağıtım kapsamına ayrıca dahil et |
 | Risale-i Nur — Türkmençe "Tebigat hakda hakykat" (2026-11-22 eklendi, 2026-11-27 uygulamadan kaldırıldı) | JSON depoda duruyor ama pakete girmiyor | Yeniden eklenirse çeviri hak sahibinden yazılı izin; bkz. `RISALE.md` |
-| "Namaz kitaby" (2013) ve "Oraza kitaby" (2019) — Türkmenistanyň Müftüsiniň müdiriýeti, Türkmen döwlet neşirýat gullugy (2026-11-27 eklendi) | Sahibin verdiği PDF'ler; metin, Arapça görüntüler ve fotoğraflar APK'da; açık yeniden dağıtım izni belgelenmedi | Mağaza yayınından önce Müftülük/yayıncıdan yazılı izin; bkz. `KITAPLAR.md` |
+| "Namaz kitaby" (2013) ve "Oraza kitaby" (2019) — Türkmenistanyň Müftüsiniň müdiriýeti, Türkmen döwlet neşirýat gullugy (2026-11-27 eklendi) | Sahibin verdiği PDF'ler; metin, Arapça görüntüler ve fotoğraflar APK'da; açık yeniden dağıtım izni belgelenmedi | Sahip kararı (2026-12-06): Türkmençe meal ile aynı muamele — kaynak atfıyla yayımlanır, risk sahipçe kabul edildi; bkz. `KITAPLAR.md` |
+| Bildirim sesleri (2026-12-06 eklendi) | Ses 1: sahibin verdiği dosya (sahip: "rahatça kullanabilirsin"); Ses 2–3: Freesound 563312 ve 563355, CC0 1.0 | Kullanılabilir; CC0 atıf istemez, kaynaklar `BILDIRISLER.md`'de |
 | Flutter ve doğrudan Dart paketleri | Yerel LICENSE'larda MIT/BSD türü izinler bulundu | Bildirimleri koru; bu kontrol bütün geçişli/native bağımlılıkların eksiksiz lisans denetimi değildir |
 
 ## 3. Sesler: mevcut kullanım ve yeni olumlu kaynak

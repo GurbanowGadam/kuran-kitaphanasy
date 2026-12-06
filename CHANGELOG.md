@@ -1,3 +1,17 @@
+# Kuran Kitaphanasy 1.1.0 (versionCode 4) — 2026-12-06
+
+Kapalı testten (1.0.0+3) sonra; üretime aday.
+
+- Namaz wagtlary: Aşgabat ve 5 welaýat, sıradaki vakit ve geri sayım, Hicri tarih (çevrimdışı).
+- Vakit bildirimleri: 7 vakit + Juma, vaktinde ve 5–120 dk önce, üç bildirim sesi
+  (sahibin sesi, CC0 arp, CC0 celesta), bildirim panelinde sıradaki vakit.
+- Hasaplar: sabit "Kaza namazlary" (30 günlük çizgi grafik, yazılı geçmiş), kitap/hatim,
+  günlük endik; pano yedeği. Borç satırının hedefi aşıp bozuk kayıt yazması düzeltildi.
+- Tesbih: 33/99/100/∞ aýlaw, tur sonunda belirgin çift titreşim.
+- Namaz we oraza rafı: "Namaz kitaby" (2013), "Oraza kitaby" (2019).
+- Kuran'da Türkmençe arama (meal + düşündiriş).
+- Hadis yer tutucusu ve Risale-i Nur bölümü kaldırıldı.
+
 # Kuran Kitaphanasy 1.0.0
 
 İlk ürün sürümü: tam çevrimdışı Kur'an ve Türkmençe meal.
