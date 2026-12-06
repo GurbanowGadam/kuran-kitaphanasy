@@ -104,6 +104,32 @@ void main() {
     expect(adopted.map((t) => t.id), [kazaTrackerId, 'h']);
     expect(adopted.first.total, 24);
     expect(adopted.first.name, kazaTrackerName);
+    // The owner's phone: a kaza named tracker that kept only one row.
+    final partial = kaza(days: 60)
+        .copyWith(
+          id: 't1',
+          items: [const TrackerItem(label: 'Ertir', value: 44, target: 60)],
+        )
+        .record(0, 1, day1);
+    final fromPartial = withKazaFirst([partial, habit], day1);
+    expect(fromPartial.map((t) => t.id), [kazaTrackerId, 'h']);
+    expect(fromPartial.first.items.map((i) => (i.label, i.value, i.target)), [
+      ('Ertir', 43, 60),
+      for (final p in kazaPrayers.skip(1)) (p, 0, 0),
+    ]);
+    expect(fromPartial.first.today(day1), 1);
+    expect(Tracker.problem(fromPartial.first), isNull);
+    // Unknown rows or another name: kept as a separate tracker, untouched.
+    final other = kaza().copyWith(
+      id: 'o',
+      name: 'Bergiler',
+      items: [const TrackerItem(label: 'Ertir', value: 1, target: 1)],
+    );
+    expect(withKazaFirst([other], day1).map((t) => t.id), [kazaTrackerId, 'o']);
+    final odd = partial.copyWith(
+      items: [const TrackerItem(label: 'Dost', value: 1, target: 1)],
+    );
+    expect(withKazaFirst([odd], day1).map((t) => t.id), [kazaTrackerId, 't1']);
     final moved = withKazaFirst([habit, ...fresh.take(1)], day1);
     expect(moved.map((t) => t.id), [kazaTrackerId, 'h']);
   });

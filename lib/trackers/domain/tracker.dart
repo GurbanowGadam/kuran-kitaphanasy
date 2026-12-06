@@ -574,6 +574,18 @@ List<Tracker> decodeTrackers(Object? json) {
 /// Prayer rows for a kaza namaz tracker (Hanafi: witr is made up too).
 const kazaPrayers = ['Ertir', 'Öýle', 'Ikindi', 'Agşam', 'Ýassy', 'Witr'];
 
+/// A debt tracker from the old kaza template (perhaps with rows removed):
+/// every row is a distinct prayer name, and it is named kaza unless it kept
+/// all six rows. Anything else could lose data and is left alone.
+bool _adoptable(Tracker t) {
+  if (t.kind != TrackerKind.debt || t.items.isEmpty) return false;
+  final labels = [for (final i in t.items) i.label.trim()];
+  if (!labels.every(kazaPrayers.contains)) return false;
+  if (labels.toSet().length != labels.length) return false;
+  return labels.length == kazaPrayers.length ||
+      t.name.toLowerCase().contains('kaza');
+}
+
 /// Puts the pinned kaza tracker first, adopting a kaza tracker made from the
 /// old template (same six rows) or adding an empty one.
 List<Tracker> withKazaFirst(List<Tracker> list, DateTime now) {
@@ -583,15 +595,19 @@ List<Tracker> withKazaFirst(List<Tracker> list, DateTime now) {
       if (!t.isKaza) t,
   ];
   if (kaza == null) {
-    final legacy = rest.indexWhere(
-      (t) =>
-          t.kind == TrackerKind.debt &&
-          t.items.map((i) => i.label).join('|') == kazaPrayers.join('|'),
-    );
+    final legacy = rest.indexWhere(_adoptable);
     if (legacy >= 0) {
-      kaza = rest
-          .removeAt(legacy)
-          .copyWith(id: kazaTrackerId, name: kazaTrackerName);
+      final old = rest.removeAt(legacy);
+      // Rows are matched by prayer name; prayers the old one lacked start
+      // empty.
+      kaza = Tracker.kaza(now).copyWith(
+        items: [
+          for (final p in kazaPrayers)
+            old.items.where((i) => i.label.trim() == p).firstOrNull ??
+                TrackerItem(label: p, value: 0, target: 0),
+        ],
+        days: old.days,
+      );
     }
   }
   return [kaza ?? Tracker.kaza(now), ...rest];

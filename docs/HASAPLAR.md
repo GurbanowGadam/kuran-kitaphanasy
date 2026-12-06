@@ -19,7 +19,8 @@ taşınmaz; "Täze hasap" listesinde artık şablonu yok.
   `kaza` kimlikli kaydın tam bu altı satırlı `debt` olmasını ister.
 - `withKazaFirst` yüklemede ve yedek geri yüklemede çalışır: `kaza` varsa en başa alır;
   yoksa eski şablondan açılmış ilk kaza hasabını (aynı altı satır) **benimser** (kimliği
-  `kaza` olur, değerleri/günleri korunur); o da yoksa boş bir tane ekler (kaydı ilk
+  `kaza` olur, değerleri/günleri korunur; satırları eksik ama adında "kaza" geçen bir hasap da
+  benimsenir, satırlar vakit adıyla eşlenir, eksik vakitler 0 başlar); o da yoksa boş bir tane ekler (kaydı ilk
   değişiklikte yazılır). Kaza içermeyen eski bir yedek geri yüklenirse kaza boş başlar.
 - Hasaplar'da kısa kart (`kaza-card`, dokunma `kaza-open`): Galan, çubuk, Bu gün · %.
   Henüz sayı yoksa "Galan namazlaryňyzy giriziň".
