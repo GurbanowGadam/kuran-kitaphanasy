@@ -44,8 +44,18 @@ Map<String, dynamic> saved(MemoryTesbihStore s) => jsonDecode(s.value!);
 
 void main() {
   late List<String> haptics;
+  late List<String> vibrations;
   setUp(() {
     haptics = [];
+    vibrations = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('tm.kuran.kitaphanasy/vibration'),
+          (call) async {
+            vibrations.add(call.method);
+            return true;
+          },
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
           if (call.method == 'HapticFeedback.vibrate') {
@@ -71,8 +81,10 @@ void main() {
 
     await tapBead(t, 30);
     expect(text(t, 'tesbih-count'), '0');
-    expect(text(t, 'tesbih-rounds'), 'Tegelek: 1');
-    expect(haptics.last, 'HapticFeedbackType.heavyImpact');
+    expect(text(t, 'tesbih-rounds'), 'Aýlaw: 1');
+    // The round end is a real double vibration, not another tick.
+    expect(vibrations, ['roundDone']);
+    expect(haptics, everyElement('HapticFeedbackType.lightImpact'));
     expect(text(t, 'tesbih-stats'), 'Bu gün: 33 · Jemi: 33');
     await t.pump(const Duration(seconds: 1));
     expect(saved(store)['total'], 33);
@@ -91,7 +103,7 @@ void main() {
     await tapVisible(t, find.text('∞'));
     await tapBead(t, 40);
     expect(text(t, 'tesbih-count'), '41');
-    expect(text(t, 'tesbih-rounds'), 'Tegelek: 0');
+    expect(text(t, 'tesbih-rounds'), 'Aýlaw: 0');
   });
 
   testWidgets('reset asks first; vibration can be turned off', (t) async {

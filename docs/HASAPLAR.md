@@ -25,8 +25,9 @@ taşınmaz; "Täze hasap" listesinde artık şablonu yok.
 - Hasaplar'da kısa kart (`kaza-card`, dokunma `kaza-open`): Galan, çubuk, Bu gün · %.
   Henüz sayı yoksa "Galan namazlaryňyzy giriziň".
 - Ayrıntı sayfası `KazaPage` (`lib/trackers/presentation/kaza_page.dart`):
-  özet (Galan, Kaza edilen + %, Bu gün), wagt satırları (`kaza-done-i`, `kaza-undo-i`,
-  `kaza-amount-i`), **son 30 gün** çubuk grafiği (dokun/sürükle → o günün sayısı;
+  (2026-12-06 sahip isteği: üstteki toplam özeti kaldırıldı, toplamlar yalnız Hasaplar
+  kartında; sayı girilmemişse yalnız "Sanlary giriz" kartı) wagt satırları (`kaza-done-i`, `kaza-undo-i`,
+  `kaza-amount-i`), **son 30 gün** çizgi grafiği (2026-12-06: çubuk yerine çizgi) (dokun/sürükle → o günün sayısı;
   Jemi, Günde ortaça, bu hızla tahmini bitiş günü) ve **Taryh**: her ekleme/çıkarma
   gün başlıklı, saatli yazı satırı ("+3 kaza edildi", "1 yza alyndy",
   "Kaza 30 goşuldy", "Kazadan 5 aýryldy"; 2026-12-06 sahip isteği: kaza ekranlarında "bergi" yerine "kaza" kelimesi, sayı diyaloğunda "Kaza goş"). Düzenle (`kaza-edit`) yalnız galan

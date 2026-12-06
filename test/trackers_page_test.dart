@@ -144,11 +144,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await t.scrollUntilVisible(
-      find.byKey(const Key('kaza-setup')),
-      -200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await t.drag(find.byKey(const Key('kaza-page')), const Offset(0, 2000));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('kaza-setup')));
     await t.pumpAndSettle();
     // Fixed rows: no name, no adding or removing prayers.
@@ -194,33 +191,33 @@ void main() {
     expect(k.items[2].value, 379);
     expect(k.items[2].target, 379);
     expect(k.today(DateTime.now()), 6);
-    expect(
-      t.widget<Text>(find.byKey(const Key('kaza-done-total'))).data,
-      'Kaza edilen: 6 (0%)',
-    );
+    // Totals live on the Hasaplar card only; the page starts with prayers.
+    expect(find.byKey(const Key('kaza-done-total')), findsNothing);
+    expect(find.byKey(const Key('kaza-total')), findsNothing);
+    expect(find.byKey(const Key('kaza-setup')), findsNothing);
     expect(
       t.widget<Text>(find.byKey(const Key('kaza-30-total'))).data,
       'Jemi: 6 namaz',
     );
     expect(find.byKey(const Key('kaza-estimate')), findsOneWidget);
     // History: two taps merged, the undo, the dialog amount, the new debt.
-    await t.scrollUntilVisible(
-      find.text('Ikindi  Kaza 4 goşuldy', findRichText: true),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    for (final line in [
+      'Ikindi  Kaza 4 goşuldy',
+      'Öýle  +5 kaza edildi',
+      'Ertir  1 yza alyndy',
+      'Ertir  +2 kaza edildi',
+    ]) {
+      await t.scrollUntilVisible(
+        find.text(line, findRichText: true),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
     expect(
       find.text('Ertir  +2 kaza edildi', findRichText: true),
       findsOneWidget,
     );
-    expect(
-      find.text('Ertir  1 yza alyndy', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Öýle  +5 kaza edildi', findRichText: true),
-      findsOneWidget,
-    );
+
     expect(k.log.map((e) => (e.item, e.kind, e.amount)).skip(6), [
       (0, TrackerEventKind.done, 2),
       (0, TrackerEventKind.undo, 1),

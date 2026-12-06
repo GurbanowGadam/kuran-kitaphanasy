@@ -218,8 +218,11 @@ class _KazaPageState extends State<KazaPage> {
             style: TextStyle(color: context.colors.onErrorContainer),
           ),
         ),
-      summary(context, kaza, now),
-      const SectionLabel('Wagtlar boýunça'),
+      // The totals are on the Hasaplar card; here the prayers come first.
+      if (kaza.totalTarget == 0) ...[
+        setup(context, kaza),
+        const SizedBox(height: Gap.m),
+      ],
       prayers(context, kaza),
       const SectionLabel('Soňky $kazaHistoryDays gün'),
       chart(context, kaza, now),
@@ -248,9 +251,9 @@ class _KazaPageState extends State<KazaPage> {
     );
   }
 
-  Widget summary(BuildContext context, Tracker kaza, DateTime now) {
+  Widget setup(BuildContext context, Tracker kaza) {
     final colors = context.colors;
-    if (kaza.totalTarget == 0) {
+    {
       return AppCard(
         child: Padding(
           padding: const EdgeInsets.all(Gap.l),
@@ -284,58 +287,6 @@ class _KazaPageState extends State<KazaPage> {
         ),
       );
     }
-    final f = kaza.fraction ?? 0;
-    final done = kaza.totalTarget - kaza.total;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Galan',
-              style: context.text.labelLarge?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            Text.rich(
-              key: const Key('kaza-total'),
-              TextSpan(
-                text: '${kaza.total}',
-                style: context.text.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-                children: [
-                  TextSpan(text: ' namaz', style: context.text.bodyMedium),
-                ],
-              ),
-            ),
-            const SizedBox(height: Gap.s),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(value: f, minHeight: 6),
-            ),
-            const SizedBox(height: Gap.s),
-            Wrap(
-              spacing: Gap.l,
-              runSpacing: Gap.xs,
-              children: [
-                Text(
-                  'Kaza edilen: $done (${_percent(f)})',
-                  key: const Key('kaza-done-total'),
-                  style: context.text.bodySmall,
-                ),
-                Text(
-                  'Bu gün: ${kaza.today(now)}',
-                  key: const Key('kaza-today'),
-                  style: context.text.bodySmall,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   static const _compact = ButtonStyle(
@@ -468,25 +419,25 @@ class _KazaPageState extends State<KazaPage> {
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) => setState(
                     () => picked =
-                        (d.localPosition.dx / box.maxWidth * kazaHistoryDays)
-                            .floor()
+                        (d.localPosition.dx / box.maxWidth * (kazaHistoryDays - 1))
+                            .round()
                             .clamp(0, kazaHistoryDays - 1),
                   ),
                   onHorizontalDragUpdate: (d) => setState(
                     () => picked =
-                        (d.localPosition.dx / box.maxWidth * kazaHistoryDays)
-                            .floor()
+                        (d.localPosition.dx / box.maxWidth * (kazaHistoryDays - 1))
+                            .round()
                             .clamp(0, kazaHistoryDays - 1),
                   ),
                   child: SizedBox(
                     height: 110,
                     width: double.infinity,
                     child: CustomPaint(
-                      painter: _BarsPainter(
+                      painter: _LinePainter(
                         values: values,
                         selected: sel,
-                        bar: colors.primary,
-                        faded: colors.primary.withValues(alpha: .45),
+                        line: colors.primary,
+                        area: colors.primary.withValues(alpha: .12),
                         grid: context.palette.cardBorder,
                       ),
                     ),
@@ -637,55 +588,73 @@ List<_HistoryRow> _history(Tracker kaza, DateTime now) {
   return rows;
 }
 
-class _BarsPainter extends CustomPainter {
-  _BarsPainter({
+/// Made-up prayers per day as a line over the last 30 days, with a soft
+/// area below and a guide at the picked day.
+class _LinePainter extends CustomPainter {
+  _LinePainter({
     required this.values,
     required this.selected,
-    required this.bar,
-    required this.faded,
+    required this.line,
+    required this.area,
     required this.grid,
   });
 
   final List<int> values;
   final int selected;
-  final Color bar, faded, grid;
+  final Color line, area, grid;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final line = Paint()
+    const top = 8.0, bottom = 4.0;
+    final h = size.height - top - bottom;
+    final base = size.height - bottom;
+    final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(0, size.height - .5),
-      Offset(size.width, size.height - .5),
-      line,
-    );
-    final peak = values.fold(0, math.max);
-    if (peak == 0) return;
-    final slot = size.width / values.length;
-    final width = math.max(2.0, slot * .64);
-    final fill = Paint();
-    for (var i = 0; i < values.length; i++) {
-      final v = values[i];
-      if (v == 0) continue;
-      final h = math.max(3.0, (size.height - 2) * v / peak);
-      final left = i * slot + (slot - width) / 2;
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(left, size.height - 1 - h, width, h),
-          topLeft: const Radius.circular(2),
-          topRight: const Radius.circular(2),
-        ),
-        fill..color = i == selected ? bar : faded,
-      );
+    for (final f in [0.0, .5, 1.0]) {
+      final y = base - h * f;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
+    if (values.isEmpty) return;
+    final peak = math.max(1, values.fold(0, math.max));
+    final step = values.length == 1 ? 0.0 : size.width / (values.length - 1);
+    Offset at(int i) => Offset(i * step, base - h * values[i] / peak);
+
+    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < values.length; i++) {
+      path.lineTo(at(i).dx, at(i).dy);
+    }
+    final fill = Path.from(path)
+      ..lineTo(at(values.length - 1).dx, base)
+      ..lineTo(0, base)
+      ..close();
+    canvas.drawPath(fill, Paint()..color = area);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    final p = at(selected.clamp(0, values.length - 1));
+    canvas.drawLine(
+      Offset(p.dx, top),
+      Offset(p.dx, base),
+      Paint()
+        ..color = line.withValues(alpha: .35)
+        ..strokeWidth = 1,
+    );
+    canvas.drawCircle(p, 5, Paint()..color = line);
+    canvas.drawCircle(p, 2.5, Paint()..color = const Color(0xffffffff));
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) =>
+  bool shouldRepaint(_LinePainter old) =>
       old.selected != selected ||
-      old.bar != bar ||
-      old.faded != faded ||
+      old.line != line ||
+      old.area != area ||
       old.grid != grid ||
       !_same(old.values, values);
 

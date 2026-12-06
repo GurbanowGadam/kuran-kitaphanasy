@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/app_ui.dart';
+import '../data/round_vibration.dart';
 import '../data/tesbih_store.dart';
 import '../domain/tesbih.dart';
 
@@ -39,7 +40,7 @@ class _TesbihPageState extends State<TesbihPage> {
   void _tap() {
     final r = state!.tap(widget.now());
     if (state!.haptics) {
-      r.roundDone ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact();
+      r.roundDone ? roundDoneVibration() : HapticFeedback.lightImpact();
     }
     _set(r.state);
     if (r.roundDone) {
@@ -56,7 +57,7 @@ class _TesbihPageState extends State<TesbihPage> {
       builder: (context) => AlertDialog(
         title: const Text('Sanaw nola gaýtarylsynmy?'),
         content: const Text(
-          'Häzirki san we tegelekler pozular. Bu günki we jemi san galýar.',
+          'Häzirki san we aýlawlar pozular. Bu günki we jemi san galýar.',
         ),
         actions: [
           TextButton(
@@ -112,7 +113,7 @@ class _TesbihPageState extends State<TesbihPage> {
               child: s == null
                   ? const SizedBox.shrink()
                   : Align(
-                      alignment: Alignment.topCenter,
+                      alignment: Alignment.center,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 560),
                         child: _body(context, s),
@@ -132,73 +133,84 @@ class _TesbihPageState extends State<TesbihPage> {
       builder: (context, box) {
         // The bead takes what is left after the fixed rows, within limits.
         final size = math
-            .min(box.maxWidth - 2 * Gap.xl, 280.0)
-            .clamp(160.0, 280.0);
+            .min(
+              math.min(box.maxWidth - 2 * Gap.xl, box.maxHeight - 200),
+              300.0,
+            )
+            .clamp(160.0, 300.0);
+        // Centred in the space between header and tab bar; scrolls only
+        // when it does not fit (small phone, large text).
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: Gap.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: Gap.xl),
-              Center(
-                child: _Bead(
-                  size: size,
-                  count: c.count,
-                  target: s.target,
-                  flash: roundFlash,
-                  onTap: _tap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(0, box.maxHeight - 2 * Gap.l),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: _Bead(
+                    size: size,
+                    count: c.count,
+                    target: s.target,
+                    flash: roundFlash,
+                    onTap: _tap,
+                  ),
                 ),
-              ),
-              const SizedBox(height: Gap.m),
-              Text(
-                'Tegelek: ${c.rounds}',
-                key: const Key('tesbih-rounds'),
-                textAlign: TextAlign.center,
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.onSurfaceVariant,
+                const SizedBox(height: Gap.m),
+                Text(
+                  'Aýlaw: ${c.rounds}',
+                  key: const Key('tesbih-rounds'),
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: Gap.l),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SegmentedButton<int>(
-                        key: const Key('tesbih-target'),
-                        showSelectedIcon: false,
-                        segments: [
-                          for (final t in tesbihTargets)
-                            ButtonSegment(
-                              value: t,
-                              label: Text(t == 0 ? '∞' : '$t'),
-                              tooltip: t == 0 ? 'Çäksiz' : '$t gezek',
-                            ),
-                        ],
-                        selected: {s.target},
-                        onSelectionChanged: (v) => _set(s.withTarget(v.first)),
+                const SizedBox(height: Gap.l),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SegmentedButton<int>(
+                          key: const Key('tesbih-target'),
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final t in tesbihTargets)
+                              ButtonSegment(
+                                value: t,
+                                label: Text(t == 0 ? '∞' : '$t'),
+                                tooltip: t == 0 ? 'Çäksiz' : '$t gezek',
+                              ),
+                          ],
+                          selected: {s.target},
+                          onSelectionChanged: (v) =>
+                              _set(s.withTarget(v.first)),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Gap.s),
-                    IconButton.outlined(
-                      key: const Key('tesbih-undo'),
-                      tooltip: 'Yza al',
-                      onPressed: c.count > 0 || c.rounds > 0
-                          ? () => _set(s.undo(now))
-                          : null,
-                      icon: const Icon(Icons.undo),
-                    ),
-                  ],
+                      const SizedBox(width: Gap.s),
+                      IconButton.outlined(
+                        key: const Key('tesbih-undo'),
+                        tooltip: 'Yza al',
+                        onPressed: c.count > 0 || c.rounds > 0
+                            ? () => _set(s.undo(now))
+                            : null,
+                        icon: const Icon(Icons.undo),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: Gap.l),
-              Text(
-                'Bu gün: ${s.today(now)} · Jemi: ${s.total}',
-                key: const Key('tesbih-stats'),
-                textAlign: TextAlign.center,
-                style: context.text.bodySmall,
-              ),
-            ],
+                const SizedBox(height: Gap.l),
+                Text(
+                  'Bu gün: ${s.today(now)} · Jemi: ${s.total}',
+                  key: const Key('tesbih-stats'),
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -349,32 +361,53 @@ class _BeadsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final u = size.width / 24;
-    final center = Offset(12 * u, 9.5 * u);
-    final radius = 6.5 * u;
+    // A closed string of beads: every bead touches the ring, none missing,
+    // so it reads as a loop and not as a hook or question mark.
+    final center = Offset(12 * u, 8.6 * u);
+    final radius = 6.4 * u;
     final bead = Paint()
       ..color = color
       ..style = filled ? PaintingStyle.fill : PaintingStyle.stroke
-      ..strokeWidth = 1.4 * u;
-    // Eleven beads around, leaving a gap at the bottom for the tassel.
-    for (var i = 0; i < 11; i++) {
-      final a = math.pi / 2 + (i + 1) * 2 * math.pi / 13;
+      ..strokeWidth = 1.2 * u;
+    final string = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8 * u;
+    canvas.drawCircle(center, radius, string);
+    const count = 14;
+    for (var i = 0; i < count; i++) {
+      final a = math.pi / 2 + (i + .5) * 2 * math.pi / count;
       canvas.drawCircle(
         center + Offset(math.cos(a), math.sin(a)) * radius,
-        1.45 * u,
-        bead,
+        1.25 * u,
+        bead..style = filled ? PaintingStyle.fill : PaintingStyle.stroke,
       );
     }
-    final line = Paint()
+    final solid = Paint()
       ..color = color
-      ..strokeWidth = 1.6 * u
-      ..strokeCap = StrokeCap.round;
-    final top = center + Offset(0, radius);
-    canvas.drawLine(top, Offset(12 * u, 19 * u), line);
-    canvas.drawCircle(
-      Offset(12 * u, 21 * u),
-      1.9 * u,
-      bead..style = PaintingStyle.fill,
+      ..style = PaintingStyle.fill;
+    // Imame: the long head bead where the loop closes.
+    final top = center.dy + radius;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(12 * u, top + 1.6 * u),
+          width: 2.6 * u,
+          height: 3.6 * u,
+        ),
+        Radius.circular(1.3 * u),
+      ),
+      solid,
     );
+    // Tassel: a short fan of threads.
+    final thread = Paint()
+      ..color = color
+      ..strokeWidth = 1.1 * u
+      ..strokeCap = StrokeCap.round;
+    final knot = Offset(12 * u, top + 3.6 * u);
+    for (final dx in [-2.2, 0.0, 2.2]) {
+      canvas.drawLine(knot, Offset((12 + dx) * u, 22.6 * u), thread);
+    }
   }
 
   @override

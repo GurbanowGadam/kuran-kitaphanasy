@@ -15,7 +15,13 @@ Material'da karşılığı olmadığı için çizilmiş boncuk halkası + püsk�
 - TARİHSEL (2026-11-29 – 2026-12-06): zikir çipleri ve seçili zikrin Arapçası (DiyanetAmasya)
   vardı; her zikrin sayısı ayrı tutuluyordu.
 - Büyük yuvarlak boncuğa her dokunuş +1, hafif titreşim. Hedefe (33 / 99 / 100) ulaşınca
-  güçlü titreşim, halka altın renkte parlar, sayı 0'a döner, "Tegelek" +1. `∞` = hedefsiz.
+  belirgin **çift titreşim** (yerel Android `Vibrator`, `MainActivity` kanalı
+  `tm.kuran.kitaphanasy/vibration`, yöntem `roundDone`; Flutter'ın `heavyImpact`'i Android'de
+  normal tıklamayla aynı olduğu için fark edilmiyordu. VIBRATE izni bildirim eklentisinden
+  zaten var, yeni izin yok), halka altın renkte parlar, sayı 0'a döner, "Aýlaw" +1
+  (2026-12-06'ya kadar "Tegelek"). `∞` = hedefsiz. İçerik dikeyde ortalanır.
+- İkon (2026-12-06): kapalı boncuk halkası (14 boncuk + ip), altta imame ve üç telli püskül;
+  eski açık halka soru işaretine benziyordu.
 - "Yza al" bir adım geri alır (tur başındaysa önceki tura döner). "Nola gaýtar" onay ister
   ve yalnız seçili zikrin sayısını/turunu siler; "Bu gün" ve "Jemi" geçmiştir, silinmez.
 - "Bu gün" cihazın yerel gününe göre sıfırlanır; "Jemi" tüm zamanlar.
