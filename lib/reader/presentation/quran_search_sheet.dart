@@ -312,24 +312,36 @@ class _QuranSearchSheetState extends State<QuranSearchSheet> {
           children: [
             Row(
               children: [
-                Flexible(
-                  child: Text(
-                    '$name ${hit.surah}:${hit.block.range}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.titleSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                // Title and tag take the room; the count stays at the edge.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$name ${hit.surah}:${hit.block.range}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (note) ...[
+                        const SizedBox(width: Gap.s),
+                        _Tag(label: 'Düşündiriş', colors: colors),
+                      ],
+                    ],
                   ),
                 ),
-                if (note) ...[
+                if (count > 1) ...[
                   const SizedBox(width: Gap.s),
-                  _Tag(label: 'Düşündiriş', colors: colors),
+                  Text(
+                    '$count gezek',
+                    key: Key('quran-search-count-$n'),
+                    style: context.text.bodySmall,
+                  ),
                 ],
-                const Spacer(),
-                if (count > 1)
-                  Text('$count gezek', style: context.text.bodySmall),
               ],
             ),
             const SizedBox(height: Gap.xs),

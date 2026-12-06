@@ -67,6 +67,14 @@ void main() {
       '10 ýerde, jemi 350 gezek · terjime 10, düşündiriş 0 · 2 sürede',
     );
     expect(find.byKey(const Key('quran-search-hit-0')), findsOneWidget);
+    // "N gezek" sits at the right edge of its result (fixture: 35 per group).
+    final count = find.byKey(const Key('quran-search-count-0'));
+    expect(t.widget<Text>(count).data, '35 gezek');
+    expect(
+      t.getTopRight(find.byKey(const Key('quran-search-hit-0'))).dx -
+          t.getTopRight(count).dx,
+      lessThanOrEqualTo(17),
+    );
     expect(
       markedIn(
         t,
