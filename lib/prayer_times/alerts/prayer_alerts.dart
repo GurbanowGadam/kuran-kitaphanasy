@@ -24,7 +24,17 @@ enum AlertSound {
 
   /// Raw resource / asset base name of a short sound.
   String? get file => short.contains(this) ? 'wagt_ses_${index - 2}' : null;
+
+  /// In-app preview file. Its folder follows [alertSoundVersion]: just_audio
+  /// keeps a copy of each asset it played under the asset's path and does
+  /// not refresh it, so changed sounds need a new path.
+  String? get previewAsset =>
+      file == null ? null : 'assets/sounds/v$alertSoundVersion/$file.wav';
 }
+
+/// Raised whenever the bundled sounds change (owner's sounds: 2). It renames
+/// the Android channels and the preview folder, both of which keep old sounds.
+const alertSoundVersion = 2;
 
 class PrayerAlert {
   const PrayerAlert({

@@ -156,11 +156,11 @@ class JustAudioSoundPreview implements AlertSoundPreview {
 
   @override
   Future<void> play(AlertSound sound) async {
-    final file = sound.file;
-    if (file == null) return;
+    final asset = sound.previewAsset;
+    if (asset == null) return;
     final player = _player ??= AudioPlayer();
     await player.stop();
-    await player.setAsset('assets/sounds/$file.wav');
+    await player.setAsset(asset);
     unawaited(player.play());
   }
 

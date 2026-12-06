@@ -58,13 +58,11 @@ class LocalPrayerNotifier implements PrayerNotifier {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
-  /// Bumped whenever the bundled sounds change: Android keeps a channel's
-  /// first sound, so new sounds need new channel ids.
-  static const soundVersion = 2;
-
+  /// Android keeps a channel's first sound, so new sounds need new channel
+  /// ids ([alertSoundVersion]).
   static String channelId(AlertSound s) => s.file == null
       ? 'namaz_wagty_${s.name}'
-      : 'namaz_wagty_${s.name}_v$soundVersion';
+      : 'namaz_wagty_${s.name}_v$alertSoundVersion';
 
   /// Channels of the earlier placeholder sounds (Ses 1–5), deleted at start
   /// so the phone's notification settings list only live channels.

@@ -25,7 +25,7 @@ flutter:
     - assets/data/
     - assets/namaz_wagtlary/wagtlar.json
     - assets/namaz_wagtlary/hijri_umalqura.json
-    - assets/sounds/
+    - assets/sounds/v2/
     - assets/kitaplar/namaz/
     - assets/kitaplar/oraza/
     - assets/images/kurany-kerim-cover.jpg

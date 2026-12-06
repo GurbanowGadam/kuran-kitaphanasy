@@ -309,11 +309,17 @@ void main() {
       AlertSound.ses3,
     ]);
     for (final s in AlertSound.short) {
-      for (final dir in ['assets/sounds', 'android/app/src/main/res/raw']) {
-        expect(File('$dir/${s.file}.wav').existsSync(), isTrue, reason: dir);
-      }
+      expect(
+        File('android/app/src/main/res/raw/${s.file}.wav').existsSync(),
+        isTrue,
+      );
+      // The preview path changes with the sounds: just_audio keeps a copy of
+      // every asset it played under its path and never refreshes it.
+      expect(s.previewAsset, 'assets/sounds/v2/${s.file}.wav');
+      expect(File(s.previewAsset!).existsSync(), isTrue);
     }
-    expect(File('assets/sounds/wagt_ses_4.wav').existsSync(), isFalse);
+    expect(AlertSound.system.previewAsset, isNull);
+    expect(Directory('assets/sounds').listSync().whereType<File>(), isEmpty);
     final old = PrayerAlertSettings.fromJson({
       'version': 3,
       'alerts': {

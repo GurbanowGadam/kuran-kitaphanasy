@@ -9,8 +9,8 @@ written as 22.05 kHz mono 16-bit WAV twice: Android raw resources
 
     python3 tools/sounds/build_notification_sounds.py
 
-Changing a sound also requires a new channel version in
-lib/prayer_times/alerts/prayer_notifier.dart (Android caches a channel's sound).
+Changing a sound also requires raising VERSION together with alertSoundVersion
+in lib/prayer_times/alerts/prayer_alerts.dart and the folder in pubspec.yaml.
 """
 
 import argparse
@@ -21,6 +21,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCE = Path.home() / 'kuran-kitaphanasy-kaynak' / 'sesler'
+# Must equal alertSoundVersion in lib/prayer_times/alerts/prayer_alerts.dart
+# (and pubspec.yaml's assets/sounds/vN/): the preview folder and the Android
+# channel ids change with it, because both keep a copy of the old sounds.
+VERSION = 2
 
 # (output number, source file, sha256, origin) — owner's choice 2026-12-06.
 SOUNDS = [
@@ -54,10 +58,12 @@ def main():
         path = args.source / name
         if not path.is_file() or sha256(path) != digest:
             sys.exit(f'missing or changed source: {path}')
-    folders = [ROOT / 'android/app/src/main/res/raw', ROOT / 'assets/sounds']
-    for folder in folders:
-        for old in folder.glob('wagt_ses_*.wav'):
-            old.unlink()
+    folders = [ROOT / 'android/app/src/main/res/raw',
+               ROOT / f'assets/sounds/v{VERSION}']
+    for old in [*folders[0].glob('wagt_ses_*.wav'),
+                *(ROOT / 'assets/sounds').rglob('wagt_ses_*.wav')]:
+        old.unlink()
+    folders[1].mkdir(parents=True, exist_ok=True)
     for n, name, _, origin in SOUNDS:
         for folder in folders:
             out = folder / f'wagt_ses_{n}.wav'

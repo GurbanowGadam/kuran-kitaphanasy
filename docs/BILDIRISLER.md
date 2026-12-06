@@ -52,15 +52,19 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
 - Sesler: `tools/sounds/build_notification_sounds.py` (ffmpeg) kaynakları git dışı
   `~/kuran-kitaphanasy-kaynak/sesler/`'den SHA-256 doğrulayarak okur; baştaki sessizliği
   keser, en çok 5 sn + yumuşak bitiş, −16 LUFS → 22.05 kHz mono WAV:
-  `android/app/src/main/res/raw/wagt_ses_N.wav` (kanal) + `assets/sounds/` (önizleme).
+  `android/app/src/main/res/raw/wagt_ses_N.wav` (kanal) + `assets/sounds/vK/` (önizleme).
   `res/raw/keep.xml` küçültmede korur.
   Kaynaklar: Ses 1 sahibin dosyası (kaynağı/lisansı sahipte); Ses 2
   [freesound 563312](https://freesound.org/s/563312/) "harp-motif1" (DaVince21), Ses 3
   [freesound 563355](https://freesound.org/s/563355/) "Celesta Chime" (nicholasdaryl);
   ikisi de CC0 1.0 (atıf gerekmez). Freesound'un herkese açık HQ önizleme MP3'ü kullanıldı.
-- Kanallar: Android bir kanalın sesini ilk oluşturulduğu hâliyle tutar. Ses değişince
-  `LocalPrayerNotifier.soundVersion` artırılır (kimlik `namaz_wagty_sesN_vK`); eski kimlikler
-  `retiredChannels` ile açılışta silinir.
+- Ses sürümü `alertSoundVersion` (şu an 2). Sesler değişince bu, üreticideki `VERSION` ve
+  `pubspec.yaml`'daki `assets/sounds/vK/` birlikte artırılır; çünkü iki yer eski sesi saklar:
+  - Android bir kanalın sesini ilk oluşturulduğu hâliyle tutar → kanal kimliği
+    `namaz_wagty_sesN_vK`; eski kimlikler `retiredChannels` ile açılışta silinir.
+  - just_audio önizlemede çaldığı her asset'in kopyasını yoluna göre önbellekte tutar ve
+    yenilemez → önizleme yolu `assets/sounds/vK/…`. (2026-12-06 sahip telefonda önizlemede
+    eski yer tutucu sesleri duydu; sebep buydu.)
 - Android: izinler ve alıcılar için bkz. `docs/PRIVACY.md`; Gradle'da core library desugaring.
   Bildirim ikonu `res/drawable/ic_stat_wagt.xml` (hilal + yıldız, tek renk).
 - Testler: `prayer_alerts_domain_test.dart`, `prayer_alerts_test.dart` (sahte bildirimci),
