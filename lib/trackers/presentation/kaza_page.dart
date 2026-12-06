@@ -419,13 +419,17 @@ class _KazaPageState extends State<KazaPage> {
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) => setState(
                     () => picked =
-                        (d.localPosition.dx / box.maxWidth * (kazaHistoryDays - 1))
+                        (d.localPosition.dx /
+                                box.maxWidth *
+                                (kazaHistoryDays - 1))
                             .round()
                             .clamp(0, kazaHistoryDays - 1),
                   ),
                   onHorizontalDragUpdate: (d) => setState(
                     () => picked =
-                        (d.localPosition.dx / box.maxWidth * (kazaHistoryDays - 1))
+                        (d.localPosition.dx /
+                                box.maxWidth *
+                                (kazaHistoryDays - 1))
                             .round()
                             .clamp(0, kazaHistoryDays - 1),
                   ),
@@ -504,13 +508,11 @@ class _KazaPageState extends State<KazaPage> {
             ),
             if (kaza.today(row.day) > 0) ...[
               const SizedBox(width: Gap.s),
-              Flexible(
-                child: Text(
-                  'Jemi: ${kaza.today(row.day)}',
-                  textAlign: TextAlign.end,
-                  style: context.text.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              // Short on purpose, so it stays at the right edge.
+              Text(
+                'Jemi: ${kaza.today(row.day)}',
+                style: context.text.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ],
