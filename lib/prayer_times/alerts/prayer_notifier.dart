@@ -58,7 +58,23 @@ class LocalPrayerNotifier implements PrayerNotifier {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
-  static String channelId(AlertSound s) => 'namaz_wagty_${s.name}';
+  /// Bumped whenever the bundled sounds change: Android keeps a channel's
+  /// first sound, so new sounds need new channel ids.
+  static const soundVersion = 2;
+
+  static String channelId(AlertSound s) => s.file == null
+      ? 'namaz_wagty_${s.name}'
+      : 'namaz_wagty_${s.name}_v$soundVersion';
+
+  /// Channels of the earlier placeholder sounds (Ses 1–5), deleted at start
+  /// so the phone's notification settings list only live channels.
+  static const retiredChannels = [
+    'namaz_wagty_ses1',
+    'namaz_wagty_ses2',
+    'namaz_wagty_ses3',
+    'namaz_wagty_ses4',
+    'namaz_wagty_ses5',
+  ];
 
   /// Silent channel of the pinned "next time" line.
   static const pinnedChannel = AndroidNotificationChannel(
@@ -129,6 +145,9 @@ class LocalPrayerNotifier implements PrayerNotifier {
       }
     }
     await _android?.createNotificationChannel(pinnedChannel);
+    for (final id in retiredChannels) {
+      await _android?.deleteNotificationChannel(channelId: id);
+    }
     _ready = true;
   }
 

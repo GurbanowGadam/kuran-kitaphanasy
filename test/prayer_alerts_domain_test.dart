@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_alerts.dart';
+import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_notifier.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
 
 void main() {
@@ -127,7 +128,7 @@ void main() {
     // Öýle's own settings do not apply on Friday; Juma off = silence.
     s = s.update(
       PrayerTime.oyle,
-      s.of(PrayerTime.oyle).copyWith(atSound: AlertSound.ses5),
+      s.of(PrayerTime.oyle).copyWith(atSound: AlertSound.ses3),
     );
     s = s.copyWith(juma: s.juma.copyWith(enabled: false));
     noon = planPrayerAlerts(
@@ -148,7 +149,7 @@ void main() {
     expect(thursday.any((a) => a.juma), isFalse);
     expect(
       thursday.where((a) => a.time == PrayerTime.oyle).map((a) => a.sound),
-      contains(AlertSound.ses5),
+      contains(AlertSound.ses3),
     );
   });
 
@@ -226,7 +227,7 @@ void main() {
       PrayerTime.agsam,
       const PrayerAlert(
         enabled: true,
-        atSound: AlertSound.ses4,
+        atSound: AlertSound.ses2,
         beforeSound: AlertSound.silent,
         beforeMinutes: 15,
       ),
@@ -300,6 +301,53 @@ void main() {
       expect(old.toJson()['version'], 3);
     },
   );
+
+  test('three bundled sounds; removed Ses 4–5 fall back to the system', () {
+    expect(AlertSound.short, [
+      AlertSound.ses1,
+      AlertSound.ses2,
+      AlertSound.ses3,
+    ]);
+    for (final s in AlertSound.short) {
+      for (final dir in ['assets/sounds', 'android/app/src/main/res/raw']) {
+        expect(File('$dir/${s.file}.wav').existsSync(), isTrue, reason: dir);
+      }
+    }
+    expect(File('assets/sounds/wagt_ses_4.wav').existsSync(), isFalse);
+    final old = PrayerAlertSettings.fromJson({
+      'version': 3,
+      'alerts': {
+        'oyle': {
+          'enabled': true,
+          'at': 'ses5',
+          'before': 'ses4',
+          'minutes': 20,
+        },
+        'agsam': {
+          'enabled': true,
+          'at': 'ses2',
+          'before': 'off',
+          'minutes': 30,
+        },
+      },
+    });
+    expect(old.of(PrayerTime.oyle).atSound, AlertSound.system);
+    expect(old.of(PrayerTime.oyle).beforeSound, AlertSound.system);
+    expect(old.of(PrayerTime.oyle).beforeMinutes, 20);
+    expect(old.of(PrayerTime.agsam).atSound, AlertSound.ses2);
+    // New sounds need new Android channels (a channel's sound is cached).
+    expect(
+      LocalPrayerNotifier.channelId(AlertSound.ses1),
+      'namaz_wagty_ses1_v2',
+    );
+    expect(
+      LocalPrayerNotifier.channelId(AlertSound.system),
+      'namaz_wagty_system',
+    );
+    expect(LocalPrayerNotifier.retiredChannels, [
+      for (var n = 1; n <= 5; n++) 'namaz_wagty_ses$n',
+    ]);
+  });
 
   test('older Friday switches become the Juma row', () {
     final quiet = PrayerAlertSettings.fromJson({

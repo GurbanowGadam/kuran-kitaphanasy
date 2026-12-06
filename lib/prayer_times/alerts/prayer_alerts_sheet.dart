@@ -18,11 +18,9 @@ const prayerTimeIcons = {
 
 /// Lengths of the bundled short sounds (tools/sounds/…).
 const _soundLength = {
-  AlertSound.ses1: '0:02',
-  AlertSound.ses2: '0:03',
-  AlertSound.ses3: '0:02',
-  AlertSound.ses4: '0:02',
-  AlertSound.ses5: '0:04',
+  AlertSound.ses1: '0:04',
+  AlertSound.ses2: '0:04',
+  AlertSound.ses3: '0:05',
 };
 
 /// List padding that keeps the last lines above the phone's navigation bar

@@ -356,7 +356,7 @@ void main() {
     await t.drag(picker, const Offset(0, -2000));
     await t.pumpAndSettle();
     expect(
-      t.getBottomLeft(find.byKey(const Key('sound-ses5'))).dy,
+      t.getBottomLeft(find.byKey(const Key('sound-ses3'))).dy,
       lessThanOrEqualTo(screen - 48),
     );
   });

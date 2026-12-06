@@ -10,7 +10,10 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
 - Her vakit (7'si): aç/kapa düğmesi; açılınca "Bu gün 13:30 · öňünden 13:00",
   **Wagt girende** sesi, **Wagtyndan öň** sesi, **Näçe minut öň** (5–120, 5'er).
 - Ses seçenekleri: Öçük (bu uyarı gelmez) · Sessiz (bildirim gelir, ses yok) · Ulgam sesi ·
-  Ses 1–5 (dinlenebilir; seçim anında kaydedilir, sayfa açık kalır).
+  Ses 1–3 (dinlenebilir; seçim anında kaydedilir, sayfa açık kalır).
+  Sahip seçimi (2026-12-06): Ses 1 = sahibin verdiği `ses_1.mp3`, Ses 2 = arp motifi,
+  Ses 3 = celesta tınısı. Eski kayıtlarda kalan Ses 4–5 "Ulgam sesi"ne düşer.
+  TARİHSEL: 2026-11-30–12-06 arası Ses 1–5 sentezlenmiş yer tutucu tonlardı.
 - Varsayılan (sahip, 2026-11-30): Ertir, Öýle, Ikindi, Agşam, Ýassy açık; **vaktinde ve
   30 dakika önce**, ikisi de Ulgam sesi. Agyz beklemek ve Gün dogýar kapalı.
   Ayar şeması sürüm 2: sürüm 1 kayıtlarında hiç dokunulmamış (eski varsayılana eşit) satırlar
@@ -46,10 +49,18 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   yüklenmez). İl, namaz kartındaki seçimdir; değişince yeniden planlanır.
 - 14 gün × en fazla 14 uyarı + cuma ≈ 200 alarm (Android sınırı 500). Uygulama 14 günden uzun
   açılmazsa uyarılar biter — bilinen sınır (arka plan görevi eklenmedi).
-- Sesler: `tools/sounds/make_notification_sounds.py` ile sentezlenen özgün tonlar →
+- Sesler: `tools/sounds/build_notification_sounds.py` (ffmpeg) kaynakları git dışı
+  `~/kuran-kitaphanasy-kaynak/sesler/`'den SHA-256 doğrulayarak okur; baştaki sessizliği
+  keser, en çok 5 sn + yumuşak bitiş, −16 LUFS → 22.05 kHz mono WAV:
   `android/app/src/main/res/raw/wagt_ses_N.wav` (kanal) + `assets/sounds/` (önizleme).
-  `res/raw/keep.xml` küçültmede korur. Sahip kendi seslerini verince aynı adlarla değiştirilir
-  (kanal sesleri değişirse kanal kimliği de değişmeli: Android eski kanalı önbelleğe alır).
+  `res/raw/keep.xml` küçültmede korur.
+  Kaynaklar: Ses 1 sahibin dosyası (kaynağı/lisansı sahipte); Ses 2
+  [freesound 563312](https://freesound.org/s/563312/) "harp-motif1" (DaVince21), Ses 3
+  [freesound 563355](https://freesound.org/s/563355/) "Celesta Chime" (nicholasdaryl);
+  ikisi de CC0 1.0 (atıf gerekmez). Freesound'un herkese açık HQ önizleme MP3'ü kullanıldı.
+- Kanallar: Android bir kanalın sesini ilk oluşturulduğu hâliyle tutar. Ses değişince
+  `LocalPrayerNotifier.soundVersion` artırılır (kimlik `namaz_wagty_sesN_vK`); eski kimlikler
+  `retiredChannels` ile açılışta silinir.
 - Android: izinler ve alıcılar için bkz. `docs/PRIVACY.md`; Gradle'da core library desugaring.
   Bildirim ikonu `res/drawable/ic_stat_wagt.xml` (hilal + yıldız, tek renk).
 - Testler: `prayer_alerts_domain_test.dart`, `prayer_alerts_test.dart` (sahte bildirimci),
@@ -59,5 +70,5 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
 
 - Gerçek cihazda doğrulanacak: izin penceresi, tam zamanlı alarm izni ekranı, seslerin
   bildirimde çalması, telefon yeniden başlayınca uyarıların kalması.
-- Sahibin vereceği bildirim sesleri.
+- Ses 1'in (`ses_1.mp3`) kaynağı ve lisansı belgelenmedi — sahipten öğrenilecek.
 - iOS: yapılandırılmadı (uygulama Android odaklı).

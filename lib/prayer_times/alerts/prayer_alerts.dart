@@ -11,16 +11,16 @@ enum AlertSound {
   system('Ulgam sesi', 'Telefonyň adaty bildiriş sesi'),
   ses1('Ses 1', null),
   ses2('Ses 2', null),
-  ses3('Ses 3', null),
-  ses4('Ses 4', null),
-  ses5('Ses 5', null);
+  ses3('Ses 3', null);
 
   const AlertSound(this.label, this.description);
   final String label;
   final String? description;
 
-  /// The bundled short sounds (placeholders until the owner's sounds).
-  static const short = [ses1, ses2, ses3, ses4, ses5];
+  /// The bundled short sounds, chosen by the owner 2026-12-06
+  /// (tools/sounds/build_notification_sounds.py). Saved settings that still
+  /// name the removed Ses 4–5 fall back to the default sound.
+  static const short = [ses1, ses2, ses3];
 
   /// Raw resource / asset base name of a short sound.
   String? get file => short.contains(this) ? 'wagt_ses_${index - 2}' : null;
