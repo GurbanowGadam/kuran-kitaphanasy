@@ -8,9 +8,12 @@ Material'da karşılığı olmadığı için çizilmiş boncuk halkası + püsk�
 
 ## Davranış
 
-- Zikir seçimi (çipler): Subhanalla, Elhamdulilla, Allahu ekber, La ilaha illalla,
-  Estagfirulla, Salawat, Erkin sanaw. Her zikrin sayısı ve tur sayısı ayrı tutulur.
-- Seçili zikrin Arapçası (DiyanetAmasya fontu) ve okunuşu kartta. "Erkin sanaw"da Arapça yok.
+- 2026-12-06 (sahip isteği): üstteki zikir çipleri (Subhanalla, Elhamdulilla, Allahu ekber…)
+  ve Arapça/okunuş kartı **kaldırıldı**. Sayfada yalnız büyük boncuk, tur, hedef seçimi,
+  "Yza al" ve Bu gün/Jemi kalır. Alan modeli (`dhikrs`, kayıtlı `dhikr`) geriye uyumluluk
+  için duruyor: eski kayıtta başka zikir seçiliyse sayaç onun sayısıyla devam eder.
+- TARİHSEL (2026-11-29 – 2026-12-06): zikir çipleri ve seçili zikrin Arapçası (DiyanetAmasya)
+  vardı; her zikrin sayısı ayrı tutuluyordu.
 - Büyük yuvarlak boncuğa her dokunuş +1, hafif titreşim. Hedefe (33 / 99 / 100) ulaşınca
   güçlü titreşim, halka altın renkte parlar, sayı 0'a döner, "Tegelek" +1. `∞` = hedefsiz.
 - "Yza al" bir adım geri alır (tur başındaysa önceki tura döner). "Nola gaýtar" onay ister
@@ -29,7 +32,6 @@ Material'da karşılığı olmadığı için çizilmiş boncuk halkası + püsk�
 
 ## Açık konular (sahip onayı)
 
-- Zikirlerin Türkmen okunuşları ve Arapça yazımı sahibin kontrolünü bekliyor.
 - Uygulama içi gizlilik metni yerel verileri sayarken ("sazlamalar, okalyş ýagdaýy,
   bellikler, hasaplar we ýüklenen sesler") tesbihi ayrıca anmıyor; istenirse metin,
   `docs/PRIVACY.md` ve `site/privacy.html` birlikte güncellenmeli.

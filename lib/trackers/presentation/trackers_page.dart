@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 
 import '../data/tracker_book.dart';
 import '../domain/tracker.dart';
+import 'amount_dialog.dart';
+import 'kaza_page.dart';
 import 'tracker_editor.dart';
 
 const _weekdays = ['Du', 'Si', 'Ça', 'Pe', 'An', 'Şe', 'Ýe'];
@@ -114,13 +116,12 @@ class _TrackersPageState extends State<TrackersPage> {
     if (ok == true) book.remove(t.id);
   }
 
-  Future<void> amount(Tracker t, int item) async {
-    final result = await showDialog<int>(
-      context: context,
-      builder: (_) => _AmountDialog(tracker: t, item: item),
-    );
-    if (result != null) book.record(t.id, item, result);
-  }
+  Future<void> amount(Tracker t, int item) =>
+      askTrackerAmount(context, book, t, item);
+
+  void openKaza() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => KazaPage(book: book)));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -199,47 +200,47 @@ class _TrackersPageState extends State<TrackersPage> {
       case TrackerBookState.ready:
         break;
     }
-    if (book.trackers.isEmpty) {
-      return SingleChildScrollView(
-        key: const Key('trackers-empty'),
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.checklist_rtl_outlined,
-                size: 48,
-                color: context.colors.primary,
-              ),
-              const SizedBox(height: Gap.m),
-              Text('Entek hasap ýok.', style: context.text.titleMedium),
-              const SizedBox(height: Gap.xs),
-              Text(
-                'Kaza namazlaryny, okan kitabyňyzy, hatymy ýa-da tesbihi '
-                'yzarlamak üçin täze hasap açyň.',
-                textAlign: TextAlign.center,
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: Gap.l),
-              FilledButton.icon(
-                key: const Key('trackers-empty-add'),
-                onPressed: create,
-                icon: const Icon(Icons.add),
-                label: const Text('Täze hasap'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
     final now = book.clock();
+    final others = book.others;
     return ListView(
       padding: const EdgeInsets.all(Gap.l),
       children: [
-        for (final (i, t) in book.trackers.indexed)
+        if (book.kaza case final kaza?)
+          KazaSummaryCard(
+            key: const Key('kaza-card'),
+            kaza: kaza,
+            now: now,
+            onOpen: openKaza,
+          ),
+        const SizedBox(height: Gap.m),
+        if (others.isEmpty)
+          Padding(
+            key: const Key('trackers-empty'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Gap.l,
+              vertical: Gap.xl,
+            ),
+            child: Column(
+              children: [
+                Text(
+                  'Okan kitabyňyzy, hatymy ýa-da gündelik endikleriňizi '
+                  'yzarlamak üçin täze hasap açyň.',
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Gap.l),
+                FilledButton.tonalIcon(
+                  key: const Key('trackers-empty-add'),
+                  onPressed: create,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Täze hasap'),
+                ),
+              ],
+            ),
+          ),
+        for (final (i, t) in others.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: Gap.m),
             child: _TrackerCard(
@@ -247,7 +248,7 @@ class _TrackersPageState extends State<TrackersPage> {
               tracker: t,
               now: now,
               first: i == 0,
-              last: i == book.trackers.length - 1,
+              last: i == others.length - 1,
               onRecord: (item, n) => book.record(t.id, item, n),
               onAmount: (item) => amount(t, item),
               onToggleDay: (day) => book.update(t.toggleDay(day)),
@@ -699,64 +700,6 @@ class _TrackerCard extends StatelessWidget {
                 },
               ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Owns its text controller so it outlives the dialog's exit animation.
-class _AmountDialog extends StatefulWidget {
-  const _AmountDialog({required this.tracker, required this.item});
-  final Tracker tracker;
-  final int item;
-  @override
-  State<_AmountDialog> createState() => _AmountDialogState();
-}
-
-class _AmountDialogState extends State<_AmountDialog> {
-  final controller = TextEditingController();
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void submit(int sign) {
-    final n = int.tryParse(controller.text.trim());
-    if (n == null || n <= 0 || n > trackerMaxValue) return;
-    Navigator.pop(context, sign * n);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = widget.tracker;
-    final debt = t.kind == TrackerKind.debt;
-    final label = t.items[widget.item].label;
-    return AlertDialog(
-      title: Text(label.isEmpty ? t.name : label),
-      content: TextField(
-        key: const Key('amount-field'),
-        controller: controller,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(
-          labelText: t.unit.isEmpty ? 'San' : 'San (${t.unit})',
-        ),
-        onSubmitted: (_) => submit(1),
-      ),
-      actions: [
-        TextButton(
-          key: const Key('amount-subtract'),
-          onPressed: () => submit(-1),
-          child: Text(debt ? 'Bergä goş' : 'Aýyr'),
-        ),
-        FilledButton(
-          key: const Key('amount-add'),
-          onPressed: () => submit(1),
-          child: Text(debt ? 'Kaza edildi' : 'Goş'),
         ),
       ],
     );

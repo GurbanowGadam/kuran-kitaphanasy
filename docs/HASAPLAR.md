@@ -10,17 +10,47 @@ yerine başlıkta **+** (`tracker-add`), boş durumda ayrıca "Täze hasap" dü�
 (`trackers-empty-add`); kartlarda değer ile düğmeler aynı satırda, dar ekran/büyük
 yazıda düğmeler alt satıra kayar (`Wrap`). "Başga san" artık kalem simgesi (ipucu aynı).
 
+## Sabit "Kaza namazlary" (2026-12-06)
+
+Sahibin isteği: kaza namazı Hasaplar'ın en üstünde **sabit** durur; eklenmez, silinmez,
+taşınmaz; "Täze hasap" listesinde artık şablonu yok.
+
+- Kimlik `kaza` (`kazaTrackerId`), satırlar sabit `kazaPrayers` (Ertir…Witr). Doğrulayıcı
+  `kaza` kimlikli kaydın tam bu altı satırlı `debt` olmasını ister.
+- `withKazaFirst` yüklemede ve yedek geri yüklemede çalışır: `kaza` varsa en başa alır;
+  yoksa eski şablondan açılmış ilk kaza hasabını (aynı altı satır) **benimser** (kimliği
+  `kaza` olur, değerleri/günleri korunur); o da yoksa boş bir tane ekler (kaydı ilk
+  değişiklikte yazılır). Kaza içermeyen eski bir yedek geri yüklenirse kaza boş başlar.
+- Hasaplar'da kısa kart (`kaza-card`, dokunma `kaza-open`): Galan, çubuk, Bu gün · %.
+  Henüz sayı yoksa "Galan namazlaryňyzy giriziň".
+- Ayrıntı sayfası `KazaPage` (`lib/trackers/presentation/kaza_page.dart`):
+  özet (Galan, Kaza edilen + %, Bu gün), wagt satırları (`kaza-done-i`, `kaza-undo-i`,
+  `kaza-amount-i`), **son 30 gün** çubuk grafiği (dokun/sürükle → o günün sayısı;
+  Jemi, Günde ortaça, bu hızla tahmini bitiş günü) ve **Taryh**: her ekleme/çıkarma
+  gün başlıklı, saatli yazı satırı ("+3 kaza edildi", "1 yza alyndy",
+  "Bergä 30 goşuldy", "Bergiden 5 aýryldy"). Düzenle (`kaza-edit`) yalnız galan
+  sayıları açar (ad/birim/satır ekle-sil yok; Ýyl+Gün yardımcısı var).
+- Geçmiş (`log`) yalnız kaza hasabında tutulur; son 31 gün, en çok 2000 satır.
+  Aynı satıra 10 dakika içinde aynı türden dokunuşlar tek satırda birleşir.
+  Grafik `days` haritasından çizilir (geçmişten önceki günler de görünür).
+- Galan sayının elle değiştirilmesi (`adjustDebt`, editör, "Bergä goş") başlangıç
+  toplamını da birlikte oynatır: kaza edilen sayı ve yüzde bozulmaz, gün kaydına
+  sayılmaz.
+- Düzeltilen hata: eskiden Bergi satırında "Bergä goş" başlangıç toplamını aşınca
+  kayıt doğrulamadan geçemiyor, Hasaplar sonraki açılışta okunamıyordu. Artık
+  "yza al" düzeltmesi başlangıç toplamında durur, yeni borç `adjustDebt` ile eklenir.
+
 ## Takip türleri (`lib/trackers/domain/tracker.dart`)
 
 | Tür (`kind`) | Türkmençe | Davranış | Hazır şablon |
 | --- | --- | --- | --- |
 | `counter` | Sanagyç | Her basışta `step` kadar artar; isteğe bağlı tur hedefi; "Nola gaýtar" | — (Tesbih şablonu 2026-11-29 kaldırıldı; ayrı Tesbih sekmesi, docs/TESBIH.md. Eski sayaçlar çalışır; "Öz hasabyň" ile açılabilir) |
 | `progress` | Maksada çenli | Hedefe kadar ilerler, hedefte durur | Kitap okamak (300 sahypa), Hatym (604 sahypa) |
-| `debt` | Bergi | Birden çok satır; her satır kalan sayıdan geri sayar, başlangıç toplamı `target` | Kaza namazlary (Ertir, Öýle, Ikindi, Agşam, Ýassy, Witr) |
+| `debt` | Bergi | Birden çok satır; her satır kalan sayıdan geri sayar, başlangıç toplamı `target` | — (Kaza 2026-12-06'dan beri sabit hasap; "Öz hasabyň" ile başka bergi açılabilir) |
 | `habit` | Gündelik endik | Günde bir kez işaretlenir, ardışık gün serisi; son 7 gün düzeltilebilir | Gündelik endik |
 
 "Öz hasabyň" ile kullanıcı türü kendisi seçer. Oluşturulduktan sonra tür değişmez; ad,
-birim, hedef, adım ve satırlar düzenlenebilir. Kaza şablonunda "Ýyl (365 gün) + Gün"
+birim, hedef, adım ve satırlar düzenlenebilir. Kaza editöründe "Ýyl (365 gün) + Gün"
 yardımcı alanı her satıra aynı sayıyı yazar (yaklaşık hesap; satırlar elle düzeltilebilir).
 
 `days` haritası gün başına olumlu etkinliği tutar (okunan sayfa, kaza edilen namaz,
@@ -30,8 +60,10 @@ tesbih sayısı, alışkanlık için 1). "Bu gün" ve seri buradan hesaplanır. 
 ## Depolama ve fail-closed
 
 - Anahtar: SharedPreferences `kuran_kitaphanasy.trackers`, JSON zarfı
-  `{"format": "kuran-kitaphanasy-hasaplar", "version": 1, "trackers": [...]}`.
+  `{"format": "kuran-kitaphanasy-hasaplar", "version": 2, "trackers": [...]}`.
   **Anahtar ve `format` değişmemeli**; şema değişirse `version` artırılıp göç yazılır.
+  Sürüm 2 (2026-12-06) her hasaba `log` ekledi (yalnız kazada dolu); sürüm 1 verisi
+  `log` olmadan okunur (sürüm 1'de `log` alanı reddedilir).
 - `decodeTrackers` katıdır: bilinmeyen tür, aralık dışı sayı, hedefi aşan değer,
   tekrarlanan kimlik, geçersiz gün anahtarı → `FormatException`.
 - Okuma hatasında `TrackerBook` salt okunur kalır: kayıt **üzerine yazılmaz**,

@@ -52,6 +52,9 @@ class _TrackerEditorState extends State<TrackerEditor> {
   String? rowsError;
 
   bool get creating => widget.existing == null;
+
+  /// The pinned kaza tracker: only the remaining counts change.
+  bool get fixed => widget.existing?.isKaza ?? false;
   bool get custom => creating && widget.template == null;
 
   @override
@@ -146,6 +149,7 @@ class _TrackerEditorState extends State<TrackerEditor> {
           : 1,
       items: items,
       days: e?.days ?? const {},
+      log: e?.log ?? const [],
       createdAt: e?.createdAt ?? widget.createdAt,
     );
     // The form validated every field; this is a last fail-closed guard.
@@ -187,7 +191,13 @@ class _TrackerEditorState extends State<TrackerEditor> {
     final gap = const SizedBox(height: 12);
     return Scaffold(
       appBar: AppBar(
-        title: Text(creating ? 'Täze hasap' : 'Hasaby üýtget'),
+        title: Text(
+          fixed
+              ? 'Galan kaza namazlary'
+              : creating
+              ? 'Täze hasap'
+              : 'Hasaby üýtget',
+        ),
         actions: [
           TextButton(
             key: const Key('editor-save'),
@@ -202,15 +212,16 @@ class _TrackerEditorState extends State<TrackerEditor> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              TextFormField(
-                key: const Key('editor-name'),
-                controller: name,
-                maxLength: trackerMaxNameLength,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: field('Ady'),
-                validator: (t) =>
-                    (t ?? '').trim().isEmpty ? 'Adyny giriziň' : null,
-              ),
+              if (!fixed)
+                TextFormField(
+                  key: const Key('editor-name'),
+                  controller: name,
+                  maxLength: trackerMaxNameLength,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: field('Ady'),
+                  validator: (t) =>
+                      (t ?? '').trim().isEmpty ? 'Adyny giriziň' : null,
+                ),
               if (custom) ...[
                 DropdownButtonFormField<TrackerKind>(
                   key: const Key('editor-kind'),
@@ -238,7 +249,7 @@ class _TrackerEditorState extends State<TrackerEditor> {
                 }, style: Theme.of(context).textTheme.bodySmall),
                 gap,
               ],
-              if (kind != TrackerKind.habit) ...[
+              if (kind != TrackerKind.habit && !fixed) ...[
                 TextFormField(
                   key: const Key('editor-unit'),
                   controller: unit,
@@ -300,8 +311,10 @@ class _TrackerEditorState extends State<TrackerEditor> {
   }
 
   List<Widget> debtFields(BuildContext context) => [
-    const SizedBox(height: 8),
-    Text('Galan bergiler', style: Theme.of(context).textTheme.titleSmall),
+    if (!fixed) ...[
+      const SizedBox(height: 8),
+      Text('Galan bergiler', style: Theme.of(context).textTheme.titleSmall),
+    ],
     const SizedBox(height: 4),
     Text(
       'Näçe gün kaza galan bolsa, ýyl we gün giriziň: her setire şol san ýazylar.',
@@ -348,6 +361,7 @@ class _TrackerEditorState extends State<TrackerEditor> {
             child: TextFormField(
               key: Key('editor-item-label-$i'),
               controller: r.label,
+              readOnly: fixed,
               maxLength: trackerMaxNameLength,
               decoration: field('Setir'),
               validator: (t) =>
@@ -359,12 +373,13 @@ class _TrackerEditorState extends State<TrackerEditor> {
             flex: 2,
             child: numberField('editor-item-value-$i', r.value, 'Galan'),
           ),
-          IconButton(
-            key: Key('editor-item-remove-$i'),
-            tooltip: 'Setiri aýyr',
-            onPressed: () => setState(() => rows.removeAt(i).dispose()),
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
+          if (!fixed)
+            IconButton(
+              key: Key('editor-item-remove-$i'),
+              tooltip: 'Setiri aýyr',
+              onPressed: () => setState(() => rows.removeAt(i).dispose()),
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
         ],
       ),
     if (rowsError != null)
@@ -373,7 +388,7 @@ class _TrackerEditorState extends State<TrackerEditor> {
         key: const Key('editor-rows-error'),
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
-    if (rows.length < trackerMaxItems)
+    if (rows.length < trackerMaxItems && !fixed)
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(

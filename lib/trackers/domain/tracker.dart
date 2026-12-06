@@ -4,6 +4,8 @@
 /// replaces the user's numbers.
 library;
 
+import 'dart:math' as math;
+
 enum TrackerKind {
   /// Count up, optional round target (tesbih).
   counter('counter', 'Sanagyç'),
@@ -65,6 +67,67 @@ String dayKey(DateTime d) =>
 
 final _dayPattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
+/// What happened to a row of the kaza tracker.
+enum TrackerEventKind {
+  /// [TrackerEvent.amount] prayers were made up.
+  done('done'),
+
+  /// A made-up mark was taken back (correction).
+  undo('undo'),
+
+  /// The remaining debt itself changed (signed): new debt added, or the
+  /// user corrected their count without making prayers up.
+  debt('debt');
+
+  const TrackerEventKind(this.id);
+  final String id;
+
+  static TrackerEventKind? byId(Object? id) {
+    for (final k in values) {
+      if (k.id == id) return k;
+    }
+    return null;
+  }
+}
+
+/// One line of the kaza history.
+class TrackerEvent {
+  const TrackerEvent({
+    required this.at,
+    required this.item,
+    required this.kind,
+    required this.amount,
+  });
+
+  /// Local time, milliseconds since epoch.
+  final int at;
+  final int item;
+  final TrackerEventKind kind;
+
+  /// done/undo: positive count · debt: signed change of the remaining count.
+  final int amount;
+
+  DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
+
+  Map<String, dynamic> toJson() => {
+    'at': at,
+    'item': item,
+    'kind': kind.id,
+    'amount': amount,
+  };
+}
+
+/// The pinned kaza tracker: always present, first, never deleted.
+const kazaTrackerId = 'kaza';
+const kazaTrackerName = 'Kaza namazlary';
+
+/// History kept for the kaza tracker (the detail page shows 30 days).
+const trackerLogDays = 31;
+const trackerMaxLog = 2000;
+
+/// Taps on the same row within this window become one history line.
+const trackerLogMerge = Duration(minutes: 10);
+
 class Tracker {
   const Tracker({
     required this.id,
@@ -74,8 +137,21 @@ class Tracker {
     this.step = 1,
     this.items = const [],
     this.days = const {},
+    this.log = const [],
     this.createdAt = 0,
   });
+
+  /// A fresh, empty kaza tracker (the user enters their counts).
+  factory Tracker.kaza(DateTime now) => Tracker(
+    id: kazaTrackerId,
+    name: kazaTrackerName,
+    kind: TrackerKind.debt,
+    unit: 'namaz',
+    items: [
+      for (final p in kazaPrayers) TrackerItem(label: p, value: 0, target: 0),
+    ],
+    createdAt: now.millisecondsSinceEpoch,
+  );
 
   final String id, name, unit;
   final TrackerKind kind;
@@ -86,22 +162,87 @@ class Tracker {
   /// for a done habit). Drives "Bu gün" and the streak.
   final Map<String, int> days;
 
+  /// Kaza only: what was made up, taken back or added, oldest first, for
+  /// the last [trackerLogDays] days.
+  final List<TrackerEvent> log;
+
+  bool get isKaza => id == kazaTrackerId;
+
   Tracker copyWith({
+    String? id,
     String? name,
     String? unit,
     int? step,
     List<TrackerItem>? items,
     Map<String, int>? days,
+    List<TrackerEvent>? log,
   }) => Tracker(
-    id: id,
+    id: id ?? this.id,
     name: name ?? this.name,
     kind: kind,
     unit: unit ?? this.unit,
     step: step ?? this.step,
     items: items ?? this.items,
     days: days ?? this.days,
+    log: log ?? this.log,
     createdAt: createdAt,
   );
+
+  /// Appends to the kaza history, merging repeated taps on the same row and
+  /// dropping lines older than [trackerLogDays].
+  List<TrackerEvent> _history(
+    int item,
+    TrackerEventKind kind,
+    int amount,
+    DateTime now,
+  ) {
+    if (!isKaza || amount == 0) return log;
+    final today = DateTime(now.year, now.month, now.day);
+    final oldest = DateTime(
+      today.year,
+      today.month,
+      today.day - trackerLogDays + 1,
+    ).millisecondsSinceEpoch;
+    final next = [
+      for (final e in log)
+        if (e.at >= oldest) e,
+    ];
+    final at = now.millisecondsSinceEpoch;
+    final last = next.isEmpty ? null : next.last;
+    if (last != null &&
+        last.item == item &&
+        last.kind == kind &&
+        last.amount.sign == amount.sign &&
+        dayKey(last.time) == dayKey(now) &&
+        at - last.at <= trackerLogMerge.inMilliseconds &&
+        at >= last.at) {
+      final merged = (last.amount + amount).clamp(
+        -trackerMaxValue,
+        trackerMaxValue,
+      );
+      next[next.length - 1] = TrackerEvent(
+        at: at,
+        item: item,
+        kind: kind,
+        amount: merged,
+      );
+    } else {
+      next.add(TrackerEvent(at: at, item: item, kind: kind, amount: amount));
+    }
+    while (next.length > trackerMaxLog) {
+      next.removeAt(0);
+    }
+    return List.unmodifiable(next);
+  }
+
+  /// Sum of [days] over the [count] local days ending with [now].
+  int lastDays(DateTime now, int count) {
+    var sum = 0;
+    for (var i = 0; i < count; i++) {
+      sum += days[dayKey(DateTime(now.year, now.month, now.day - i))] ?? 0;
+    }
+    return sum;
+  }
 
   int today(DateTime now) => days[dayKey(now)] ?? 0;
 
@@ -168,7 +309,12 @@ class Tracker {
       case TrackerKind.progress:
         next = (current.value + amount).clamp(0, current.target ?? 0);
       case TrackerKind.debt:
-        next = (current.value - amount).clamp(0, trackerMaxValue);
+        // A correction only gives back what was made up; new debt goes
+        // through [adjustDebt].
+        next = (current.value - amount).clamp(
+          0,
+          math.max(current.value, current.target ?? 0),
+        );
       case TrackerKind.habit:
         return this;
     }
@@ -182,7 +328,50 @@ class Tracker {
           i == item ? current.copyWith(value: next) : items[i],
       ],
       days: _logged(applied, now),
+      log: kind == TrackerKind.debt
+          ? _history(
+              item,
+              applied > 0 ? TrackerEventKind.done : TrackerEventKind.undo,
+              applied.abs(),
+              now,
+            )
+          : log,
     );
+  }
+
+  /// Debt only: changes [item]'s remaining count by [delta] without counting
+  /// it as made up (new debt, or the user's own correction). The initial
+  /// total moves with it, so the made-up count and progress stay true.
+  Tracker adjustDebt(int item, int delta, DateTime now) {
+    if (kind != TrackerKind.debt || item < 0 || item >= items.length) {
+      return this;
+    }
+    final current = items[item];
+    final value = (current.value + delta).clamp(0, trackerMaxValue);
+    final applied = value - current.value;
+    if (applied == 0) return this;
+    final target = ((current.target ?? current.value) + applied).clamp(
+      value,
+      trackerMaxValue,
+    );
+    return copyWith(
+      items: [
+        for (var i = 0; i < items.length; i++)
+          i == item
+              ? TrackerItem(label: current.label, value: value, target: target)
+              : items[i],
+      ],
+      log: _history(item, TrackerEventKind.debt, applied, now),
+    );
+  }
+
+  /// Debt only: sets every row's remaining count (editor), see [adjustDebt].
+  Tracker withRemaining(List<int> values, DateTime now) {
+    var t = this;
+    for (var i = 0; i < values.length && i < items.length; i++) {
+      t = t.adjustDebt(i, values[i] - t.items[i].value, now);
+    }
+    return t;
   }
 
   /// Habit only: marks or unmarks [now]'s day.
@@ -208,6 +397,7 @@ class Tracker {
     'createdAt': createdAt,
     'items': [for (final i in items) i.toJson()],
     'days': days,
+    'log': [for (final e in log) e.toJson()],
   };
 
   /// Null when this tracker is not internally consistent.
@@ -249,6 +439,27 @@ class Tracker {
         return 'days';
       }
     }
+    if (t.isKaza &&
+        (t.kind != TrackerKind.debt ||
+            t.items.length != kazaPrayers.length ||
+            [
+              for (var i = 0; i < kazaPrayers.length; i++)
+                t.items[i].label == kazaPrayers[i],
+            ].contains(false))) {
+      return 'kaza';
+    }
+    if (t.log.isNotEmpty && !t.isKaza) return 'log';
+    if (t.log.length > trackerMaxLog) return 'log';
+    for (final e in t.log) {
+      final ok = switch (e.kind) {
+        TrackerEventKind.done ||
+        TrackerEventKind.undo => okInt(e.amount) && e.amount > 0,
+        TrackerEventKind.debt => e.amount != 0 && okInt(e.amount.abs()),
+      };
+      if (!ok || e.at < 0 || e.item < 0 || e.item >= t.items.length) {
+        return 'log';
+      }
+    }
     return null;
   }
 
@@ -263,7 +474,28 @@ class Tracker {
     return days;
   }
 
-  static Tracker fromJson(Object? json) {
+  static List<TrackerEvent> _log(Object? raw) {
+    if (raw == null) return const [];
+    if (raw is! List) throw const FormatException('log');
+    return [
+      for (final e in raw)
+        if (e is Map &&
+            e['at'] is int &&
+            e['item'] is int &&
+            e['amount'] is int &&
+            TrackerEventKind.byId(e['kind']) != null)
+          TrackerEvent(
+            at: e['at'] as int,
+            item: e['item'] as int,
+            kind: TrackerEventKind.byId(e['kind'])!,
+            amount: e['amount'] as int,
+          )
+        else
+          throw const FormatException('log entry'),
+    ];
+  }
+
+  static Tracker fromJson(Object? json, {int version = trackerSchemaVersion}) {
     if (json is! Map) throw const FormatException('tracker');
     T field<T>(String key) {
       final v = json[key];
@@ -297,6 +529,12 @@ class Tracker {
             throw const FormatException('item'),
       ],
       days: _days(rawDays),
+      // Version 1 had no history; version 2 always writes it.
+      log: version == 1
+          ? (json.containsKey('log')
+                ? throw const FormatException('log')
+                : const [])
+          : _log(json['log'] ?? (throw const FormatException('log'))),
     );
     final issue = problem(tracker);
     if (issue != null) throw FormatException(issue);
@@ -304,7 +542,8 @@ class Tracker {
   }
 }
 
-const trackerSchemaVersion = 1;
+/// 2: kaza history (`log`). Version 1 data is read as having none.
+const trackerSchemaVersion = 2;
 const trackerFormat = 'kuran-kitaphanasy-hasaplar';
 
 Map<String, dynamic> encodeTrackers(List<Tracker> trackers) => {
@@ -317,11 +556,15 @@ Map<String, dynamic> encodeTrackers(List<Tracker> trackers) => {
 List<Tracker> decodeTrackers(Object? json) {
   if (json is! Map ||
       json['format'] != trackerFormat ||
-      json['version'] != trackerSchemaVersion ||
+      (json['version'] != 1 && json['version'] != trackerSchemaVersion) ||
       json['trackers'] is! List) {
     throw const FormatException('envelope');
   }
-  final list = [for (final t in json['trackers'] as List) Tracker.fromJson(t)];
+  final version = json['version'] as int;
+  final list = [
+    for (final t in json['trackers'] as List)
+      Tracker.fromJson(t, version: version),
+  ];
   if (list.map((t) => t.id).toSet().length != list.length) {
     throw const FormatException('duplicate id');
   }
@@ -330,6 +573,29 @@ List<Tracker> decodeTrackers(Object? json) {
 
 /// Prayer rows for a kaza namaz tracker (Hanafi: witr is made up too).
 const kazaPrayers = ['Ertir', 'Öýle', 'Ikindi', 'Agşam', 'Ýassy', 'Witr'];
+
+/// Puts the pinned kaza tracker first, adopting a kaza tracker made from the
+/// old template (same six rows) or adding an empty one.
+List<Tracker> withKazaFirst(List<Tracker> list, DateTime now) {
+  var kaza = list.where((t) => t.isKaza).firstOrNull;
+  var rest = [
+    for (final t in list)
+      if (!t.isKaza) t,
+  ];
+  if (kaza == null) {
+    final legacy = rest.indexWhere(
+      (t) =>
+          t.kind == TrackerKind.debt &&
+          t.items.map((i) => i.label).join('|') == kazaPrayers.join('|'),
+    );
+    if (legacy >= 0) {
+      kaza = rest
+          .removeAt(legacy)
+          .copyWith(id: kazaTrackerId, name: kazaTrackerName);
+    }
+  }
+  return [kaza ?? Tracker.kaza(now), ...rest];
+}
 
 /// Ready-made starting points; every field stays editable.
 class TrackerTemplate {
@@ -353,15 +619,6 @@ class TrackerTemplate {
 }
 
 const trackerTemplates = [
-  TrackerTemplate(
-    key: 'kaza',
-    title: 'Kaza namazlary',
-    description: 'Her wagt üçin galan namazlar; okanyňyzda azalýar.',
-    kind: TrackerKind.debt,
-    name: 'Kaza namazlary',
-    unit: 'namaz',
-    labels: kazaPrayers,
-  ),
   TrackerTemplate(
     key: 'book',
     title: 'Kitap okamak',

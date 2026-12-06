@@ -35,8 +35,18 @@ Future<void> save(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-Tracker only(MemoryTrackerStore s) =>
-    decodeTrackers(jsonDecode(s.value!)).single;
+List<Tracker> saved(MemoryTrackerStore s) =>
+    decodeTrackers(jsonDecode(s.value!));
+
+/// The single tracker besides the pinned kaza.
+Tracker only(MemoryTrackerStore s) => saved(s).where((t) => !t.isKaza).single;
+
+Tracker kazaOf(MemoryTrackerStore s) => saved(s).firstWhere((t) => t.isKaza);
+
+Future<void> openKaza(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('kaza-open')));
+  await t.pumpAndSettle();
+}
 
 String valueText(WidgetTester t, String id) {
   final w = t.widget(find.byKey(Key('tracker-value-$id')));
@@ -93,36 +103,170 @@ void main() {
     },
   );
 
-  testWidgets('kaza template fills every prayer and counts down', (t) async {
+  testWidgets('kaza is pinned first, not a template, and cannot be deleted', (
+    t,
+  ) async {
     final store = await openTrackers(t);
-    await chooseTemplate(t, 'kaza');
-    expect(find.byKey(const Key('editor-item-label-0')), findsOneWidget);
+    expect(find.byKey(const Key('kaza-card')), findsOneWidget);
+    expect(valueText(t, 'kaza'), 'Galan namazlaryňyzy giriziň');
+    // Other trackers still start from the hint below the pinned card.
+    expect(find.byKey(const Key('trackers-empty')), findsOneWidget);
+    await t.tap(find.byKey(const Key('tracker-add')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('template-kaza')), findsNothing);
+    expect(trackerTemplates.map((t) => t.key), isNot(contains('kaza')));
+    await t.tap(find.byKey(const Key('template-habit')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('editor-name')), 'Oraza');
+    await save(t);
+    final id = only(store).id;
+    // The new tracker sits below kaza and cannot be moved above it.
+    expect(
+      t.getTopLeft(find.byKey(const Key('kaza-card'))).dy,
+      lessThan(t.getTopLeft(find.byKey(Key('tracker-$id'))).dy),
+    );
+    await t.tap(find.byKey(Key('tracker-menu-$id')));
+    await t.pumpAndSettle();
+    expect(find.text('Ýokary süýşür'), findsNothing);
+    await t.tapAt(Offset.zero);
+    await t.pumpAndSettle();
+    expect(saved(store).first.id, kazaTrackerId);
+    expect(find.byKey(const Key('tracker-menu-kaza')), findsNothing);
+  });
+
+  testWidgets('kaza detail: set up, make up, history and 30-day chart', (
+    t,
+  ) async {
+    final store = await openTrackers(t);
+    await openKaza(t);
+    await t.scrollUntilVisible(
+      find.byKey(const Key('kaza-history-empty')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.scrollUntilVisible(
+      find.byKey(const Key('kaza-setup')),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(find.byKey(const Key('kaza-setup')));
+    await t.pumpAndSettle();
+    // Fixed rows: no name, no adding or removing prayers.
+    expect(find.byKey(const Key('editor-name')), findsNothing);
+    expect(find.byKey(const Key('editor-item-add')), findsNothing);
+    expect(find.byKey(const Key('editor-item-remove-0')), findsNothing);
     await t.enterText(find.byKey(const Key('editor-years')), '1');
     await t.enterText(find.byKey(const Key('editor-days')), '10');
     await t.tap(find.byKey(const Key('editor-fill')));
     await t.pumpAndSettle();
     await save(t);
-    var k = only(store);
-    expect(k.kind, TrackerKind.debt);
+    var k = kazaOf(store);
     expect(k.items.map((i) => i.label), kazaPrayers);
     expect(k.items.every((i) => i.value == 375 && i.target == 375), isTrue);
+    expect(k.log.map((e) => (e.kind, e.amount)), [
+      for (var i = 0; i < 6; i++) (TrackerEventKind.debt, 375),
+    ]);
 
-    await t.tap(find.byKey(Key('tracker-done-${k.id}-0')));
+    await t.tap(find.byKey(const Key('kaza-done-0')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(Key('tracker-done-${k.id}-0')));
-    await t.tap(find.byKey(Key('tracker-undo-${k.id}-0')));
+    await t.tap(find.byKey(const Key('kaza-done-0')));
+    await t.tap(find.byKey(const Key('kaza-undo-0')));
     await t.pumpAndSettle();
-    expect(valueText(t, k.id), 'Galan: 2249 namaz');
     // Several at once through the amount dialog.
-    await t.tap(find.byKey(Key('tracker-amount-${k.id}-1')));
+    await t.tap(find.byKey(const Key('kaza-amount-1')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('amount-field')), '5');
     await t.tap(find.byKey(const Key('amount-add')));
     await t.pumpAndSettle();
-    expect(find.text('Bu gün: 6 · Tamamlanan: 0%'), findsOneWidget);
-    k = only(store);
+    // New debt raises the remaining count without touching progress.
+    await t.tap(find.byKey(const Key('kaza-amount-2')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('amount-field')), '4');
+    await t.tap(find.byKey(const Key('amount-subtract')));
+    await t.pumpAndSettle();
+
+    k = kazaOf(store);
     expect(k.items[0].value, 374);
     expect(k.items[1].value, 370);
+    expect(k.items[2].value, 379);
+    expect(k.items[2].target, 379);
+    expect(k.today(DateTime.now()), 6);
+    expect(
+      t.widget<Text>(find.byKey(const Key('kaza-done-total'))).data,
+      'Kaza edilen: 6 (0%)',
+    );
+    expect(
+      t.widget<Text>(find.byKey(const Key('kaza-30-total'))).data,
+      'Jemi: 6 namaz',
+    );
+    expect(find.byKey(const Key('kaza-estimate')), findsOneWidget);
+    // History: two taps merged, the undo, the dialog amount, the new debt.
+    await t.scrollUntilVisible(
+      find.text('Ikindi  Bergä 4 goşuldy', findRichText: true),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(
+      find.text('Ertir  +2 kaza edildi', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Ertir  1 yza alyndy', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Öýle  +5 kaza edildi', findRichText: true),
+      findsOneWidget,
+    );
+    expect(k.log.map((e) => (e.item, e.kind, e.amount)).skip(6), [
+      (0, TrackerEventKind.done, 2),
+      (0, TrackerEventKind.undo, 1),
+      (1, TrackerEventKind.done, 5),
+      (2, TrackerEventKind.debt, 4),
+    ]);
+
+    // Back on Hasaplar the short card shows the same totals.
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(valueText(t, 'kaza'), 'Galan: 2248 namaz');
+    expect(find.text('Bu gün: 6 · Tamamlanan: 0%'), findsOneWidget);
+  });
+
+  testWidgets('a kaza tracker from the old template is adopted, not lost', (
+    t,
+  ) async {
+    final old = {
+      'format': trackerFormat,
+      'version': 1,
+      'trackers': [
+        {
+          'id': 'tabc0',
+          'name': 'Meniň kazam',
+          'kind': 'debt',
+          'unit': 'namaz',
+          'step': 1,
+          'createdAt': 0,
+          'items': [
+            for (final p in kazaPrayers)
+              {'label': p, 'value': 90, 'target': 100},
+          ],
+          'days': {'2026-11-20': 60},
+        },
+      ],
+    };
+    final store = await openTrackers(
+      t,
+      store: MemoryTrackerStore(jsonEncode(old)),
+    );
+    expect(valueText(t, 'kaza'), 'Galan: 540 namaz');
+    expect(find.byKey(const Key('trackers-empty')), findsOneWidget);
+    await openKaza(t);
+    await t.tap(find.byKey(const Key('kaza-done-5')));
+    await t.pumpAndSettle();
+    final all = saved(store);
+    expect(all.single.id, kazaTrackerId);
+    expect(all.single.items[5].value, 89);
+    expect(all.single.days['2026-11-20'], 60);
   });
 
   testWidgets('Hasaplar no longer offers a tesbih template', (t) async {
@@ -210,7 +354,7 @@ void main() {
     await t.tap(find.byKey(const Key('tracker-delete-confirm')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('trackers-empty')), findsOneWidget);
-    expect(decodeTrackers(jsonDecode(store.value!)), isEmpty);
+    expect(saved(store).map((t) => t.id), [kazaTrackerId]);
   });
 
   testWidgets('habit marks today and shows the streak', (t) async {
@@ -280,7 +424,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('settings-export')));
     await t.pumpAndSettle();
-    expect(decodeTrackers(jsonDecode(clipboard!)).single.name, 'Oraza');
+    expect(decodeTrackers(jsonDecode(clipboard!)).map((t) => t.name), [
+      kazaTrackerName,
+      'Oraza',
+    ]);
 
     await t.ensureVisible(find.byKey(const Key('settings-import')));
     await t.pumpAndSettle();
@@ -305,13 +452,14 @@ void main() {
     await t.pumpAndSettle();
     expect(
       find.text(
-        'Häzirki 1 hasap ätiýaçlyk nusgadaky 2 hasap bilen çalşyrylar.',
+        'Häzirki 2 hasap ätiýaçlyk nusgadaky 2 hasap bilen çalşyrylar.',
       ),
       findsOneWidget,
     );
     await t.tap(find.byKey(const Key('import-replace')));
     await t.pumpAndSettle();
     expect(decodeTrackers(jsonDecode(store.value!)).map((t) => t.name), [
+      kazaTrackerName,
       'Sadaka',
       'Zikir',
     ]);
@@ -327,6 +475,10 @@ void main() {
     final store = MemoryTrackerStore(
       jsonEncode(
         encodeTrackers([
+          Tracker.kaza(DateTime(2026))
+              .withRemaining(List.filled(6, 20000), DateTime.now())
+              .record(0, 7655, DateTime.now())
+              .record(3, 12, DateTime.now()),
           for (final tpl in trackerTemplates)
             Tracker(
               id: tpl.key,
@@ -357,6 +509,21 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: tpl.key);
     }
+    await t.scrollUntilVisible(
+      find.byKey(const Key('kaza-open')),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await openKaza(t);
+    expect(t.takeException(), isNull);
+    await t.scrollUntilVisible(
+      find.text('Agşam  +12 kaza edildi', findRichText: true),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(t.takeException(), isNull);
+    await t.pageBack();
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-settings')));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);

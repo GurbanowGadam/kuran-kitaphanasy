@@ -31,9 +31,96 @@ void main() {
     t = t.record(0, -1, day1);
     expect(t.items[0].value, 1);
     expect(t.today(day1), 1);
-    // Corrections cannot exceed the initial total.
+    // Corrections cannot exceed the initial total (that would make the
+    // saved data invalid); new debt goes through adjustDebt.
     t = t.record(1, -5, day1);
-    expect(t.items[1].value, 7);
+    expect(t.items[1].value, 2);
+    expect(Tracker.problem(t), isNull);
+    t = t.adjustDebt(1, 5, day1);
+    expect((t.items[1].value, t.items[1].target), (7, 7));
+    expect(t.today(day1), 1);
+    // Lowering the count by hand keeps the made-up count, never below 0.
+    t = t.adjustDebt(0, -10, day1);
+    expect((t.items[0].value, t.items[0].target), (0, 1));
+    expect(Tracker.problem(t), isNull);
+  });
+
+  test('kaza history merges taps, keeps 31 days and round trips', () {
+    var k = Tracker.kaza(day1).withRemaining(List.filled(6, 50), day1);
+    expect(k.log.length, 6);
+    final t0 = DateTime(2026, 11, 20, 10);
+    k = k
+        .record(0, 1, t0)
+        .record(0, 1, t0.add(const Duration(minutes: 3)))
+        .record(0, -1, t0.add(const Duration(minutes: 4)))
+        .record(0, 1, t0.add(const Duration(minutes: 30)))
+        .record(1, 2, t0.add(const Duration(minutes: 31)));
+    expect(k.log.skip(6).map((e) => (e.item, e.kind.id, e.amount)), [
+      (0, 'done', 2),
+      (0, 'undo', 1),
+      (0, 'done', 1),
+      (1, 'done', 2),
+    ]);
+    expect(k.today(t0), 4);
+    expect(k.lastDays(t0, 30), 4);
+    // Plain debt trackers keep no history.
+    expect(kaza().record(0, 1, day1).log, isEmpty);
+
+    final json = jsonDecode(jsonEncode(encodeTrackers([k])));
+    expect(jsonEncode(encodeTrackers(decodeTrackers(json))), jsonEncode(json));
+    // Older than 31 days falls out on the next change.
+    final later = k.record(2, 1, DateTime(2026, 12, 25, 8));
+    expect(later.log.map((e) => e.item), [2]);
+    expect(later.days['2026-11-20'], 4);
+  });
+
+  test('version 1 data is read; kaza must keep its six prayers', () {
+    final v1 = {
+      'format': trackerFormat,
+      'version': 1,
+      'trackers': [kaza().toJson()..remove('log')],
+    };
+    expect(decodeTrackers(v1).single.log, isEmpty);
+    final withLog = {
+      ...v1,
+      'trackers': [kaza().toJson()],
+    };
+    expect(() => decodeTrackers(withLog), throwsFormatException);
+
+    final wrong = Tracker.kaza(
+      day1,
+    ).copyWith(items: [const TrackerItem(label: 'Ertir', value: 0, target: 0)]);
+    expect(Tracker.problem(wrong), 'kaza');
+    final history = Tracker.kaza(day1).adjustDebt(0, 3, day1);
+    expect(Tracker.problem(history.copyWith(id: 'other')), 'log');
+  });
+
+  test('withKazaFirst adopts the old template tracker or adds one', () {
+    const habit = Tracker(id: 'h', name: 'Oraza', kind: TrackerKind.habit);
+    final fresh = withKazaFirst([habit], day1);
+    expect(fresh.map((t) => t.id), [kazaTrackerId, 'h']);
+    expect(fresh.first.total, 0);
+    final adopted = withKazaFirst([habit, kaza(days: 4)], day1);
+    expect(adopted.map((t) => t.id), [kazaTrackerId, 'h']);
+    expect(adopted.first.total, 24);
+    expect(adopted.first.name, kazaTrackerName);
+    final moved = withKazaFirst([habit, ...fresh.take(1)], day1);
+    expect(moved.map((t) => t.id), [kazaTrackerId, 'h']);
+  });
+
+  test('the book keeps kaza first and never deletes it', () async {
+    final book = TrackerBook(store: MemoryTrackerStore(), clock: () => day1);
+    await book.load();
+    expect(book.trackers.single.id, kazaTrackerId);
+    book.add(const Tracker(id: 'a', name: 'A', kind: TrackerKind.habit));
+    book.add(const Tracker(id: 'b', name: 'B', kind: TrackerKind.habit));
+    book.remove(kazaTrackerId);
+    book.move(1, 0);
+    expect(book.trackers.map((t) => t.id), [kazaTrackerId, 'b', 'a']);
+    book.replaceWith([
+      const Tracker(id: 'c', name: 'C', kind: TrackerKind.habit),
+    ]);
+    expect(book.trackers.map((t) => t.id), [kazaTrackerId, 'c']);
   });
 
   test('progress clamps to target; counter rounds wrap', () {
@@ -89,7 +176,8 @@ void main() {
     }
 
     for (final bad in [
-      mutate((j) => j['version'] = 2),
+      mutate((j) => j['version'] = 3),
+      mutate((j) => j['trackers'][0]['log'] = {}),
       mutate((j) => j['format'] = 'other'),
       mutate((j) => j['trackers'][0]['kind'] = 'mystery'),
       mutate((j) => j['trackers'][0]['items'][0]['value'] = -1),
@@ -134,8 +222,8 @@ void main() {
     expect(store.saves, lessThan(51));
     final restored = TrackerBook(store: store);
     await restored.load();
-    expect(restored.trackers.single.items.single.value, 50);
-    expect(restored.trackers.single.today(day1), 50);
+    expect(restored.byId('t')!.items.single.value, 50);
+    expect(restored.byId('t')!.today(day1), 50);
   });
 
   test('templates all produce valid trackers', () {

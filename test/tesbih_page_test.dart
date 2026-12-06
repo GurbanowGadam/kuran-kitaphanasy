@@ -59,8 +59,10 @@ void main() {
     t,
   ) async {
     final store = await openTesbih(t);
-    expect(text(t, 'tesbih-name'), 'Subhanalla');
-    expect(find.byKey(const Key('tesbih-arabic')), findsOneWidget);
+    // Only the counter: no dhikr chips, no phrase card.
+    expect(find.byKey(const Key('tesbih-dhikrs')), findsNothing);
+    expect(find.byKey(const Key('tesbih-name')), findsNothing);
+    expect(find.byKey(const Key('tesbih-arabic')), findsNothing);
     expect(text(t, 'tesbih-count'), '0');
 
     await tapBead(t, 3);
@@ -76,15 +78,9 @@ void main() {
     expect(saved(store)['total'], 33);
   });
 
-  testWidgets('dhikrs keep separate counts; undo and target work', (t) async {
+  testWidgets('undo and target work', (t) async {
     await openTesbih(t);
     await tapBead(t, 2);
-    await tapVisible(t, find.byKey(const Key('tesbih-dhikr-elhamdulilla')));
-    expect(text(t, 'tesbih-name'), 'Elhamdulilla');
-    expect(text(t, 'tesbih-count'), '0');
-    await tapBead(t);
-    await tapVisible(t, find.byKey(const Key('tesbih-dhikr-subhanalla')));
-    expect(text(t, 'tesbih-count'), '2');
 
     await t.ensureVisible(find.byKey(const Key('tesbih-undo')));
     await t.pumpAndSettle();
@@ -96,10 +92,6 @@ void main() {
     await tapBead(t, 40);
     expect(text(t, 'tesbih-count'), '41');
     expect(text(t, 'tesbih-rounds'), 'Tegelek: 0');
-
-    // The free counter has no Arabic phrase.
-    await tapVisible(t, find.byKey(const Key('tesbih-dhikr-erkin')));
-    expect(find.byKey(const Key('tesbih-arabic')), findsNothing);
   });
 
   testWidgets('reset asks first; vibration can be turned off', (t) async {
@@ -138,7 +130,7 @@ void main() {
       ),
     );
     await openTesbih(t, store: store);
-    expect(text(t, 'tesbih-name'), 'Salawat');
+    // A count saved under an earlier dhikr choice is still shown.
     expect(text(t, 'tesbih-count'), '1');
     expect(find.text('/ 100'), findsOneWidget);
   });

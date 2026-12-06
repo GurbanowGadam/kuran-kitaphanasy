@@ -68,9 +68,12 @@ class TrackerBook extends ChangeNotifier {
     _emit();
     try {
       final raw = await store.load();
-      _trackers = raw == null
-          ? const []
-          : List.unmodifiable(decodeTrackers(jsonDecode(raw)));
+      _trackers = List.unmodifiable(
+        withKazaFirst(
+          raw == null ? const [] : decodeTrackers(jsonDecode(raw)),
+          clock(),
+        ),
+      );
       _state = TrackerBookState.ready;
     } catch (e) {
       debugPrint('Trackers load failed: $e');
@@ -112,17 +115,43 @@ class TrackerBook extends ChangeNotifier {
   void update(Tracker t) =>
       _replaceAll([for (final x in _trackers) x.id == t.id ? t : x]);
 
-  void remove(String id) => _replaceAll([
-    for (final x in _trackers)
-      if (x.id != id) x,
-  ]);
+  /// The pinned kaza tracker (always present once loaded).
+  Tracker? get kaza => byId(kazaTrackerId);
 
+  /// Every tracker except the pinned kaza, in the user's order.
+  List<Tracker> get others => [
+    for (final t in _trackers)
+      if (!t.isKaza) t,
+  ];
+
+  /// The kaza tracker cannot be deleted.
+  void remove(String id) {
+    if (id == kazaTrackerId) return;
+    _replaceAll([
+      for (final x in _trackers)
+        if (x.id != id) x,
+    ]);
+  }
+
+  /// Moves within [others]; the kaza tracker stays first.
   void move(int from, int to) {
-    final next = [..._trackers];
+    final next = others;
     if (from < 0 || from >= next.length) return;
     final t = next.removeAt(from);
     next.insert(to.clamp(0, next.length), t);
-    _replaceAll(next);
+    _replaceAll([?kaza, ...next]);
+  }
+
+  /// Debt rows: new debt (positive) or a correction of the count.
+  void adjustDebt(String id, int item, int delta) {
+    final t = byId(id);
+    if (t != null) update(t.adjustDebt(item, delta, clock()));
+  }
+
+  /// Debt rows: the editor's remaining counts, history kept.
+  void setRemaining(String id, List<int> values) {
+    final t = byId(id);
+    if (t != null) update(t.withRemaining(values, clock()));
   }
 
   void record(String id, int item, int amount) {
@@ -142,7 +171,8 @@ class TrackerBook extends ChangeNotifier {
   static List<Tracker> parseBackup(String text) =>
       decodeTrackers(jsonDecode(text.trim()));
 
-  void replaceWith(List<Tracker> trackers) => _replaceAll(trackers);
+  void replaceWith(List<Tracker> trackers) =>
+      _replaceAll(withKazaFirst(trackers, clock()));
 
   /// Coalesces rapid edits (tesbih taps) into sequential whole-list writes.
   Future<void> _persist() {

@@ -7,7 +7,7 @@ import '../../app/app_ui.dart';
 import '../data/tesbih_store.dart';
 import '../domain/tesbih.dart';
 
-/// "Tesbih" tab: choose a dhikr, tap the large bead to count.
+/// "Tesbih" tab: tap the large bead to count, in rounds of 33/99/100 or ∞.
 class TesbihPage extends StatefulWidget {
   const TesbihPage({super.key, required this.book, this.now = DateTime.now});
   final TesbihBook book;
@@ -54,7 +54,7 @@ class _TesbihPageState extends State<TesbihPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('«${state!.phrase.name}» nola gaýtarylsynmy?'),
+        title: const Text('Sanaw nola gaýtarylsynmy?'),
         content: const Text(
           'Häzirki san we tegelekler pozular. Bu günki we jemi san galýar.',
         ),
@@ -139,67 +139,6 @@ class _TesbihPageState extends State<TesbihPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 40,
-                // Seven chips: build them all (no lazy list) so every
-                // dhikr exists for accessibility and tests.
-                child: SingleChildScrollView(
-                  key: const Key('tesbih-dhikrs'),
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-                  child: Row(
-                    children: [
-                      for (final (i, d) in dhikrs.indexed) ...[
-                        if (i > 0) const SizedBox(width: Gap.s),
-                        ChoiceChip(
-                          key: Key('tesbih-dhikr-${d.id}'),
-                          label: Text(d.name),
-                          selected: d.id == s.dhikr,
-                          showCheckmark: false,
-                          onSelected: (_) => _set(s.select(d.id)),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: Gap.m),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-                child: AppCard(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.l,
-                      vertical: Gap.m,
-                    ),
-                    child: Column(
-                      children: [
-                        if (s.phrase.arabic case final arabic?)
-                          Text(
-                            arabic,
-                            key: const Key('tesbih-arabic'),
-                            textAlign: TextAlign.center,
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              fontFamily: 'DiyanetAmasya',
-                              fontSize: 30,
-                              height: 1.6,
-                              color: context.colors.onSurface,
-                            ),
-                          ),
-                        Text(
-                          s.phrase.name,
-                          key: const Key('tesbih-name'),
-                          textAlign: TextAlign.center,
-                          style: context.text.titleSmall?.copyWith(
-                            color: context.colors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               const SizedBox(height: Gap.xl),
               Center(
                 child: _Bead(
