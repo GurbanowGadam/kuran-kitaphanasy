@@ -1,5 +1,9 @@
 # Üretime geçiş — 1.1.0+4 (2026-12-06)
 
+> **Durum (2026-12-22):** üretim erişimi başvurusu 2026-12-21'de gönderildi ve onaylandı.
+> 2026-12-22'de üretim sürümü 4 (1.1.0), tam yayın (%100), 177 ülke + dünyanın geri kalanı
+> olarak incelemeye gönderildi. Yönetilen yayın kapalı: Google onaylayınca kendiliğinden yayına girer.
+
 Kapalı test 14 günü tamamlandı (sahip, 2026-12-06). Bu belge sırasıyla yapılacakları ve
 "Apply for production" formunun cevap taslaklarını içerir. Yükleme ve gönderme sahiptedir
 (Claude yüklemez, göndermez).
