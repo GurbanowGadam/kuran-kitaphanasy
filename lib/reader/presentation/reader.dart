@@ -6,13 +6,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import '../../app/app_theme.dart';
+import '../../app/app_ui.dart';
 import '../data/reader_data.dart';
 import '../domain/quran_search.dart';
+import 'quran_navigation_sheet.dart';
 import 'quran_search_sheet.dart';
 import '../../audio/quran_audio_controller.dart';
 import 'surah_opening.dart';
-import 'surah_picker_list.dart';
 import '../settings/reader_preferences.dart';
 import '../settings/reading_look.dart';
 import 'page_scroll.dart';
@@ -565,12 +565,9 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                         key: isSurahSheet
                             ? const Key('surah-sheet-header')
                             : null,
-                        color: isSurahSheet
-                            ? surahNavigationBackground(theme)
-                            : null,
                         padding: isSurahSheet
-                            ? const EdgeInsets.fromLTRB(16, 4, 6, 0)
-                            : const EdgeInsets.fromLTRB(20, 8, 8, 0),
+                            ? const EdgeInsets.fromLTRB(16, 0, 6, 0)
+                            : const EdgeInsets.fromLTRB(20, 0, 8, 0),
                         child: Row(
                           children: [
                             Expanded(
@@ -654,17 +651,28 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
   }
 
   void surahs(ReaderData data) => sheet(
-    'Süreler',
-    SurahPickerList(
+    'Kurany Kerim',
+    QuranNavigationSheet(
       data: data,
       selectedSurah: activeSurah ?? data.pages[selected].verses.first.surah,
-      onSelected: (id) {
+      currentPage: selected,
+      onSurah: (id) {
         Navigator.pop(context);
         openSurah(data, id);
+      },
+      onPage: (index) {
+        Navigator.pop(context);
+        openPage(data, index);
       },
     ),
     key: 'surah-sheet',
   );
+
+  /// Opens reader page [index] at its top (juz and page navigation).
+  void openPage(ReaderData data, int index) {
+    go(index);
+    changeState(() => activeSurah = data.pages[index].verses.first.surah);
+  }
 
   void openSurah(ReaderData data, int id) {
     final target = data.startPage(id);
@@ -993,12 +1001,22 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                   : DecoratedBox(
                       key: const Key('reader-bottom-chrome'),
                       decoration: BoxDecoration(
-                        color: audioVisible && audio != null
-                            ? readerTheme.colorScheme.surfaceContainer
-                            : chromeColor,
-                        border: Border(
-                          top: BorderSide(color: separatorColor, width: 0.8),
-                        ),
+                        color: chromeColor,
+                        // The listening panel rises like the other sheets:
+                        // rounded top, the bars' colour, no hard line.
+                        borderRadius: audioVisible && audio != null
+                            ? const BorderRadius.vertical(
+                                top: Radius.circular(Radii.sheet),
+                              )
+                            : null,
+                        border: audioVisible && audio != null
+                            ? null
+                            : Border(
+                                top: BorderSide(
+                                  color: separatorColor,
+                                  width: 0.8,
+                                ),
+                              ),
                         boxShadow: [
                           BoxShadow(
                             color: chromeShadow,

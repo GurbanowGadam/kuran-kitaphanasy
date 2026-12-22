@@ -336,6 +336,39 @@ void main() {
     );
   });
 
+  testWidgets('listening panel keeps the bars colour and rises rounded', (
+    t,
+  ) async {
+    final a = FakeAudio()..local = true;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Reader(
+          data: Future.value(fixture()),
+          audioController: a,
+          goHome: () {},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    BoxDecoration chrome() =>
+        t
+                .widget<DecoratedBox>(
+                  find.byKey(const Key('reader-bottom-chrome')),
+                )
+                .decoration
+            as BoxDecoration;
+    final bars = chrome().color;
+    await t.tap(find.byKey(const Key('audio-menu')));
+    await t.pumpAndSettle();
+    expect(chrome().color, bars);
+    expect(t.widget<AppBar>(find.byType(AppBar)).backgroundColor, bars);
+    expect(chrome().borderRadius, isNotNull);
+    expect(
+      t.widget<Material>(find.byKey(const Key('audio-panel'))).color,
+      Colors.transparent,
+    );
+  });
+
   testWidgets('opening Besmele contributes measured whole surah time', (
     t,
   ) async {

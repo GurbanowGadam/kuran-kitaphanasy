@@ -125,3 +125,29 @@ class SheetTitle extends StatelessWidget {
     ),
   );
 }
+
+/// The sheet grab handle, drawn inside a sheet whose own colour can change
+/// while it is open (the theme's handle sits on the colour it opened with).
+class SheetGrabber extends StatelessWidget {
+  const SheetGrabber({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: 24,
+      child: Center(
+        child: Container(
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color:
+                theme.bottomSheetTheme.dragHandleColor ??
+                theme.colorScheme.onSurfaceVariant.withValues(alpha: .4),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/reader_data.dart';
 
-/// Source-backed chapter navigation with name-only filtering; no juz/full-text search.
+/// Source-backed chapter navigation with name-only filtering (the Süreler
+/// tab of the navigation sheet; juz and pages are its other tabs).
 class SurahPickerList extends StatefulWidget {
   const SurahPickerList({
     super.key,
@@ -18,13 +19,6 @@ class SurahPickerList extends StatefulWidget {
   @override
   State<SurahPickerList> createState() => _SurahPickerListState();
 }
-
-Color surahNavigationBackground(ThemeData theme) => Color.alphaBlend(
-  Colors.black.withValues(
-    alpha: theme.brightness == Brightness.dark ? .20 : .045,
-  ),
-  theme.colorScheme.surface,
-);
 
 String _normalizedName(String value) {
   var result = value.trim().toLowerCase();
@@ -75,9 +69,8 @@ class _SurahPickerListState extends State<SurahPickerList> {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           decoration: BoxDecoration(
-            color: surahNavigationBackground(theme),
             border: Border(bottom: BorderSide(color: colors.outlineVariant)),
           ),
           child: TextField(
@@ -103,7 +96,7 @@ class _SurahPickerListState extends State<SurahPickerList> {
                       },
                     ),
               filled: true,
-              fillColor: colors.surface,
+              fillColor: colors.surfaceContainerHighest.withValues(alpha: .6),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,

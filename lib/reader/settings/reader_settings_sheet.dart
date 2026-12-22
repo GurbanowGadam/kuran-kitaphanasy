@@ -6,6 +6,9 @@ extension _ReaderSettings on _ReaderState {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      // The look can change while the sheet is open: its handle is drawn
+      // inside the sheet so it follows the new colours.
+      showDragHandle: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) {
           void update(VoidCallback change) {
@@ -67,6 +70,7 @@ extension _ReaderSettings on _ReaderState {
                   height: MediaQuery.sizeOf(ctx).height * .8,
                   child: Column(
                     children: [
+                      const SheetGrabber(),
                       ListTile(
                         title: const Text('Sazlamalar'),
                         subtitle: const Text('Diňe şu kitap üçin'),

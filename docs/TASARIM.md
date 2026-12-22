@@ -55,6 +55,14 @@ ses çubuğundaki saat (10). Sure listesindeki bakır vurgu sure açılışıyla
 - `SectionLabel` — kart grubunun üstündeki küçük yeşil etiket ("Namaz we oraza",
   Sazlamalar bölümleri).
 - `SheetTitle` — alt sayfa başlığı.
+- `SheetGrabber` — açıkken rengi değişebilen alt sayfada (okuyucu Sazlamalar) elle çizilen tutamaç.
+
+### Alt sayfalar (tek standart, 2026-12-23)
+
+Her alt sayfa tema üzerinden aynı görünür (`bottomSheetTheme`): üst köşeler 20,
+`Clip.antiAlias` (renkli iç içerik köşeyi bozmaz), üstte 36×4 tutamaç. Okuyucu
+sayfaları arka planı okuyucu temasının `surface` rengiyle verir. Ses dinleme paneli
+alt çubukla aynı renktedir (`readingChrome`), açılınca üst köşeleri yuvarlanır.
 
 Okuma görünümleri de `themeFromScheme` ile aynı temadan kurulur (`reading_look.dart`);
 böylece okuyucudaki menü ve düğmeler aynı ölçeği alır.

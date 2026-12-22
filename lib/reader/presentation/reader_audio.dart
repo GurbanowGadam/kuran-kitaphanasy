@@ -103,10 +103,11 @@ extension _ReaderAudio on _ReaderState {
     );
     return Material(
       key: const Key('audio-panel'),
-      color: readerTheme.colorScheme.surfaceContainer,
+      // The bottom chrome paints the panel in the bars' colour.
+      color: Colors.transparent,
       child: Padding(
-        // Room above the surah name so it does not touch the panel edge.
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 1),
+        // Room above the surah name below the rounded top edge.
+        padding: const EdgeInsets.fromLTRB(4, 11, 4, 1),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -203,6 +204,7 @@ extension _ReaderAudio on _ReaderState {
                       ? null
                       : () => showModalBottomSheet<void>(
                           context: context,
+                          backgroundColor: readerTheme.colorScheme.surface,
                           builder: (context) => Theme(
                             data: readerTheme,
                             child: Material(

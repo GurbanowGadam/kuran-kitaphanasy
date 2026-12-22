@@ -28,7 +28,7 @@ void main() {
     await open(t);
     final header = find.byKey(const Key('surah-sheet-header'));
     final title = t.widget<Text>(
-      find.descendant(of: header, matching: find.text('Süreler')),
+      find.descendant(of: header, matching: find.text('Kurany Kerim')),
     );
     expect(title.style!.fontSize, 18);
     final close = find.descendant(

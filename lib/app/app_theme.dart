@@ -226,9 +226,14 @@ ThemeData themeFromScheme(ColorScheme scheme, AppPalette palette) {
         borderRadius: BorderRadius.circular(Radii.control),
       ),
     ),
+    // One look for every sheet (iPhone-like): rounded top that also clips
+    // coloured content, and a grab handle.
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: palette.card,
       surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      showDragHandle: true,
+      dragHandleSize: const Size(36, 4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
       ),
