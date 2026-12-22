@@ -75,7 +75,7 @@ void main() {
     expect(find.byKey(const Key('surah-name-search')), findsOneWidget);
     await t.tap(find.byKey(const Key('tab-juz')));
     await t.pumpAndSettle();
-    expect(find.text('1-nji jüz'), findsOneWidget);
+    expect(find.text('1-nji para'), findsOneWidget);
     expect(find.text('sah. 001–020'), findsOneWidget);
     await t.scrollUntilVisible(
       find.byKey(const Key('juz-15')),
@@ -109,7 +109,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('page-jump-preview')),
-        matching: find.textContaining('16-njy jüz'),
+        matching: find.textContaining('16-njy para'),
       ),
       findsOneWidget,
     );

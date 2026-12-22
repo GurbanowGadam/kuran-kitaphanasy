@@ -45,7 +45,7 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
   `reader_audio`, `reader_search`, `../settings/reader_settings_sheet`) — tek büyük `_ReaderState`
 - `lib/reader/domain/quran_search.dart` + `presentation/quran_search_sheet.dart` — Türkmençe
   meal/düşündiriş araması (Arapça yok). Ayrıntı: docs/KURAN_ARAMA.md
-- `lib/reader/presentation/quran_navigation_sheet.dart` + `domain/quran_juz.dart` — Süreler·Jüzler·Sahypa
+- `lib/reader/presentation/quran_navigation_sheet.dart` + `domain/quran_juz.dart` — Süreler·Paralar·Sahypa
   paneli; cüz = basılı sayfa 20n−19 (Diyanet düzeni). Ayrıntı: docs/KURAN_GEZINME.md
 - `lib/reader/settings/reader_preferences.dart` — sürümlü tercih şeması, `PreferenceWriter` (debounce)
 - `lib/audio/` — `quran_audio_controller` (seçim/kuyruk durumu), `audio_catalog` (tam-sure

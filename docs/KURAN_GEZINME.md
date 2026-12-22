@@ -4,7 +4,7 @@ Okuyucunun sağ alt liste düğmesi (`surah-menu`) "Kurany Kerim" alt sayfasın�
 (`surah-sheet`). Üç sekme (`navigation-tabs`):
 
 1. **Süreler** (`tab-surahs`, varsayılan) — önceki sure listesi, ad araması aynen.
-2. **Jüzler** (`tab-juz`) — 30 satır (`juz-1`…`juz-30`): "N-nji jüz", ilk ayetin
+2. **Paralar** (`tab-juz`) — 30 satır (`juz-1`…`juz-30`): "N-nji para", ilk ayetin
    suresi ve `sure:ayet`, sayfa aralığı (`sah. 001–020`). Dokununca o cüzün ilk
    sayfasının başı açılır. İçinde bulunulan cüz vurgulu ve görünür konumdadır.
 3. **Sahypa** (`tab-page`) — sayfa numarası alanı (`page-jump-field`), **Git**
@@ -22,10 +22,10 @@ Bu düzende bazı cüzler Medine mushafından birkaç ayet farklı başlar (4. c
 7. cüz 5:83, 11. cüz 9:94, 26. cüz 45:33) — Türk mushaf düzeninin kendisi.
 
 Fail-closed: basılı numara eksik/sırasızsa cüz listesi yerine
-"Jüzleriň sahypa maglumatlary elýeterli däl." (`juz-unavailable`) görünür.
+"Paralaryň sahypa maglumatlary elýeterli däl." (`juz-unavailable`) görünür.
 
-## Açık konular (sahip onayı bekliyor)
+## Kararlar
 
-- Adlandırma: "Jüzler" / "N-nji jüz" mi, yoksa "Pāra"? Sekme adı "Sahypa" uygun mu?
-- Ekran görüntüsündeki "Ayete git (78/6)" kutusu eklenmedi; Gözle zaten `2:255` ile
-  ayete geçiyor. İstenirse Süreler aramasına eklenebilir.
+- Adlandırma (2026-12-23 sahip kararı): cüz için arayüzde "Para" ("Paralar", "N-nji para");
+  "Sahypa" sekme adı onaylandı. Kod/key adları `juz` olarak kaldı.
+- "Ayete git (78/6)" kutusu eklenmedi (sahip geri kalanı onayladı).

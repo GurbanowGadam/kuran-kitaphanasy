@@ -10,7 +10,7 @@ alanıdır (ilk kapalı test `1.0.0+3`; üretime aday `1.1.0+4`, bkz.
 
 Kitaphana'dan kitabı açın; Arapça, Türkmençe veya birlikte görünümü seçin.
 Sure listesi, okuma sayfaları, açıklama notları ve okuyucu tercihleri cihazda çalışır.
-Sağ alttaki liste düğmesi **Kurany Kerim** panelini açar: **Süreler · Jüzler · Sahypa**
+Sağ alttaki liste düğmesi **Kurany Kerim** panelini açar: **Süreler · Paralar · Sahypa**
 sekmeleri — sureye, bir cüzün ilk sayfasına veya yazılan sayfa numarasına geçiş.
 Cüz sınırları kaynak sayfalardan okunur (Diyanet düzeni: her cüz 20 sayfa). Bkz. `docs/KURAN_GEZINME.md`.
 Okuyucudaki **Gözle** düğmesi Türkmençe meal ve düşündirişlerde arar (Türkmen harfleri

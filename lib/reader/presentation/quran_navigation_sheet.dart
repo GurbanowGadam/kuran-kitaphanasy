@@ -59,7 +59,7 @@ class _QuranNavigationSheetState extends State<QuranNavigationSheet> {
                 ButtonSegment(
                   value: 1,
                   icon: Icon(Icons.layers_outlined, key: Key('tab-juz')),
-                  label: Text('Jüzler'),
+                  label: Text('Paralar'),
                 ),
                 ButtonSegment(
                   value: 2,
@@ -154,7 +154,7 @@ class _JuzListState extends State<_JuzList> {
         child: Padding(
           padding: EdgeInsets.all(Gap.xl),
           child: Text(
-            'Jüzleriň sahypa maglumatlary elýeterli däl.',
+            'Paralaryň sahypa maglumatlary elýeterli däl.',
             key: Key('juz-unavailable'),
             textAlign: TextAlign.center,
           ),
@@ -192,7 +192,7 @@ class _JuzListState extends State<_JuzList> {
             foregroundColor: colors.onPrimaryContainer,
             child: Text('$n', style: text.labelMedium),
           ),
-          title: Text('${turkmenOrdinal(n)} jüz', style: text.labelLarge),
+          title: Text('${turkmenOrdinal(n)} para', style: text.labelLarge),
           subtitle: Text(
             '${data.names[verse.surah]} ${verse.surah}:${verse.ayah}',
             style: text.bodySmall,
@@ -348,7 +348,7 @@ class _PageJumpState extends State<_PageJump> {
               'Sahypa ${target + 1}',
               '${verse.surah}. ${widget.data.names[verse.surah]} süresi, '
                   '${turkmenOrdinal(verse.ayah)} aýatdan',
-              if (juz != null) '${turkmenOrdinal(juzOfPage(juz, target))} jüz',
+              if (juz != null) '${turkmenOrdinal(juzOfPage(juz, target))} para',
             ].join('\n'),
             style: theme.textTheme.bodyMedium,
           ),
