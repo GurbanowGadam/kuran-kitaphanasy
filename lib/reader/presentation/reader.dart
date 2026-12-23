@@ -9,6 +9,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../../app/app_ui.dart';
 import '../data/reader_data.dart';
 import '../domain/quran_search.dart';
+import 'mushaf_page.dart';
 import 'quran_navigation_sheet.dart';
 import 'quran_search_sheet.dart';
 import '../../audio/quran_audio_controller.dart';
@@ -741,6 +742,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
               'both': 'Arapça + Türkmençe',
               'arabic': 'Arapça',
               'translation': 'Türkmençe',
+              'mushaf': 'Mushaf',
             };
             return Scaffold(
               appBar: fullscreen
@@ -810,6 +812,8 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                 key: const Key('mode-dropdown'),
                                 tooltip: labels[mode],
                                 initialValue: mode,
+                                // Same colour as the bars it opens from.
+                                color: chromeColor,
                                 onSelected: (value) =>
                                     changeState(() => mode = value),
                                 itemBuilder: (_) => [
@@ -854,6 +858,8 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                   child: PinchTextSize(
                     onStart: () => pinchBase = (arabicSize, translationSize),
                     onScale: (f) {
+                      // The mushaf page is shown whole, never zoomed.
+                      if (mode == 'mushaf') return;
                       final (arabic, translation) = pinchedSizes(f);
                       if (arabic == arabicSize &&
                           translation == translationSize) {
@@ -864,11 +870,14 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                         translationSize = translation;
                       });
                     },
-                    label: () => switch (mode) {
-                      'arabic' => '${arabicSize.round()}',
-                      'translation' => '${translationSize.round()}',
-                      _ => '${arabicSize.round()} · ${translationSize.round()}',
-                    },
+                    label: mode == 'mushaf'
+                        ? null
+                        : () => switch (mode) {
+                            'arabic' => '${arabicSize.round()}',
+                            'translation' => '${translationSize.round()}',
+                            _ =>
+                              '${arabicSize.round()} · ${translationSize.round()}',
+                          },
                     child: Stack(
                       fit: StackFit.expand,
                       children: [

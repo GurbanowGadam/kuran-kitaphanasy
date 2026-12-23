@@ -227,28 +227,34 @@ extension _ReaderContent on _ReaderState {
           : null,
     ),
   );
-  Widget pageBody(QuranPage page, ReaderData data) =>
-      NotificationListener<ScrollNotification>(
-        onNotification: (_) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => trackActiveSurah(),
-          );
-          return false;
-        },
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: ReaderPageScroll(
-              key: ValueKey('page-state-${page.id}'),
-              generation: scrollGeneration,
-              pageId: page.id,
-              initialOffset: offsets[page.id] ?? 0,
-              onOffset: (value) => rememberOffset(page.id, value),
-              child: pageContent(page, data),
+  Widget pageBody(QuranPage page, ReaderData data) => mode == 'mushaf'
+      ? Padding(
+          padding: const EdgeInsets.all(8),
+          child: Center(
+            child: MushafPage(data: data, page: page),
+          ),
+        )
+      : NotificationListener<ScrollNotification>(
+          onNotification: (_) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => trackActiveSurah(),
+            );
+            return false;
+          },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ReaderPageScroll(
+                key: ValueKey('page-state-${page.id}'),
+                generation: scrollGeneration,
+                pageId: page.id,
+                initialOffset: offsets[page.id] ?? 0,
+                onOffset: (value) => rememberOffset(page.id, value),
+                child: pageContent(page, data),
+              ),
             ),
           ),
-        ),
-      );
+        );
   Widget pageContent(QuranPage page, ReaderData data) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -263,6 +269,11 @@ extension _ReaderContent on _ReaderState {
         trackActiveSurah();
       }
     });
+    if (mode == 'mushaf') {
+      return Center(
+        child: MushafPage(data: data, page: page),
+      );
+    }
     return Column(
       key: Key('reading-surface-${page.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

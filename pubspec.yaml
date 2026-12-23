@@ -23,6 +23,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/mushaf/pages/
     - assets/namaz_wagtlary/wagtlar.json
     - assets/namaz_wagtlary/hijri_umalqura.json
     - assets/sounds/v2/

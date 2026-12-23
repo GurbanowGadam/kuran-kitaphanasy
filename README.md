@@ -8,7 +8,8 @@ alanıdır (ilk kapalı test `1.0.0+3`; üretime aday `1.1.0+4`, bkz.
 
 ## Kullanım
 
-Kitaphana'dan kitabı açın; Arapça, Türkmençe veya birlikte görünümü seçin.
+Kitaphana'dan kitabı açın; Arapça, Türkmençe, birlikte veya **Mushaf** (basılı sayfanın
+kendisi, resim olarak; bkz. `docs/MUSHAF.md`) görünümü seçin.
 Sure listesi, okuma sayfaları, açıklama notları ve okuyucu tercihleri cihazda çalışır.
 Sağ alttaki liste düğmesi **Kurany Kerim** panelini açar: **Süreler · Paralar · Sahypa**
 sekmeleri — sureye, bir cüzün ilk sayfasına veya yazılan sayfa numarasına geçiş.

@@ -75,14 +75,15 @@ void main() {
     await t.tap(find.byTooltip('Ýap'));
     await t.pumpAndSettle();
 
-    // The "Arapça + Türkmençe" menu opens in cream as well.
+    // The "Arapça + Türkmençe" menu opens in the cream of the bars.
     await t.tap(find.byKey(const Key('mode-dropdown')));
     await t.pumpAndSettle();
     final item = find.byKey(const Key('mode-arabic'));
     final menu = t.widget<Material>(
       find.ancestor(of: item, matching: find.byType(Material)).last,
     );
-    expect(menu.color, const Color(0xffefe2c6));
+    expect(menu.color, const Color(0xffe6d6b6));
+    expect(menu.color, t.widget<AppBar>(find.byType(AppBar)).backgroundColor);
   });
 
   testWidgets('saved Krem look is used from the first frame of the reader', (

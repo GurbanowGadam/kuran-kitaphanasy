@@ -73,3 +73,6 @@ __pycache__/
 /namaz_wagtlary/
 # Sahibin bıraktığı ham bildirim sesleri (asıl kaynak: ~/kuran-kitaphanasy-kaynak/sesler)
 /ses_*.mp3
+# Mushaf sayfa görüntüleri (tools/mushaf/build_mushaf.py üretir, ~35 MB);
+# boyut ve hak kararı sahipte — o zamana dek git dışı, manifest git'te.
+/assets/mushaf/pages/*.webp

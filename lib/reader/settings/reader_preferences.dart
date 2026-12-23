@@ -129,7 +129,7 @@ class ReaderPreferences {
     }
     return ReaderPreferences(
       page: page,
-      mode: ['both', 'arabic', 'translation'].contains(raw['mode'])
+      mode: ['both', 'arabic', 'translation', 'mushaf'].contains(raw['mode'])
           ? raw['mode'] as String
           : 'both',
       vertical: switch (raw['pageTurn']) {
