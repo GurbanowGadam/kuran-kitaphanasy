@@ -34,6 +34,17 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
 **Bildirişler** (`tab-alerts`, eski bildirim sayfasının aynısı). Sazlamalar'daki
 "Wagt bildirişleri" satırı değişmedi.
 
+- **Yer seçimi düzeni (sahip, 2026-12-23 ikinci tur):** önce **ülke**, sonra **şehir**;
+  Türkmenistan da listedeki bir ülke (en üstte). Panel sırası: "Häzirki ýerim" →
+  (hesaplanan yerde) Hasaplama → **Ýurt** satırı (`prayer-country`, dokununca aranabilir
+  ülke listesi `prayer-country-list`/`prayer-country-search`/`prayer-country-<CC>`) →
+  Türkmenistan'da **Welaýatlar** (`prayer-province-<id>`) → **Şäherler** (o ülkenin
+  şehirleri, nüfus sırasıyla; `prayer-city-search` o ülkede arar; Türkmen şehrinin altında
+  welaýatı yazar). Panel seçili yerin ülkesiyle açılır; ülke seçmek tek başına yeri
+  değiştirmez. Alttaki açıklama metni sahibin isteğiyle kaldırıldı. Türkmen şehirlerinin
+  GeoNames'teki İngilizce/eski adları üreticide düzeltildi (Aşgabat, Baýramaly, Ýolöten,
+  Serdar; eski ad aramada kalır).
+
 - **İlk açılış:** bir kez yaklaşık konum izni (`ACCESS_COARSE_LOCATION`), bildirim izninden
   önce. İzin + konum varsa "Häzirki ýerim" seçilir; yoksa kayıtlı il kalır (varsayılan Ahal).
   "Häzirki ýerim" seçiliyken her açılışta konum sessizce yenilenir. Ayrıntı: `docs/PRIVACY.md`.

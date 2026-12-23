@@ -59,13 +59,28 @@ void main() {
 
   group('world city list', () {
     test('searches Türkmen, Cyrillic and accent-free spellings', () {
-      expect(cities.search('asgabat').first.name, 'Ashgabat');
-      expect(cities.search('Aşgabat').first.name, 'Ashgabat');
+      expect(cities.search('asgabat').first.name, 'Aşgabat');
+      expect(cities.search('Ashgabat').first.name, 'Aşgabat');
       expect(cities.search('москва').first.name, 'Moscow');
       expect(cities.search('istanbul').first, istanbul);
       expect(cities.search('koln').map((c) => c.name), contains('Köln'));
       expect(cities.search('  '), isEmpty);
       expect(cities.search('a', limit: 5), hasLength(5));
+    });
+
+    test('countries first, then their cities (Türkmenistan on top)', () {
+      expect(cities.countries.first, (code: 'TM', name: 'Türkmenistan'));
+      expect(cities.countries, contains((code: 'DE', name: 'Germaniýa')));
+      expect(cities.countries.length, 244);
+      expect(cities.searchCountries('germ').first.code, 'DE');
+      expect(cities.searchCountries('turk').map((c) => c.code), ['TM', 'TR']);
+      final tm = cities.inCountry('TM');
+      expect(tm.first.name, 'Aşgabat');
+      expect(tm.map((c) => c.name), containsAll(['Serdar', 'Baýramaly']));
+      expect(tm.every((c) => c.country == 'TM'), isTrue);
+      expect(cities.inCountry('DE').first, berlin);
+      expect(cities.search('berl', country: 'DE').first, berlin);
+      expect(cities.search('istanbul', country: 'DE'), isEmpty);
     });
 
     test('country names are Türkmen', () {
@@ -402,20 +417,60 @@ void main() {
       await t.tap(find.byKey(const Key('tab-place')));
       await t.pumpAndSettle();
 
-      // The list's own Scrollable (the text field has one too).
+      // Türkmenistan is a country like the others: provinces, then cities.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('prayer-country')),
+          matching: find.text('Türkmenistan'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('prayer-province-ag')), findsOneWidget);
+      expect(find.byKey(const Key('prayer-place-note')), findsNothing);
       final list = find
           .descendant(
             of: find.byKey(const Key('prayer-place-list')),
             matching: find.byType(Scrollable),
           )
           .first;
+      final tejen = city('Tejen', 'TM');
       await t.scrollUntilVisible(
         find.byKey(const Key('prayer-city-search')),
         200,
         scrollable: list,
       );
-      await t.enterText(find.byKey(const Key('prayer-city-search')), 'berl');
+      await t.enterText(find.byKey(const Key('prayer-city-search')), 'tej');
       await t.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(Key('prayer-city-${tejen.id}')),
+          matching: find.text('Ahal welaýaty'),
+        ),
+        findsOneWidget,
+      );
+
+      // Another country: pick it, then its city.
+      await t.scrollUntilVisible(
+        find.byKey(const Key('prayer-country')),
+        -200,
+        scrollable: list,
+      );
+      await t.tap(find.byKey(const Key('prayer-country')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('prayer-country-search')), 'germ');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('prayer-country-DE')));
+      await t.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('prayer-country')),
+          matching: find.text('Germaniýa'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('prayer-province-ag')), findsNothing);
+      // Choosing a country alone changes nothing yet.
+      expect((await store.read(PrayerLocation.storeKey))!['kind'], 'province');
       await t.scrollUntilVisible(
         find.byKey(Key('prayer-city-${berlin.id}')),
         200,

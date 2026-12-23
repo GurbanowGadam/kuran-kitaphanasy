@@ -60,4 +60,18 @@ void main() {
     expect(find.byKey(const Key('mushaf-missing')), findsWidgets);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'Mushaf pages keep the divider but drop the page label (owner)',
+    (t) async {
+      defaultVerticalPages = true;
+      addTearDown(() => defaultVerticalPages = false);
+      await openReader(t);
+      expect(find.byKey(const Key('page-end-1')), findsOneWidget);
+      await setMode(t, 'mushaf');
+      expect(find.byKey(const Key('vertical-pages')), findsOneWidget);
+      expect(find.byKey(const Key('page-divider-1')), findsOneWidget);
+      expect(find.byKey(const Key('page-end-1')), findsNothing);
+    },
+  );
 }

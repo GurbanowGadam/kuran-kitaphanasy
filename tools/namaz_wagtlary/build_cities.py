@@ -42,6 +42,15 @@ BIG = 100_000
 MAX_ALTS = 3
 CYRILLIC = re.compile(r"^[Ѐ-ӿ' .\-]+$")
 TURKMEN = re.compile('[ňýäöüşžçÄÖÜŞŇÝŽ]')
+# Türkmenistan şäherleriniň GeoNames-de iňlisçe/köne ýazylan atlary: sanawda
+# Türkmençe görünsin (GeoNames ady gözleg üçin goşmaça at bolup galýar).
+# Gyzylarbat 2022-de Serdar diýlip atlandyryldy.
+TM_NAMES = {
+    162183: 'Aşgabat',
+    1219762: 'Baýramaly',
+    1218021: 'Ýolöten',
+    161931: 'Serdar',
+}
 
 
 def sha256(path: Path) -> str:
@@ -129,6 +138,9 @@ def build(source: Path, out: Path) -> None:
                 break
         if ascii_name and fold(ascii_name) != fold(name):
             extra.insert(0, ascii_name)
+        if cc == 'TM' and int(gid) in TM_NAMES:
+            extra = [a for a in [name, *extra] if a != TM_NAMES[int(gid)]]
+            name = TM_NAMES[int(gid)]
         rows.append([int(gid), name, cc, admin.get(f'{cc}.{a1}', ''),
                      round(lat_f, 2), round(lon_f, 2), zone, pop, extra, a1])
     twins = Counter((r[2], fold(r[1])) for r in rows)

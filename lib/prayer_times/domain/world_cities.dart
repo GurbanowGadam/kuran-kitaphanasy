@@ -98,12 +98,17 @@ const _folds = {
   'ß': 'ss',
 };
 
+typedef WorldCountry = ({String code, String name});
+
 class WorldCities {
-  WorldCities._(this.cities, this._folded);
+  WorldCities._(this.cities, this._folded, this.countries);
 
   /// Most populous first (the file's order).
   final List<WorldCity> cities;
   final List<List<String>> _folded;
+
+  /// Countries that have listed cities: Türkmenistan first, then by name.
+  final List<WorldCountry> countries;
 
   /// Parses cities.json; any deviation throws [FormatException].
   factory WorldCities.parse(Object? json) {
@@ -165,19 +170,52 @@ class WorldCities {
       );
     }
     if (cities.isEmpty) throw bad('empty');
+    final used = {for (final c in cities) c.country};
+    final listed =
+        [for (final code in used) (code: code, name: countries[code] as String)]
+          ..sort((a, b) {
+            if (a.code == 'TM' || b.code == 'TM') {
+              return a.code == 'TM' ? (b.code == 'TM' ? 0 : -1) : 1;
+            }
+            return foldPlaceName(a.name).compareTo(foldPlaceName(b.name));
+          });
     return WorldCities._(List.unmodifiable(cities), [
       for (final c in cities)
         [foldPlaceName(c.name), ...c.alternates.map(foldPlaceName)],
-    ]);
+    ], List.unmodifiable(listed));
+  }
+
+  /// One country's cities, most populous first.
+  List<WorldCity> inCountry(String code) => [
+    for (final c in cities)
+      if (c.country == code) c,
+  ];
+
+  /// Countries whose Türkmen name or code starts with, then contains, [query].
+  List<WorldCountry> searchCountries(String query) {
+    final q = foldPlaceName(query.trim());
+    if (q.isEmpty) return countries;
+    final starts = <WorldCountry>[], contains = <WorldCountry>[];
+    for (final c in countries) {
+      final name = foldPlaceName(c.name);
+      if (name.startsWith(q) || c.code.toLowerCase() == q) {
+        starts.add(c);
+      } else if (name.contains(q)) {
+        contains.add(c);
+      }
+    }
+    return [...starts, ...contains];
   }
 
   /// Names that start with [query] first, then names containing it; each
   /// group most populous first. Empty query: nothing.
-  List<WorldCity> search(String query, {int limit = 40}) {
+  /// With [country], only that country's cities.
+  List<WorldCity> search(String query, {int limit = 40, String? country}) {
     final q = foldPlaceName(query.trim());
     if (q.isEmpty) return const [];
     final starts = <WorldCity>[], contains = <WorldCity>[];
     for (var i = 0; i < cities.length; i++) {
+      if (country != null && cities[i].country != country) continue;
       final names = _folded[i];
       if (names.any((n) => n.startsWith(q))) {
         starts.add(cities[i]);

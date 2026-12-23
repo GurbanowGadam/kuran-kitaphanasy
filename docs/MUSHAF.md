@@ -23,6 +23,8 @@ açılınca meal görünsün diye görünüm "Arapça + Türkmençe"ye döner.
   karşılaştırır.
 - Çıktı: `assets/mushaf/pages/pNNN.webp` (NNN = PDF sayfası; okuyucu "Sahypa N"
   = PDF sayfası N+2) ve `assets/mushaf/manifest.json`.
+- Aşağı-yukarı okumada mushaf sayfalarının altında "Sahypa N" yazısı yok (basılı
+  sayfa numarası resimde zaten var; sahip 2026-12-23); sayfalar arası çizgi kalır.
 - Fail-closed: resim yoksa Türkmençe "Mushaf sahypasy ýüklenmedi…" (`mushaf-missing`).
 
 ## Kararlar

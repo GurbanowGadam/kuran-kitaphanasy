@@ -11,7 +11,7 @@ import '../location/device_location.dart';
 import '../location/prayer_location_controller.dart';
 
 /// The prayer card's one settings button (owner 2026-12-23): the place
-/// (Türkmenistan provinces, "Häzirki ýerim", world cities, calculation) and,
+/// ("Häzirki ýerim", calculation, country then province/city) and,
 /// when given, the notifications.
 Future<void> showPrayerSettingsSheet(
   BuildContext context, {
@@ -118,18 +118,31 @@ class _PlacePanel extends StatefulWidget {
 
 class _PlacePanelState extends State<_PlacePanel> {
   final query = TextEditingController();
+  final countryQuery = TextEditingController();
   late Future<WorldCities> cities = widget.location.cities();
+
+  /// The country being browsed: the chosen place's, until another is picked.
+  /// Picking a country changes nothing; only a province or city does.
+  late String country = _countryOf(widget.location.settings);
+  String? countryName;
+  bool pickingCountry = false;
+
+  static String _countryOf(PrayerLocationSettings s) =>
+      s.kind == PlaceKind.province ? 'TM' : (s.city?.country ?? 'TM');
 
   @override
   void initState() {
     super.initState();
     // Whatever went wrong last time is not this visit's news.
     widget.location.failure = null;
+    final s = widget.location.settings;
+    if (s.kind != PlaceKind.province) countryName = s.city?.countryName;
   }
 
   @override
   void dispose() {
     query.dispose();
+    countryQuery.dispose();
     super.dispose();
   }
 
@@ -140,158 +153,43 @@ class _PlacePanelState extends State<_PlacePanel> {
     if (mounted) Navigator.pop(context);
   }
 
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: location,
-    builder: (context, _) {
-      final s = location.settings;
-      final place = resolvePrayerPlaceOrNull(s, widget.provinces);
-      final calculated = place is CalculatedPlace;
-      return ListView(
-        key: const Key('prayer-place-list'),
-        padding: EdgeInsets.fromLTRB(
-          Gap.l,
-          0,
-          Gap.l,
-          Gap.xl +
-              MediaQuery.viewPaddingOf(context).bottom +
-              MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        children: [
-          AppCard(
-            child: ListTile(
-              key: const Key('prayer-place-gps'),
-              leading: location.locating
-                  ? const SizedBox.square(
-                      dimension: IconSizes.medium,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.my_location),
-              title: const Text('Häzirki ýerim'),
-              subtitle: Text(
-                s.kind == PlaceKind.gps && s.city != null
-                    ? s.city!.label
-                    : 'Telefonyň ýerleşişi boýunça (takmynan)',
-              ),
-              trailing: s.kind == PlaceKind.gps
-                  ? Icon(Icons.check, color: context.colors.primary)
-                  : null,
-              onTap: location.locating
-                  ? null
-                  : () async {
-                      if (await location.useDeviceLocation() && mounted) {
-                        Navigator.pop(this.context);
-                      }
-                    },
-            ),
-          ),
-          if (location.failure case final f?)
-            Padding(
-              padding: const EdgeInsets.only(top: Gap.s),
-              child: Row(
-                key: const Key('prayer-location-error'),
-                children: [
-                  Icon(Icons.error_outline, color: context.colors.error),
-                  const SizedBox(width: Gap.s),
-                  Expanded(child: Text(locationFailureText(f))),
-                  if (f == LocationFailure.denied)
-                    TextButton(
-                      key: const Key('prayer-location-settings'),
-                      onPressed: location.device.openSettings,
-                      child: const Text('Sazlamalar'),
-                    ),
-                ],
-              ),
-            ),
-          const SectionLabel('Türkmenistan'),
-          AppCard(
-            child: Column(
-              children: [
-                for (final p in widget.provinces)
-                  ListTile(
-                    key: Key('prayer-province-${p.id}'),
-                    leading: const Icon(Icons.location_on_outlined),
-                    title: Text(p.name),
-                    trailing: s.kind == PlaceKind.province && p.id == s.province
-                        ? Icon(Icons.check, color: context.colors.primary)
-                        : null,
-                    onTap: () => _chosen(location.chooseProvince(p.id)),
-                  ),
-              ],
-            ),
-          ),
-          const SectionLabel('Dünýäniň şäherleri'),
-          TextField(
-            key: const Key('prayer-city-search'),
-            controller: query,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Şäheriň adyny ýazyň',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: query.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Arassala',
-                      onPressed: () => setState(query.clear),
-                      icon: const Icon(Icons.close),
-                    ),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (query.text.trim().isNotEmpty) _results(s),
-          if (calculated) ...[
-            const SectionLabel('Hasaplama'),
-            AppCard(
-              child: Column(
-                children: [
-                  ListTile(
-                    key: const Key('prayer-method'),
-                    leading: const Icon(Icons.calculate_outlined),
-                    title: const Text('Hasaplama usuly'),
-                    subtitle: Text(
-                      s.method == null
-                          ? 'Ýurda görä: ${place.method.label}'
-                          : place.method.label,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _pickMethod(place),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    key: const Key('prayer-asr'),
-                    leading: const Icon(Icons.brightness_5_outlined),
-                    title: const Text('Ikindi wagty'),
-                    subtitle: Text(
-                      s.asr == AsrRule.auto
-                          ? 'Usula görä: ${place.asr.effective(place.method).label}'
-                          : '${s.asr.label} · ${s.asr.detail}',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _pickAsr,
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: Gap.l),
-          Text(
-            'Türkmenistanda wagtlar welaýat tablisasyndan alynýar. Beýleki '
-            'ýerlerde Günüň ýagdaýyndan hasaplanýar; ýerli metjidiň '
-            'wagtlaryndan birnäçe minut tapawutlanyp biler. Ýerleşişiňiz '
-            'diňe telefonda ulanylýar, hiç ýere iberilmeýär.',
-            key: const Key('prayer-place-note'),
-            style: context.text.bodySmall,
-          ),
-        ],
-      );
-    },
+  EdgeInsets _padding(BuildContext context) => EdgeInsets.fromLTRB(
+    Gap.l,
+    0,
+    Gap.l,
+    Gap.xl +
+        MediaQuery.viewPaddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom,
   );
 
-  Widget _results(PrayerLocationSettings s) => FutureBuilder<WorldCities>(
-    future: cities,
-    builder: (context, snap) {
-      if (snap.hasError) {
-        return Row(
+  Widget _check(BuildContext context, bool on) => on
+      ? Icon(Icons.check, color: context.colors.primary)
+      : const SizedBox.shrink();
+
+  Widget _search(
+    TextEditingController c, {
+    required Key key,
+    required String hint,
+  }) => TextField(
+    key: key,
+    controller: c,
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: const Icon(Icons.search),
+      suffixIcon: c.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Arassala',
+              onPressed: () => setState(c.clear),
+              icon: const Icon(Icons.close),
+            ),
+    ),
+    onChanged: (_) => setState(() {}),
+  );
+
+  Widget _citiesState(AsyncSnapshot<WorldCities> snap) => snap.hasError
+      ? Row(
           key: const Key('prayer-cities-error'),
           children: [
             const Expanded(child: Text('Şäherleriň sanawy açylmady.')),
@@ -301,50 +199,253 @@ class _PlacePanelState extends State<_PlacePanel> {
               child: const Text('Täzeden synanyş'),
             ),
           ],
-        );
-      }
-      final all = snap.data;
-      if (all == null) {
-        return const Padding(
+        )
+      // Still text, no spinner: the list opens in a moment and the provinces
+      // above it work meanwhile.
+      : const Padding(
+          key: Key('prayer-cities-loading'),
           padding: EdgeInsets.all(Gap.l),
-          child: Center(child: CircularProgressIndicator()),
+          child: Text('Şäherler ýüklenýär…'),
         );
-      }
-      final found = all.search(query.text, limit: 30);
-      if (found.isEmpty) {
-        return const Padding(
-          key: Key('prayer-cities-empty'),
-          padding: EdgeInsets.all(Gap.l),
-          child: Text('Şeýle şäher tapylmady.'),
-        );
-      }
-      return Padding(
-        padding: const EdgeInsets.only(top: Gap.s),
-        child: AppCard(
-          child: Column(
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: location,
+    builder: (context, _) => FutureBuilder<WorldCities>(
+      future: cities,
+      builder: (context, snap) =>
+          pickingCountry ? _countries(context, snap) : _place(context, snap),
+    ),
+  );
+
+  Widget _place(BuildContext context, AsyncSnapshot<WorldCities> snap) {
+    final s = location.settings;
+    final place = resolvePrayerPlaceOrNull(s, widget.provinces);
+    final calculated = place is CalculatedPlace;
+    final tm = country == 'TM';
+    final all = snap.data;
+    final List<WorldCity> found = all == null
+        ? const []
+        : query.text.trim().isEmpty
+        ? all.inCountry(country)
+        : all.search(query.text, country: country, limit: 200);
+    final provinceNames = {for (final p in widget.provinces) p.id: p.name};
+    return CustomScrollView(
+      key: const Key('prayer-place-list'),
+      slivers: [
+        SliverPadding(
+          padding: _padding(context).copyWith(bottom: 0),
+          sliver: SliverList.list(
             children: [
-              for (final c in found)
-                ListTile(
-                  key: Key('prayer-city-${c.id}'),
-                  leading: const Icon(Icons.location_city_outlined),
-                  title: Text(c.name),
+              AppCard(
+                child: ListTile(
+                  key: const Key('prayer-place-gps'),
+                  leading: location.locating
+                      ? const SizedBox.square(
+                          dimension: IconSizes.medium,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location),
+                  title: const Text('Häzirki ýerim'),
                   subtitle: Text(
-                    [
-                      if (c.region.isNotEmpty) c.region,
-                      c.countryName,
-                    ].join(', '),
+                    s.kind == PlaceKind.gps && s.city != null
+                        ? s.city!.label
+                        : 'Telefonyň ýerleşişi boýunça (takmynan)',
                   ),
-                  trailing: s.kind == PlaceKind.city && s.city?.id == c.id
-                      ? Icon(Icons.check, color: context.colors.primary)
+                  trailing: s.kind == PlaceKind.gps
+                      ? _check(context, true)
                       : null,
-                  onTap: () => _chosen(location.chooseCity(c)),
+                  onTap: location.locating
+                      ? null
+                      : () async {
+                          if (await location.useDeviceLocation() && mounted) {
+                            Navigator.pop(this.context);
+                          }
+                        },
+                ),
+              ),
+              if (location.failure case final f?)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.s),
+                  child: Row(
+                    key: const Key('prayer-location-error'),
+                    children: [
+                      Icon(Icons.error_outline, color: context.colors.error),
+                      const SizedBox(width: Gap.s),
+                      Expanded(child: Text(locationFailureText(f))),
+                      if (f == LocationFailure.denied)
+                        TextButton(
+                          key: const Key('prayer-location-settings'),
+                          onPressed: location.device.openSettings,
+                          child: const Text('Sazlamalar'),
+                        ),
+                    ],
+                  ),
+                ),
+              if (calculated) ...[
+                const SectionLabel('Hasaplama'),
+                AppCard(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        key: const Key('prayer-method'),
+                        leading: const Icon(Icons.calculate_outlined),
+                        title: const Text('Hasaplama usuly'),
+                        subtitle: Text(
+                          s.method == null
+                              ? 'Ýurda görä: ${place.method.label}'
+                              : place.method.label,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _pickMethod(place),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        key: const Key('prayer-asr'),
+                        leading: const Icon(Icons.brightness_5_outlined),
+                        title: const Text('Ikindi wagty'),
+                        subtitle: Text(
+                          s.asr == AsrRule.auto
+                              ? 'Usula görä: ${place.asr.effective(place.method).label}'
+                              : '${s.asr.label} · ${s.asr.detail}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _pickAsr,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SectionLabel('Ýurt'),
+              AppCard(
+                child: ListTile(
+                  key: const Key('prayer-country'),
+                  leading: const Icon(Icons.public),
+                  title: Text(tm ? 'Türkmenistan' : (countryName ?? country)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => setState(() {
+                    countryQuery.clear();
+                    pickingCountry = true;
+                  }),
+                ),
+              ),
+              if (tm) ...[
+                const SectionLabel('Welaýatlar'),
+                AppCard(
+                  child: Column(
+                    children: [
+                      for (final p in widget.provinces)
+                        ListTile(
+                          key: Key('prayer-province-${p.id}'),
+                          leading: const Icon(Icons.location_on_outlined),
+                          title: Text(p.name),
+                          trailing:
+                              s.kind == PlaceKind.province && p.id == s.province
+                              ? _check(context, true)
+                              : null,
+                          onTap: () => _chosen(location.chooseProvince(p.id)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SectionLabel('Şäherler'),
+              _search(
+                query,
+                key: const Key('prayer-city-search'),
+                hint: 'Şäheriň adyny ýazyň',
+              ),
+              const SizedBox(height: Gap.s),
+              if (all == null) _citiesState(snap),
+              if (all != null && found.isEmpty)
+                const Padding(
+                  key: Key('prayer-cities-empty'),
+                  padding: EdgeInsets.all(Gap.l),
+                  child: Text('Şeýle şäher tapylmady.'),
                 ),
             ],
           ),
         ),
-      );
-    },
-  );
+        SliverPadding(
+          padding: _padding(context).copyWith(top: 0),
+          sliver: SliverList.builder(
+            itemCount: found.length,
+            itemBuilder: (context, i) {
+              final c = found[i];
+              final detail = tm ? (provinceNames[c.province] ?? '') : c.region;
+              return ListTile(
+                key: Key('prayer-city-${c.id}'),
+                leading: const Icon(Icons.location_city_outlined),
+                title: Text(c.name),
+                subtitle: detail.isEmpty ? null : Text(detail),
+                trailing: s.kind != PlaceKind.province && s.city?.id == c.id
+                    ? _check(context, true)
+                    : null,
+                onTap: () => _chosen(location.chooseCity(c)),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _countries(BuildContext context, AsyncSnapshot<WorldCities> snap) {
+    final all = snap.data;
+    final found = all?.searchCountries(countryQuery.text) ?? const [];
+    return CustomScrollView(
+      key: const Key('prayer-country-list'),
+      slivers: [
+        SliverPadding(
+          padding: _padding(context).copyWith(bottom: 0),
+          sliver: SliverList.list(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('prayer-country-back'),
+                    tooltip: 'Yza',
+                    onPressed: () => setState(() => pickingCountry = false),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  const SizedBox(width: Gap.s),
+                  Text('Ýurdy saýlaň', style: context.text.titleMedium),
+                ],
+              ),
+              const SizedBox(height: Gap.s),
+              _search(
+                countryQuery,
+                key: const Key('prayer-country-search'),
+                hint: 'Ýurduň adyny ýazyň',
+              ),
+              const SizedBox(height: Gap.s),
+              if (all == null) _citiesState(snap),
+            ],
+          ),
+        ),
+        SliverPadding(
+          padding: _padding(context).copyWith(top: 0),
+          sliver: SliverList.builder(
+            itemCount: found.length,
+            itemBuilder: (context, i) {
+              final c = found[i];
+              return ListTile(
+                key: Key('prayer-country-${c.code}'),
+                title: Text(c.name),
+                trailing: c.code == country ? _check(context, true) : null,
+                onTap: () => setState(() {
+                  country = c.code;
+                  countryName = c.name;
+                  query.clear();
+                  pickingCountry = false;
+                }),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> _pickMethod(CalculatedPlace place) async {
     final s = location.settings;

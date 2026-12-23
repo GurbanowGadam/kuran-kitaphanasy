@@ -926,26 +926,34 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                                           data.pages[i],
                                                           data,
                                                         ),
-                                                        Padding(
-                                                          padding:
-                                                              const EdgeInsets.only(
-                                                                bottom: 16,
+                                                        // The printed page carries its own
+                                                        // number (owner 2026-12-23).
+                                                        if (mode == 'mushaf')
+                                                          const SizedBox(
+                                                            height: 16,
+                                                          )
+                                                        else
+                                                          Padding(
+                                                            padding:
+                                                                const EdgeInsets.only(
+                                                                  bottom: 16,
+                                                                ),
+                                                            child: Text(
+                                                              'Sahypa ${i + 1}',
+                                                              key: Key(
+                                                                'page-end-${data.pages[i].id}',
                                                               ),
-                                                          child: Text(
-                                                            'Sahypa ${i + 1}',
-                                                            key: Key(
-                                                              'page-end-${data.pages[i].id}',
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                              style:
+                                                                  Theme.of(
+                                                                        context,
+                                                                      )
+                                                                      .textTheme
+                                                                      .labelMedium,
                                                             ),
-                                                            textAlign: TextAlign
-                                                                .center,
-                                                            style:
-                                                                Theme.of(
-                                                                      context,
-                                                                    )
-                                                                    .textTheme
-                                                                    .labelMedium,
                                                           ),
-                                                        ),
                                                         Divider(
                                                           key: Key(
                                                             'page-divider-${data.pages[i].id}',
