@@ -4,7 +4,9 @@
 Çeşme: assets/data/pages.json `source.path` (sahybyň PDF-i, git-e girmeýär),
 SHA-256 bilen barlanýar. Her okalýan sahypa (`pdfPage`) PDF-iň özünden
 üýtgedilmän çyzylýar (pdftoppm), diňe 16 reňke çenli azaldylýar we ýitgisiz
-WebP bolup ýazylýar. Tekst täzeden ýazylmaýar, kesilmeýär, çaklanmaýar.
+WebP bolup ýazylýar. Palitra: sahypanyň 15 esasy reňki (MEDIANCUT) + çapdaky
+takyk gyzyl (223, 28, 64), şeýdip «Allah» lafzy we wakf belgileri gülgüne
+öwrülmeýär. Tekst täzeden ýazylmaýar, kesilmeýär, çaklanmaýar.
 
 Önüm: assets/mushaf/pages/pNNN.webp (NNN = PDF sahypasy) we
 assets/mushaf/manifest.json (her faýlyň SHA-256-sy).
@@ -31,10 +33,26 @@ PAGES = ROOT / 'assets/data/pages.json'
 OUT = ROOT / 'assets/mushaf'
 DPI = 140  # 1048 × 1516 px: telefon ekranynyň giňligine ýakyn
 COLORS = 16
+PRINT_RED = (223, 28, 64)  # PDF-däki gyzyl (Allah lafzy, wakf belgileri)
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def reduce_colours(image):
+    """Reňkleri COLORS-a çenli azalt; çap gyzylyny hökman sakla."""
+    from PIL import Image
+
+    base = image.quantize(COLORS - 1, method=Image.Quantize.MEDIANCUT,
+                          dither=Image.Dither.NONE).convert('RGB')
+    palette = [colour for _, colour in base.getcolors(1 << 24)]
+    palette.append(PRINT_RED)
+    flat = [value for colour in palette for value in colour]
+    holder = Image.new('P', (1, 1))
+    holder.putpalette(flat + flat[:3] * (256 - len(palette)))
+    return image.quantize(palette=holder,
+                          dither=Image.Dither.NONE).convert('RGB')
 
 
 def render(args: tuple[str, int]) -> tuple[int, bytes, int, int]:
@@ -49,8 +67,7 @@ def render(args: tuple[str, int]) -> tuple[int, bytes, int, int]:
             check=True,
         )
         image = Image.open(base + '.png').convert('RGB')
-    small = image.quantize(COLORS, method=Image.Quantize.MEDIANCUT,
-                           dither=Image.Dither.NONE).convert('RGB')
+    small = reduce_colours(image)
     buffer = io.BytesIO()
     small.save(buffer, 'WEBP', lossless=True, quality=100, method=6)
     return page, buffer.getvalue(), small.width, small.height
@@ -85,7 +102,8 @@ def build() -> None:
     manifest = {
         'source': {'path': src['path'], 'sha256': src['sha256'],
                    'renderer': 'pdftoppm', 'dpi': DPI,
-                   'colors': COLORS, 'format': 'webp-lossless'},
+                   'colors': COLORS, 'printRed': list(PRINT_RED),
+                   'format': 'webp-lossless'},
         'pages': entries,
     }
     (OUT / 'manifest.json').write_text(
