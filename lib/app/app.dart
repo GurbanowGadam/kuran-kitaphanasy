@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -20,6 +22,9 @@ import '../prayer_times/alerts/prayer_alerts_sheet.dart';
 import '../prayer_times/alerts/prayer_notifier.dart';
 import '../prayer_times/domain/hijri_calendar.dart';
 import '../prayer_times/domain/prayer_timetable.dart';
+import '../prayer_times/domain/world_cities.dart';
+import '../prayer_times/location/device_location.dart';
+import '../prayer_times/location/prayer_location_controller.dart';
 import '../prayer_times/presentation/prayer_times_card.dart';
 
 class QuranApp extends StatefulWidget {
@@ -34,6 +39,8 @@ class QuranApp extends StatefulWidget {
     this.soundPreview,
     this.loadPrayerTimetable,
     this.loadHijriCalendar,
+    this.deviceLocation,
+    this.loadWorldCities,
     this.audioController,
     this.onStartupReady,
   });
@@ -54,6 +61,10 @@ class QuranApp extends StatefulWidget {
   /// Bundled prayer tables; tests pass already parsed ones.
   final Future<List<PrayerProvince>> Function()? loadPrayerTimetable;
   final Future<HijriCalendar> Function()? loadHijriCalendar;
+
+  /// The phone's position for prayer times; tests never ask unless given one.
+  final DeviceLocation? deviceLocation;
+  final Future<WorldCities> Function()? loadWorldCities;
   final QuranAudioController? audioController;
   @override
   State<QuranApp> createState() => _QuranAppState();
@@ -87,6 +98,22 @@ class _QuranAppState extends State<QuranApp> {
   );
   late final AlertSoundPreview soundPreview =
       widget.soundPreview ?? JustAudioSoundPreview();
+
+  /// The prayer card's place; the alerts follow every change.
+  late final PrayerLocation prayerLocation =
+      PrayerLocation(
+          store: store,
+          device:
+              widget.deviceLocation ??
+              (widget.data != null
+                  ? const NoDeviceLocation()
+                  : ChannelDeviceLocation()),
+          loadCities: widget.loadWorldCities,
+          // Before alerts.start() the notifier is not ready; start() schedules.
+        )
+        ..onPlaceChanged = () {
+          if (alerts.loaded) unawaited(alerts.reschedule());
+        };
   void openAlerts(BuildContext context) =>
       showPrayerAlertsSheet(context, alerts, soundPreview);
 
@@ -169,9 +196,12 @@ class _QuranAppState extends State<QuranApp> {
       if (!startupNotified) {
         startupNotified = true;
         widget.onStartupReady?.call();
-        // Asks for the notification permission on the very first start,
-        // after the library is on screen, then schedules the alerts.
-        if (!initializationFailed) alerts.start();
+        // On the very first start, after the library is on screen: the
+        // location permission (prayer times for this place), then the
+        // notification permission; then the alerts are scheduled.
+        if (!initializationFailed) {
+          unawaited(prayerLocation.startup().whenComplete(alerts.start));
+        }
       }
       // Warm validated data only after the themed library has laid out.
       if (!initializationFailed && repository.books.isNotEmpty) {
@@ -190,6 +220,7 @@ class _QuranAppState extends State<QuranApp> {
   void dispose() {
     libraryWriter.dispose();
     alerts.dispose();
+    prayerLocation.dispose();
     trackers.dispose();
     ownedAudio?.dispose();
     super.dispose();
@@ -229,8 +260,12 @@ class _QuranAppState extends State<QuranApp> {
                             loadHijri:
                                 widget.loadHijriCalendar ??
                                 loadBundledHijriCalendar,
-                            openAlerts: openAlerts,
-                            onProvinceChanged: alerts.reschedule,
+                            location: prayerLocation,
+                            alertsPanel: (context) => PrayerAlertsPanel(
+                              alerts: alerts,
+                              preview: soundPreview,
+                              title: false,
+                            ),
                           ),
                           openBook: (book) => setState(() {
                             selectedBook = book;

@@ -29,9 +29,11 @@ kaldığı sayfayı hatırlama; Arapça dualar PDF'ten kesilmiş görüntülerdi
 Bkz. `docs/KITAPLAR.md`. (Hadis yer tutucusu ve Risale-i Nur bölümü şimdilik
 kaldırıldı; bkz. `docs/RISALE.md`.)
 
-Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: seçilen yer
-(Aşgabat şäheri — Ahal vakitleriyle —, Ahal, Balkan, Daşoguz, Lebap, Mary) için sıradaki vakit, kalan süre ve günün yedi vakti,
-Türkmenistan saatiyle, çevrimdışı. Bkz. `docs/NAMAZ_WAGTLARY.md`.
+Kitaphana'nın en üstünde açılıp kapanan **Namaz wagtlary** kartı var: sıradaki vakit, kalan süre ve
+günün vakitleri, çevrimdışı. Türkmenistan (Aşgabat şäheri — Ahal vakitleriyle —, Ahal, Balkan, Daşoguz,
+Lebap, Mary) yedi vakitli il tablosundan; dünyanın diğer yerleri (telefonun yaklaşık konumu veya
+çevrimdışı şehir listesi) ülkeye göre seçilen yöntemle cihazda hesaplanır, altı vakit, yerel saatle.
+Tek ayar düğmesi: Ýerleşýän ýeri · Bildirişler. Bkz. `docs/NAMAZ_WAGTLARY.md`.
 
 Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Tesbih · Sazlamalar**. Tesbih: büyük
 boncuğa dokunarak sayma, 33/99/100 turlar, titreşim (bkz. `docs/TESBIH.md`). Hasaplar, kullanıcının kendi takipleridir

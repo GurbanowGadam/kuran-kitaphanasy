@@ -214,11 +214,15 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Balkan welaýaty'), findsOneWidget);
     expect(find.bySemanticsLabel('Öýle 13:40'), findsOneWidget);
-    expect(await store.read(PrayerTimesCard.storeKey), {
-      'version': 1,
-      'province': 'bn',
-      'expanded': true,
-    });
+    expect(
+      await store.read(PrayerTimesCard.storeKey),
+      allOf(
+        containsPair('version', 2),
+        containsPair('kind', 'province'),
+        containsPair('province', 'bn'),
+        containsPair('expanded', true),
+      ),
+    );
 
     // A new card restores both the province and the open state.
     await t.pumpWidget(const SizedBox());

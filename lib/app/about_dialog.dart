@@ -56,6 +56,13 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
           ),
           SizedBox(height: 12),
           Text(
+            'Bulunýan ýeriňiziň namaz wagtlaryny görkezmek üçin programma '
+            'takmynan ýerleşişe rugsat soraýar. Ýerleşiş diňe şu enjamda, '
+            'iň ýakyn şäheri tapmak üçin ulanylýar we hiç ýere iberilmeýär. '
+            'Şäherleriň sanawy: GeoNames (geonames.org), CC BY 4.0.',
+          ),
+          SizedBox(height: 12),
+          Text(
             'Hasaplaryň ätiýaçlyk nusgasy diňe siz «Hasaplary göçür» '
             'düwmesine basanyňyzda enjamyň buferine göçürilýär; ony '
             'nirede saklajagyňyzy özüňiz saýlaýarsyňyz.',

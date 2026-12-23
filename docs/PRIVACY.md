@@ -32,6 +32,25 @@ Alıcılar (`ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver`
 Uygulama içi metin (Hakkında) ve `site/privacy.html` buna göre güncellendi. Play Console
 "Data safety": veri toplanmıyor/paylaşılmıyor cevabı değişmez.
 
+## Namaz vakitleri için konum (2026-12-23, sahip isteği)
+
+- İzin: yalnız `ACCESS_COARSE_LOCATION` (yaklaşık konum). Kesin konum (`FINE`) ve arka plan
+  konumu (`BACKGROUND`) istenmez. İlk açılışta bir kez, bildirim izninden önce sorulur;
+  sonra yalnız kullanıcı "Häzirki ýerim"e bastığında ve seçili yer "Häzirki ýerim" iken
+  uygulama açıldığında bir kez okunur.
+- Okuma: Android'in kendi `LocationManager`'ı (`MainActivity.kt`, kanal
+  `tm.kuran.kitaphanasy/location`); Google Play Services / konum SDK'sı eklenmedi.
+  Telefon "Google konum doğruluğu" açıksa Android'in ağ konumu sağlayıcısı kendi işini
+  yapabilir; bu, uygulamanın değil işletim sisteminin davranışıdır.
+- Konum hiçbir yere gönderilmez. Saklanan: konuma en yakın şehir (GeoNames listesinden ad,
+  ülke, 0,01° koordinat, saat dilimi) yerel tercihte (`_namaz_wagtlary`). Ham GPS değeri
+  saklanmaz. Vakitler cihazda hesaplanır (`adhan_dart`, MIT, ağ yok).
+- İzin verilmezse uygulama eskisi gibi çalışır (Ahal / seçilen il ya da elle seçilen şehir).
+- Play Console "Data safety": konum cihazda işlenir ve cihazdan çıkmaz → Google'ın tanımına
+  göre "toplanan veri" değildir; beyan "veri toplanmıyor/paylaşılmıyor" olarak kalır. İzin
+  bildirimi: konum izni ön planda, uygulama işlevi (namaz vakti) için.
+- Şehir listesi GeoNames (CC BY 4.0): Hakkında'da atıf var.
+
 ## İsteğe bağlı ses indirmeleri ve Google
 
 Ses kaynağı MP3Quran'dır; mevcut uygulamanın indirme sunucusu Google Drive'dır. Kullanıcı bir kâri/sure için indirme başlattığında uygulama Google'a HTTPS isteği gönderir. Google Drive ve indirme altyapısı (örneğin drive.google.com ve drive.usercontent.google.com) bağlantının IP adresini, istenen dosya kimliğini ve bağlantıya ait zaman/HTTP teknik bilgilerini alabilir ve kendi hizmet politikaları kapsamında işleyebilir. İstenen dosya seçilen kâri ve sureyle ilişkilidir. Bu trafik için “hiç veri cihaz dışına çıkmaz” denemez.

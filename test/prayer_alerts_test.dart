@@ -303,8 +303,8 @@ void main() {
     expect(notifier.exactRequests, 1);
   });
 
-  testWidgets('bell on the prayer card opens the same settings; province '
-      'change reschedules', (t) async {
+  testWidgets('the prayer card one settings button holds the place and '
+      'the alerts; province change reschedules', (t) async {
     final store = MemoryReaderStore();
     await store.write(PrayerTimesCard.storeKey, {
       'version': 1,
@@ -321,7 +321,11 @@ void main() {
     await t.pumpAndSettle();
     expect(notifier.scheduled.first.body, contains('Balkan welaýaty'));
 
-    await t.tap(find.byKey(const Key('prayer-alerts')));
+    // No separate bell any more (owner 2026-12-23).
+    expect(find.byKey(const Key('prayer-alerts')), findsNothing);
+    await t.tap(find.byKey(const Key('prayer-pick-province')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('tab-alerts')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('prayer-alerts-sheet')), findsOneWidget);
     expect(find.textContaining('Balkan welaýaty'), findsOneWidget);

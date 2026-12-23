@@ -4,9 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../reader/settings/reader_preferences.dart';
+import '../domain/prayer_location.dart';
+import '../domain/prayer_place.dart';
 import '../domain/prayer_timetable.dart';
-import '../presentation/prayer_times_card.dart'
-    show PrayerTimesCard, loadBundledPrayerTimetable;
+import '../location/prayer_location_controller.dart' show PrayerLocation;
+import '../presentation/prayer_times_card.dart' show loadBundledPrayerTimetable;
 import 'prayer_alerts.dart';
 import 'prayer_notifier.dart';
 
@@ -40,15 +42,16 @@ class PrayerAlerts extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _debounce;
   bool _disposed = false, _observing = false;
 
-  /// The province chosen on the prayer card (same store).
-  Future<PrayerProvince?> province() async {
+  /// The place chosen on the prayer card (same store key).
+  Future<PrayerPlace?> place() async {
     final all = _provinces ??= await loadTimetable();
-    String id = 'ag';
+    var saved = const PrayerLocationSettings();
     try {
-      final saved = await store.read(PrayerTimesCard.storeKey);
-      if (saved?['province'] is String) id = saved!['province'] as String;
+      saved = PrayerLocationSettings.fromJson(
+        await store.read(PrayerLocation.storeKey),
+      );
     } catch (_) {}
-    return all.firstWhere((p) => p.id == id, orElse: () => all.first);
+    return resolvePrayerPlace(saved, all);
   }
 
   /// Loads settings; on the very first start asks for the notification
@@ -90,14 +93,14 @@ class PrayerAlerts extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> reschedule() async {
     try {
-      final p = await province();
+      final p = await place();
       final at = now();
       final plan = p == null
           ? const <PlannedAlert>[]
-          : planPrayerAlerts(province: p, settings: settings, now: at);
+          : planPrayerAlerts(place: p, settings: settings, now: at);
       final pinned = p == null
           ? const <PinnedLine>[]
-          : planPinned(province: p, settings: settings, now: at);
+          : planPinned(place: p, settings: settings, now: at);
       await notifier.replaceAll(plan, exact: exact, pinned: pinned);
       scheduledCount = plan.length;
       scheduleFailed = false;

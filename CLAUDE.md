@@ -28,7 +28,9 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 - `lib/prayer_times/{domain,presentation}` — Kitaphana üstündeki açılır "Namaz wagtlary" kartı;
   `assets/namaz_wagtlary/wagtlar.json` (Aşgabat=Ahal + 5 welaýat × 366 gün, UTC+5; ham `namaz_wagtlary/` git dışı), üretici
   `tools/namaz_wagtlary/build_wagtlar.py`; Hicri tarih Ümmü'l-Kura tablosu
-  `hijri_umalqura.json` (1440–1500, üretici `build_hijri.mjs`). Ayrıntı ve açık konular: docs/NAMAZ_WAGTLARY.md
+  `hijri_umalqura.json` (1440–1500, üretici `build_hijri.mjs`). Türkmenistan dışı: konum (yaklaşık,
+  kendi `LocationManager` kanalı) + GeoNames şehir listesi `cities.json` (`build_cities.py`) +
+  `adhan_dart` hesabı (`domain/prayer_place.dart`, `location/`). Ayrıntı ve açık konular: docs/NAMAZ_WAGTLARY.md
 - `lib/prayer_times/alerts/` — namaz vakti bildirimleri (`flutter_local_notifications`, 14 günlük
   plan, ses kanalları, Anna seçenekleri); izinler POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
   RECEIVE_BOOT_COMPLETED. Ayrıntı: docs/BILDIRISLER.md
@@ -69,7 +71,8 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
    onayıyla yapılır; ardından `python3 tools/check_full_content.py` geçmelidir.
 2. **Fail-closed.** Eksik/bozuk veri tahmini içerikle doldurulmaz; Türkmençe hata +
    "Täzeden synanyş" gösterilir. Ses dosyası hash'i tutmuyorsa çalınmaz.
-3. Gizlilik: hesap, analitik, reklam, uzaktan font yok. (İzinli: INTERNET, bildirim izinleri — 2026-11-30.) Yeni ağ isteği/SDK/izin
+3. Gizlilik: hesap, analitik, reklam, uzaktan font yok. (İzinli: INTERNET, bildirim izinleri — 2026-11-30;
+   ACCESS_COARSE_LOCATION, yalnız cihazda — 2026-12-23.) Yeni ağ isteği/SDK/izin
    eklemek `docs/PRIVACY.md`, uygulama içi gizlilik metni ve `tools/release/release_readiness.py`
    güncellemesi gerektirir — sahibe sor.
 4. `~/kurany-kerim-demo` salt okunur referanstır.

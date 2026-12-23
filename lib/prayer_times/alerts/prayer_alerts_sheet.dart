@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_ui.dart';
+import '../domain/prayer_location.dart';
+import '../domain/prayer_place.dart';
 import '../domain/prayer_timetable.dart';
 import 'prayer_alerts.dart';
 import 'prayer_alerts_controller.dart';
@@ -43,23 +45,31 @@ Future<void> showPrayerAlertsSheet(
     showDragHandle: true,
     builder: (context) => FractionallySizedBox(
       heightFactor: .92,
-      child: _AlertsSheet(alerts: alerts, preview: preview),
+      child: PrayerAlertsPanel(alerts: alerts, preview: preview),
     ),
   );
   await preview.stop();
 }
 
-class _AlertsSheet extends StatefulWidget {
-  const _AlertsSheet({required this.alerts, required this.preview});
+/// The notification settings: a sheet of its own (Sazlamalar) or the
+/// second tab of the prayer settings sheet ([title] false).
+class PrayerAlertsPanel extends StatefulWidget {
+  const PrayerAlertsPanel({
+    super.key,
+    required this.alerts,
+    required this.preview,
+    this.title = true,
+  });
   final PrayerAlerts alerts;
   final AlertSoundPreview preview;
+  final bool title;
 
   @override
-  State<_AlertsSheet> createState() => _AlertsSheetState();
+  State<PrayerAlertsPanel> createState() => _AlertsSheetState();
 }
 
-class _AlertsSheetState extends State<_AlertsSheet> {
-  PrayerProvince? province;
+class _AlertsSheetState extends State<PrayerAlertsPanel> {
+  PrayerPlace? place;
 
   /// Key of the expanded row: a [PrayerTime.name] or 'juma'.
   String? open;
@@ -67,8 +77,20 @@ class _AlertsSheetState extends State<_AlertsSheet> {
   @override
   void initState() {
     super.initState();
-    widget.alerts.province().then((p) {
-      if (mounted) setState(() => province = p);
+    _loadPlace();
+    // The place may change meanwhile (rescheduling follows it).
+    widget.alerts.addListener(_loadPlace);
+  }
+
+  @override
+  void dispose() {
+    widget.alerts.removeListener(_loadPlace);
+    super.dispose();
+  }
+
+  void _loadPlace() {
+    widget.alerts.place().then((p) {
+      if (mounted && p?.name != place?.name) setState(() => place = p);
     }, onError: (Object _) {});
   }
 
@@ -78,20 +100,25 @@ class _AlertsSheetState extends State<_AlertsSheet> {
     builder: (context, _) {
       final a = widget.alerts;
       final s = a.settings;
-      final wall = turkmenistanNow(a.now());
-      final times = province?.timesOn(wall);
-      final friday = province == null ? null : nextFriday(wall);
+      final place = this.place;
+      final wall = place?.wallNow(a.now()) ?? turkmenistanNow(a.now());
+      List<DateTime>? times;
+      try {
+        times = place?.timesOn(wall);
+      } catch (_) {}
+      final friday = times == null ? null : nextFriday(wall);
       return Column(
         key: const Key('prayer-alerts-sheet'),
         children: [
-          SheetTitle(
-            'Wagt bildirişleri',
-            trailing: IconButton(
-              tooltip: 'Ýap',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
+          if (widget.title)
+            SheetTitle(
+              'Wagt bildirişleri',
+              trailing: IconButton(
+                tooltip: 'Ýap',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
             ),
-          ),
           Expanded(
             child: ListView(
               padding: _listPadding(context),
@@ -142,11 +169,20 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                 AppCard(
                   child: Column(
                     children: [
-                      for (final t in PrayerTime.values) ...[
-                        if (t.index > 0) const Divider(),
+                      for (final t
+                          in place == null
+                              ? PrayerTime.values
+                              : shownTimes(place)) ...[
+                        if (t.index > 0 &&
+                            (place == null ||
+                                place.separateImsak ||
+                                t != PrayerTime.ertir))
+                          const Divider(),
                         _row(
                           id: t.name,
-                          label: t.label,
+                          label: place == null
+                              ? t.label
+                              : prayerLabel(t, place),
                           icon: prayerTimeIcons[t]!,
                           alert: s.of(t),
                           day: times?[t.index],
@@ -168,7 +204,7 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                     alert: s.juma,
                     day: friday == null
                         ? null
-                        : province?.timesOn(friday)[PrayerTime.oyle.index],
+                        : place?.timesOn(friday)[PrayerTime.oyle.index],
                     dayLabel: friday != null && friday.day == wall.day
                         ? 'Bu gün'
                         : 'Indiki Anna',
@@ -179,8 +215,10 @@ class _AlertsSheetState extends State<_AlertsSheet> {
                 const SizedBox(height: Gap.l),
                 Text(
                   [
-                    if (province != null)
-                      'Wagtlar: ${province!.name} (Türkmenistan wagty).',
+                    if (place != null)
+                      place.separateImsak
+                          ? 'Wagtlar: ${place.name} (Türkmenistan wagty).'
+                          : 'Wagtlar: ${place.name} (ýerli wagt).',
                     'Bildirişler $alertHorizonDays gün öňünden goýulýar we '
                         'programmany açanyňyzda täzelenýär.',
                   ].join(' '),

@@ -7,7 +7,11 @@ import 'package:flutter/services.dart';
 import '../../app/app_ui.dart';
 import '../../reader/settings/reader_preferences.dart';
 import '../domain/hijri_calendar.dart';
+import '../domain/prayer_location.dart';
+import '../domain/prayer_place.dart';
 import '../domain/prayer_timetable.dart';
+import '../location/prayer_location_controller.dart';
+import 'prayer_settings_sheet.dart';
 
 const prayerTimetableAsset = 'assets/namaz_wagtlary/wagtlar.json';
 const hijriCalendarAsset = 'assets/namaz_wagtlary/hijri_umalqura.json';
@@ -26,26 +30,27 @@ class PrayerTimesCard extends StatefulWidget {
   const PrayerTimesCard({
     super.key,
     required this.store,
+    this.location,
     this.load = loadBundledPrayerTimetable,
     this.loadHijri = loadBundledHijriCalendar,
     this.now = DateTime.now,
-    this.openAlerts,
-    this.onProvinceChanged,
+    this.alertsPanel,
   });
 
-  /// Opens the notification settings (bell button); hidden when null.
-  final void Function(BuildContext context)? openAlerts;
+  /// The notification settings, shown as the second tab of the settings
+  /// sheet; without it the sheet has only the place.
+  final WidgetBuilder? alertsPanel;
 
-  /// Notifications follow the chosen province.
-  final VoidCallback? onProvinceChanged;
+  /// The chosen place; the card makes its own over [store] when null.
+  final PrayerLocation? location;
 
-  /// Keeps `{version, province, expanded}` under [storeKey].
   final ReaderStore store;
   final Future<List<PrayerProvince>> Function() load;
   final Future<HijriCalendar> Function() loadHijri;
   final DateTime Function() now;
 
-  static const storeKey = '_namaz_wagtlary';
+  /// Same key as [PrayerLocation.storeKey].
+  static const storeKey = PrayerLocation.storeKey;
 
   @override
   State<PrayerTimesCard> createState() => _PrayerTimesCardState();
@@ -54,14 +59,15 @@ class PrayerTimesCard extends StatefulWidget {
 class _PrayerTimesCardState extends State<PrayerTimesCard> {
   List<PrayerProvince>? provinces;
   HijriCalendar? hijri;
-  bool failed = false, expanded = false;
-  String provinceId = 'ag';
+  bool failed = false;
   Timer? ticker;
+  late final PrayerLocation location =
+      widget.location ?? PrayerLocation(store: widget.store);
 
   @override
   void initState() {
     super.initState();
-    unawaited(_restore());
+    unawaited(location.load());
     unawaited(_load());
     // Minute resolution is enough; a short period keeps the countdown honest
     // after the app returns from the background.
@@ -73,31 +79,9 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   @override
   void dispose() {
     ticker?.cancel();
+    if (widget.location == null) location.dispose();
     super.dispose();
   }
-
-  Future<void> _restore() async {
-    try {
-      final saved = await widget.store.read(PrayerTimesCard.storeKey);
-      if (!mounted || saved?['version'] != 1) return;
-      setState(() {
-        if (saved!['province'] is String) {
-          provinceId = saved['province'] as String;
-        }
-        if (saved['expanded'] is bool) expanded = saved['expanded'] as bool;
-      });
-    } catch (_) {
-      // A preference read failure only means the defaults are shown.
-    }
-  }
-
-  Future<void> _save() => widget.store
-      .write(PrayerTimesCard.storeKey, {
-        'version': 1,
-        'province': provinceId,
-        'expanded': expanded,
-      })
-      .catchError((Object _) {});
 
   Future<void> _load() async {
     setState(() {
@@ -119,45 +103,12 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     }
   }
 
-  PrayerProvince get province => provinces!.firstWhere(
-    (p) => p.id == provinceId,
-    orElse: () => provinces!.first,
+  void _openSettings() => showPrayerSettingsSheet(
+    context,
+    location: location,
+    provinces: provinces!,
+    alertsPanel: widget.alertsPanel,
   );
-
-  Future<void> _pickProvince() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            key: const Key('prayer-province-sheet'),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SheetTitle('Welaýaty saýlaň'),
-              for (final p in provinces!)
-                ListTile(
-                  key: Key('prayer-province-${p.id}'),
-                  leading: const Icon(Icons.location_on_outlined),
-                  title: Text(p.name),
-                  trailing: p.id == province.id
-                      ? Icon(Icons.check, color: context.colors.primary)
-                      : null,
-                  onTap: () => Navigator.pop(context, p.id),
-                ),
-              const SizedBox(height: Gap.s),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() => provinceId = picked);
-    // The alerts read the province from the store: save first.
-    await _save();
-    widget.onProvinceChanged?.call();
-  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -169,11 +120,14 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
-        child: failed
-            ? _failure()
-            : provinces == null
-            ? _loading()
-            : _content(),
+        child: ListenableBuilder(
+          listenable: location,
+          builder: (context, _) => failed
+              ? _failure()
+              : provinces == null || !location.loaded
+              ? _loading()
+              : _content(),
+        ),
       ),
     ),
   );
@@ -182,42 +136,69 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
   // collapsed height avoids both a spinner flash and a layout jump.
   Widget _loading() => const SizedBox(key: Key('prayer-loading'), height: 64);
 
-  Widget _failure() => Padding(
+  Widget _failure() => _message(
     key: const Key('prayer-load-error'),
+    text: 'Namaz wagtlary açylmady.',
+    button: TextButton(
+      key: const Key('prayer-retry'),
+      onPressed: _load,
+      style: TextButton.styleFrom(foregroundColor: context.palette.accent),
+      child: const Text('Täzeden synanyş'),
+    ),
+  );
+
+  Widget _message({
+    required Key key,
+    required String text,
+    required Widget button,
+  }) => Padding(
+    key: key,
     padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.m, Gap.l),
     child: Row(
       children: [
         Expanded(
           child: Text(
-            'Namaz wagtlary açylmady.',
+            text,
             style: context.text.bodyMedium?.copyWith(
               color: context.colors.onSurface,
             ),
           ),
         ),
-        TextButton(
-          key: const Key('prayer-retry'),
-          onPressed: _load,
-          style: TextButton.styleFrom(foregroundColor: context.palette.accent),
-          child: const Text('Täzeden synanyş'),
-        ),
+        button,
       ],
     ),
   );
 
   Widget _content() {
+    final PrayerPlace place;
+    final DateTime wall;
+    final PrayerDay day;
+    try {
+      place = resolvePrayerPlace(location.settings, provinces!, hijri: hijri);
+      wall = place.wallNow(widget.now());
+      day = prayerDayAt(place, wall);
+    } catch (_) {
+      // A calculation that cannot be made (e.g. a polar day) is said so;
+      // no guessed times.
+      return _message(
+        key: const Key('prayer-place-error'),
+        text: 'Bu ýeriň namaz wagtlaryny hasaplap bolmady.',
+        button: TextButton(
+          key: const Key('prayer-change-place'),
+          onPressed: _openSettings,
+          style: TextButton.styleFrom(foregroundColor: context.palette.accent),
+          child: const Text('Ýeri üýtget'),
+        ),
+      );
+    }
     final palette = context.palette;
     final text = context.text;
-    final wall = turkmenistanNow(widget.now());
-    final day = prayerDay(province, wall);
+    final expanded = location.settings.expanded;
     final left = minutesUntil(wall, day.next.at);
     final header = InkWell(
       key: const Key('prayer-toggle'),
       borderRadius: BorderRadius.circular(Radii.card),
-      onTap: () {
-        setState(() => expanded = !expanded);
-        unawaited(_save());
-      },
+      onTap: () => unawaited(location.setExpanded(!expanded)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.m, Gap.m),
         child: Row(
@@ -253,7 +234,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: day.next.time.label,
+                            text: prayerLabel(day.next.time, place),
                             style: text.titleSmall?.copyWith(
                               color: context.colors.onSurface,
                               fontWeight: FontWeight.w700,
@@ -303,6 +284,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
       );
     }
     final hijriDate = hijri!.dateOf(wall);
+    final shown = shownTimes(place);
     return Column(
       key: const Key('prayer-details'),
       mainAxisSize: MainAxisSize.min,
@@ -324,35 +306,30 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           child: Row(
             children: [
               Icon(
-                Icons.location_on,
+                location.settings.kind == PlaceKind.gps
+                    ? Icons.my_location
+                    : Icons.location_on,
                 color: palette.accent,
                 size: IconSizes.medium,
               ),
               const SizedBox(width: Gap.s),
               Expanded(
                 child: Text(
-                  province.name,
+                  place.name,
                   key: const Key('prayer-province'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: text.titleSmall?.copyWith(
                     color: context.colors.onSurface,
                   ),
                 ),
               ),
-              if (widget.openAlerts case final open?)
-                IconButton(
-                  key: const Key('prayer-alerts'),
-                  tooltip: 'Wagt bildirişleri',
-                  onPressed: () => open(context),
-                  icon: Icon(
-                    Icons.notifications_outlined,
-                    color: palette.accent,
-                    size: IconSizes.medium,
-                  ),
-                ),
+              // One button for the place and the notifications (owner
+              // 2026-12-23); the key is the old province button's.
               IconButton.filled(
                 key: const Key('prayer-pick-province'),
-                tooltip: 'Welaýaty saýla',
-                onPressed: _pickProvince,
+                tooltip: 'Sazlamalar',
+                onPressed: _openSettings,
                 style: IconButton.styleFrom(
                   backgroundColor: palette.accent,
                   foregroundColor: palette.card,
@@ -393,8 +370,8 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final t in PrayerTime.values) ...[
-                  if (t.index > 0)
+                for (final t in shown) ...[
+                  if (t != shown.first)
                     KeyedSubtree(
                       key: ValueKey('divider-${t.name}'),
                       child: VerticalDivider(
@@ -409,6 +386,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                   Expanded(
                     child: _TimeCell(
                       time: t,
+                      label: prayerLabel(t, place),
                       at: day.times[t.index],
                       current: t == day.current,
                     ),
@@ -497,10 +475,12 @@ class _Countdown extends StatelessWidget {
 class _TimeCell extends StatelessWidget {
   const _TimeCell({
     required this.time,
+    required this.label,
     required this.at,
     required this.current,
   });
   final PrayerTime time;
+  final String label;
   final DateTime at;
   final bool current;
 
@@ -532,7 +512,7 @@ class _TimeCell extends StatelessWidget {
       child: Semantics(
         container: true,
         selected: current,
-        label: '${time.label} ${clockText(at)}',
+        label: '$label ${clockText(at)}',
         excludeSemantics: true,
         child: Column(
           children: [
@@ -545,7 +525,9 @@ class _TimeCell extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  time.label.replaceAll(' ', '\n'),
+                  label.contains(' / ')
+                      ? label.replaceAll(' / ', ' /\n')
+                      : label.replaceAll(' ', '\n'),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: context.text.labelSmall?.copyWith(

@@ -2,6 +2,8 @@
 /// No Flutter or plugin code here, so it is fully unit-tested.
 library;
 
+import '../domain/prayer_location.dart';
+import '../domain/prayer_place.dart';
 import '../domain/prayer_timetable.dart';
 
 /// What plays when an alert fires. [off] means no alert at all.
@@ -243,24 +245,26 @@ class PlannedAlert {
 /// Days of alarms kept scheduled; renewed whenever the app opens.
 const alertHorizonDays = 14;
 
-/// The next Friday on or after the civil day of [wall] (Türkmenistan).
+/// The next Friday on or after the civil day of [wall].
 DateTime nextFriday(DateTime wall) {
   final day = DateTime.utc(wall.year, wall.month, wall.day);
   return day.add(Duration(days: (DateTime.friday - day.weekday) % 7));
 }
 
-/// Every alert from [now] (UTC instant) for [days] Türkmenistan days.
+/// Every alert from [now] (UTC instant) for [days] days of the place.
+/// Where Agyz beklemek is Ertir itself, only Ertir's row counts.
 List<PlannedAlert> planPrayerAlerts({
-  required PrayerProvince province,
+  required PrayerPlace place,
   required PrayerAlertSettings settings,
   required DateTime now,
   int days = alertHorizonDays,
 }) {
   final out = <PlannedAlert>[];
-  final today = turkmenistanNow(now);
+  final today = place.wallNow(now);
+  final shown = shownTimes(place);
   for (var d = 0; d < days; d++) {
     final date = DateTime.utc(today.year, today.month, today.day + d);
-    final times = province.timesOn(date);
+    final times = place.timesOn(date);
     final friday = date.weekday == DateTime.friday;
     // Day number since 2020 keeps ids stable and unique for decades.
     final dayId = date.difference(DateTime.utc(2020)).inDays;
@@ -269,7 +273,7 @@ List<PlannedAlert> planPrayerAlerts({
       final wall = times[t.index];
       final title = '$label ${clockText(wall)}';
       void add(AlertKind kind, DateTime when, AlertSound sound, String body) {
-        final at = when.subtract(turkmenistanOffset);
+        final at = place.toInstant(when);
         if (!at.isAfter(now)) return;
         out.add(
           PlannedAlert(
@@ -290,20 +294,20 @@ List<PlannedAlert> planPrayerAlerts({
           AlertKind.before,
           wall.subtract(Duration(minutes: a.beforeMinutes)),
           a.beforeSound,
-          '${a.beforeMinutes} minut galdy · ${province.name}',
+          '${a.beforeMinutes} minut galdy · ${place.name}',
         );
       }
       if (a.atSound != AlertSound.off) {
-        add(AlertKind.at, wall, a.atSound, 'Wagt girdi · ${province.name}');
+        add(AlertKind.at, wall, a.atSound, 'Wagt girdi · ${place.name}');
       }
     }
 
-    for (final t in PrayerTime.values) {
+    for (final t in shown) {
       if (friday && t == PrayerTime.oyle) {
         // Juma replaces Öýle on Fridays; slot 7 keeps its ids apart.
         plan(t, settings.juma, jumaLabel, PrayerTime.values.length);
       } else {
-        plan(t, settings.of(t), t.label, t.index);
+        plan(t, settings.of(t), prayerLabel(t, place), t.index);
       }
     }
   }
@@ -334,35 +338,36 @@ const pinnedNowId = 23;
 
 /// Lines for the pinned "next time" notification, [days] ahead.
 List<PinnedLine> planPinned({
-  required PrayerProvince province,
+  required PrayerPlace place,
   required PrayerAlertSettings settings,
   required DateTime now,
   int days = alertHorizonDays,
 }) {
   if (!settings.pinned) return const [];
-  final today = turkmenistanNow(now);
+  final today = place.wallNow(now);
+  final shown = shownTimes(place);
   // Every time from today until one day past the window, in order.
   final marks = <({DateTime at, String label, int id})>[];
   for (var d = 0; d <= days; d++) {
     final date = DateTime.utc(today.year, today.month, today.day + d);
-    final times = province.timesOn(date);
+    final times = place.timesOn(date);
     final friday = date.weekday == DateTime.friday;
     final dayId = date.difference(DateTime.utc(2020)).inDays;
-    for (final t in PrayerTime.values) {
+    for (final t in shown) {
       final wall = times[t.index];
-      final label = friday && t == PrayerTime.oyle ? jumaLabel : t.label;
+      final label = friday && t == PrayerTime.oyle
+          ? jumaLabel
+          : prayerLabel(t, place);
       marks.add((
-        at: wall.subtract(turkmenistanOffset),
+        at: place.toInstant(wall),
         label: '$label ${clockText(wall)}',
         id: dayId * 32 + pinnedNowId + t.index,
       ));
     }
   }
-  final end = DateTime.utc(
-    today.year,
-    today.month,
-    today.day + days,
-  ).subtract(turkmenistanOffset);
+  final end = place.toInstant(
+    DateTime.utc(today.year, today.month, today.day + days),
+  );
   final next = marks.indexWhere((m) => m.at.isAfter(now));
   final out = <PinnedLine>[
     PinnedLine(
@@ -370,7 +375,7 @@ List<PinnedLine> planPinned({
       start: null,
       until: marks[next].at,
       title: marks[next].label,
-      body: province.name,
+      body: place.name,
     ),
   ];
   for (var i = next; i + 1 < marks.length && marks[i].at.isBefore(end); i++) {
@@ -380,7 +385,7 @@ List<PinnedLine> planPinned({
         start: marks[i].at,
         until: marks[i + 1].at,
         title: marks[i + 1].label,
-        body: province.name,
+        body: place.name,
       ),
     );
   }

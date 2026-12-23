@@ -41,6 +41,7 @@ def main():
         'android.permission.POST_NOTIFICATIONS',  # prayer-time alerts
         'android.permission.SCHEDULE_EXACT_ALARM',  # alerts on time (user grant)
         'android.permission.RECEIVE_BOOT_COMPLETED',  # keep alerts after reboot
+        'android.permission.ACCESS_COARSE_LOCATION',  # prayer times here (owner 2026-12-23)
     }
     for source in sorted((ROOT/'android/app/src').rglob('AndroidManifest.xml')):
         for permission in ET.parse(source).getroot():

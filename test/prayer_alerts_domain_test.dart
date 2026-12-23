@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_alerts.dart';
 import 'package:kuran_kitaphanasy/prayer_times/alerts/prayer_notifier.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_place.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
 
 void main() {
@@ -39,7 +40,7 @@ void main() {
   test('plan lists future alerts only, at the Türkmenistan instant', () {
     // Sunday 29 Nov 2026, 14:00 in Türkmenistan.
     final plan = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: const PrayerAlertSettings(),
       now: tm(11, 29, 14, 0),
       days: 1,
@@ -77,7 +78,7 @@ void main() {
           ),
     );
     final plan = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: s,
       now: tm(11, 29, 6, 0),
       days: 1,
@@ -111,7 +112,7 @@ void main() {
     var s = const PrayerAlertSettings();
     s = s.copyWith(juma: s.juma.copyWith(beforeMinutes: 60));
     var noon = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: s,
       now: now,
       days: 1,
@@ -132,7 +133,7 @@ void main() {
     );
     s = s.copyWith(juma: s.juma.copyWith(enabled: false));
     noon = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: s,
       now: now,
       days: 1,
@@ -141,7 +142,7 @@ void main() {
 
     // Other days keep Öýle, and Juma never appears.
     final thursday = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: s.copyWith(juma: const PrayerAlert()),
       now: tm(12, 3, 6, 0),
       days: 1,
@@ -171,7 +172,7 @@ void main() {
     }
     s = s.copyWith(juma: const PrayerAlert(enabled: false));
     expect(
-      planPrayerAlerts(province: ag, settings: s, now: tm(11, 29, 0, 0)),
+      planPrayerAlerts(place: ag.place, settings: s, now: tm(11, 29, 0, 0)),
       isEmpty,
     );
     s = const PrayerAlertSettings();
@@ -183,7 +184,7 @@ void main() {
     );
     expect(
       planPrayerAlerts(
-        province: ag,
+        place: ag.place,
         settings: s,
         now: tm(11, 29, 0, 0),
         days: 1,
@@ -201,7 +202,7 @@ void main() {
       );
     }
     final plan = planPrayerAlerts(
-      province: ag,
+      place: ag.place,
       settings: s,
       now: tm(11, 29, 0, 0),
     );
@@ -385,7 +386,7 @@ void main() {
     test('nothing planned while off', () {
       expect(
         planPinned(
-          province: ag,
+          place: ag.place,
           settings: const PrayerAlertSettings(),
           now: tm(11, 29, 14, 0),
         ),
@@ -396,7 +397,7 @@ void main() {
     test('shows the next time now, then switches at every time', () {
       final s = const PrayerAlertSettings().copyWith(pinned: true);
       final plan = planPinned(
-        province: ag,
+        place: ag.place,
         settings: s,
         now: tm(11, 29, 14, 0),
         days: 1,
@@ -426,7 +427,7 @@ void main() {
     test('on Friday the noon line says Juma namazy', () {
       final s = const PrayerAlertSettings().copyWith(pinned: true);
       final plan = planPinned(
-        province: ag,
+        place: ag.place,
         settings: s,
         now: tm(12, 4, 9, 0),
         days: 1,

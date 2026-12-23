@@ -21,10 +21,55 @@ kalan süre; açık: welaýat, tarih, yedi vakit). "Okamaga hoş geldiňiz" yaz�
   anahtarıyla saklanır (`{"version":1,"province":"ag","expanded":false}`). Varsayılan
   Ahal, kapalı.
 - Tablo okunamazsa: "Namaz wagtlary açylmady." + "Täzeden synanyş" (fail-closed).
-- Ağ isteği, konum izni veya yeni SDK yok.
+- TARİHSEL (2026-11-29 – 2026-12-23): ağ isteği, konum izni veya yeni SDK yoktu. Konum ve
+  dünya şehirleri için aşağıdaki "Konum ve dünya vakitleri" bölümüne bakın.
 
 Sahibin kararı (2026-11-29): Kıble, Özel wagtlar, Imsakiýe, Dini günler düğmeleri şimdilik
 YOK; kartta yalnız vakitler. Bildirimler de yok.
+
+## Konum ve dünya vakitleri (2026-12-23)
+
+Sahip istekleri: kartın zil + ayar düğmeleri tek düğmede (`prayer-pick-province`, "tune"
+ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-place`) ve
+**Bildirişler** (`tab-alerts`, eski bildirim sayfasının aynısı). Sazlamalar'daki
+"Wagt bildirişleri" satırı değişmedi.
+
+- **İlk açılış:** bir kez yaklaşık konum izni (`ACCESS_COARSE_LOCATION`), bildirim izninden
+  önce. İzin + konum varsa "Häzirki ýerim" seçilir; yoksa kayıtlı il kalır (varsayılan Ahal).
+  "Häzirki ýerim" seçiliyken her açılışta konum sessizce yenilenir. Ayrıntı: `docs/PRIVACY.md`.
+- **Türkmenistan her zaman tablodan:** il, Türkmen şehri veya Türkmenistan içindeki GPS →
+  `wagtlar.json` (hesap yok; sahip kararı). Tablo astronomik değil, sabit farklı bir takvim:
+  Agyz beklemek = gün doğumu − 110 dk, Ertir = − 70 dk, Öýle yıl boyu 13:30, Agşam ≈ gün
+  batımı + 12–13 dk, Ýassy = Agşam + 80 dk; Ikindi Hanefi asr-ı sani'den de geç. Hiçbir
+  standart yöntem bunu üretmez. Şehir → il: GeoNames admin1 (S→as, 01 ag, 02 bn, 03 dz,
+  04 lb, 05 mr; kodsuz şehir en yakın kodlu Türkmen şehrinin ili). Sınır: GPS sınıra çok
+  yakınsa en yakın liste şehri komşu ülkede çıkabilir; kullanıcı ili elle seçer.
+- **Diğer yerler hesaplanır:** `adhan_dart` (MIT, Adhan kütüphanesinin Dart sürümü).
+  `lib/prayer_times/domain/prayer_place.dart`. Yöntem varsayılanı ülkeye göre (sahip):
+  TR/CY Diyanet; SA/YE Ümmü'l-Kura; RU Rusya (16°/15°); EG/SD/LY/SY/LB/IQ Mısır;
+  PK/IN/BD/AF Karaçi; US/CA ISNA; AE Dubai; QA Katar; KW Kuveyt; BH/OM Körfez;
+  JO/PS Ürdün; SG/MY/BN Singapur; ID Endonezya; MA Fas; DZ Cezayir; TN Tunus;
+  PT Portekiz; diğerleri Muslim World League. Elle 19 yöntemden biri seçilebilir
+  (Şii ön ayarları ve UOIF 12° listede yok).
+- **Ikindi (sahip: "yönteme göre"):** Diyanet → asr-ı evvel (Diyanet takvimi gibi),
+  diğer yöntemler → Hanefi asr-ı sani. Elle: Asr-y ewwel / Asr-y sany.
+- **İmsak:** hesaplanan yerlerde Agyz beklemek = Ertir (Diyanet'teki gibi, fecr). Kartta
+  6 vakit, birleşik hücre "Ertir / Agyz beklemek" (sahip). Bildirimlerde ayrı imsak satırı
+  yok. Ümmü'l-Kura'da Ramazan'da Ýassy +30 dk (Hicri tablodan).
+- **Yüksek enlem:** 48° üstü "gecenin 1/7'si", altı "gece yarısı" kuralı
+  (`HighLatitudeRule.recommended`); kutup gün/gecesinde `aqrabYaum` (en yakın normal gün).
+  Hesap yapılamazsa kart "Bu ýeriň namaz wagtlaryny hasaplap bolmady." + "Ýeri üýtget".
+- **Saat dilimi:** şehrin IANA bölgesi, `timezone` paketinin `latest_all` verisi (yaz saati
+  dahil; telefonun saat diliminden bağımsız). Bildirimler o yerin anlarına kurulur.
+- **Doğrulama:** İstanbul ve Ankara, 23/27/31 Aralık 2026, Diyanet'in resmî sitesindeki
+  36 değerin hepsi ±1 dk (`test/prayer_place_test.dart`).
+- **Şehir listesi:** `assets/namaz_wagtlary/cities.json` (31.866 şehir, 1,7 MB; APK içinde
+  sıkıştırılmış ≈0,8 MB). Üretici `tools/namaz_wagtlary/build_cities.py`, ham GeoNames
+  `cities15000` git dışı `~/kuran-kitaphanasy-kaynak/geonames/`. Ülke adları Türkmençe
+  (CLDR `tk`, Node ICU). Semtler (PPLX) çıkarıldı. Arama: aksansız/Türkmen harfli ve büyük
+  şehirlerde Kirilce (Москва). GPS → 15 km içindeki en kalabalık şehir, yoksa en yakını.
+- **Kayıt:** `_namaz_wagtlary` sürüm 2 (`kind` province|city|gps, `province`, `city`
+  özeti, `method` null=ülkeye göre, `asr`, `expanded`, `locationAsked`); sürüm 1 okunur.
 
 ## Hicri tarih
 
