@@ -62,8 +62,11 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
   JO/PS Ürdün; SG/MY/BN Singapur; ID Endonezya; MA Fas; DZ Cezayir; TN Tunus;
   PT Portekiz; diğerleri Muslim World League. Elle 19 yöntemden biri seçilebilir
   (Şii ön ayarları ve UOIF 12° listede yok).
-- **Ikindi (sahip: "yönteme göre"):** Diyanet → asr-ı evvel (Diyanet takvimi gibi),
-  diğer yöntemler → Hanefi asr-ı sani. Elle: Asr-y ewwel / Asr-y sany.
+- **Ikindi (sahip 2026-12-24):** yalnız iki seçenek, **Asr-y ewwel** ("Kölege 1 esse · Şafygy")
+  ve **Asr-y sany** ("Kölege 2 esse · Hanafy"); varsayılan her yöntemde Hanefi. Eski kayıttaki
+  `auto` Hanefi okunur. Not: Türkiye'de ikindi bu yüzden Diyanet takviminden ~35–40 dk geç
+  (İstanbul 23.12.2026: 16:03 / Diyanet 15:26); Şafii seçilirse Diyanet'le aynı.
+  (TARİHSEL, 2026-12-23: "yönteme göre" — Diyanet → asr-ı evvel, diğerleri Hanefi.)
 - **İmsak:** hesaplanan yerlerde Agyz beklemek = Ertir (Diyanet'teki gibi, fecr). Kartta
   6 vakit, birleşik hücre "Ertir / Agyz beklemek" (sahip). Bildirimlerde ayrı imsak satırı
   yok. Ümmü'l-Kura'da Ramazan'da Ýassy +30 dk (Hicri tablodan).
@@ -81,6 +84,25 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
   şehirlerde Kirilce (Москва). GPS → 15 km içindeki en kalabalık şehir, yoksa en yakını.
 - **Kayıt:** `_namaz_wagtlary` sürüm 2 (`kind` province|city|gps, `province`, `city`
   özeti, `method` null=ülkeye göre, `asr`, `expanded`, `locationAsked`); sürüm 1 okunur.
+
+## Imsakiýe ve Dini günler (2026-12-24)
+
+Kitaphana → Gurallar. **Imsakiýe** (`presentation/monthly_times_page.dart`): seçili yerin
+aylık tablosu, kartla aynı `PrayerPlace.timesOn` (Türkmenistan tablodan 7 sütun — Agyz
+beklemek ayrı, sahip kararı —, hesaplanan yerde 6 sütun, yöntem · ikindi başlıkta). Aylar:
+bu yılın Ocak'ı – gelecek yılın Aralık'ı (sahip: 2026'da 2026–2027, 2028 yok). Bugün
+vurgulanır, açılışta bugüne kayar; hesaplanamayan gün "—".
+
+**Dini günler** (`domain/religious_days.dart`, sayfa `religious_days_page.dart`): Ümmü'l-Kura
+tablosundan, tahminsiz (tablo dışı yıl → hata). Adlar Müftülüğün Namaz kitabındaki "Mübärek
+gijelerde namaz okamak" bölümünden (Regaýyb, Magraj, Beragat, Gadyr gijesi) ve Oraza
+kitabından (Arafa güni, Oraza/Gurban baýramy); Hijri täze ýyl, Aşyr güni, Mawlid gijesi sahip
+onayıyla. Kurallar: Regaýyb = Rejep'in ilk annasından önceki gece; Magraj 26 Rejep, Beragat
+14 Meret, Gadyr 26 Oraza, Mawlid 11 "4 Tirkeşik 1" (gece gösterilen günün akşamı, Diyanet
+kandil düzeni); Oraza aýynyň başy 1 Oraza; arafa = Oraza aýynyň son günü; Oraza baýramy 3 gün;
+Arafa güni 9 Gurban; Gurban baýramy 4 gün (Oraza kitaby). 2026 değerleri sahibin örnek
+uygulamasıyla (o da Ümmü'l-Kura) gün gün aynı (`test/religious_days_test.dart`). Yıllar: bu
+yıl ve gelecek yıl. Türkmenistan Müftülüğü'nün ilanı bir gün farklı olabilir.
 
 ## Hicri tarih
 

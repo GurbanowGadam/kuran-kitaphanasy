@@ -109,7 +109,7 @@ class PrayerLocationSettings {
     this.province = 'ag',
     this.city,
     this.method,
-    this.asr = AsrRule.auto,
+    this.asr = AsrRule.sany,
     this.expanded = false,
     this.locationAsked = false,
   });

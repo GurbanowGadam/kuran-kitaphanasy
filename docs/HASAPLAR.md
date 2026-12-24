@@ -1,4 +1,31 @@
-# Hasaplar (kullanıcı takipleri) ve alt menü
+# Kaza hasaby (eski adıyla Hasaplar)
+
+## Güncel durum (2026-12-24, sahip kararı)
+
+- **Hasaplar sekmesi kaldırıldı.** Alt menü: Kitaphana · Tesbih · Sazlamalar. Kaza, Kitaphana'da
+  kitapların altındaki **Gurallar** bölümünden açılır (`tool-kaza`, başlık "Kaza hasaby").
+- **Kaza dışındaki takipler silinir** (Hatym, Kitap okamak, Gündelik endik, Sanagyç): güncellemeden
+  sonra ilk açılışta, kayıt başarıyla okunduktan sonra yalnız kaza kalır ve depoya yazılır
+  (`kazaOnly`). Okunamayan kayıt yine üzerine yazılmaz. Eski kaza şablonu benimsenir (`withKazaFirst`).
+- **Sazlamalar'daki pano yedeği ("Hasaplary göçür/dikelt") kaldırıldı**; yedek ileride hesap
+  girişiyle gelecek (sahip).
+- **Ekran** (`lib/trackers/presentation/kaza_page.dart`): açıklama satırı; altı vakit (Witr
+  "(Hanafylar)") + kullanıcının eklediği türler. Her satırda ↑ (`kaza-up-i`, kaçırılan: kalan +1,
+  geçmişe "kaza goşuldy"), değer (`kaza-value-i`, "3 000"), ↓ (`kaza-down-i`, kaza edildi: −1;
+  0'da kapalı). Satıra dokunma (`kaza-row-i`) sayıyı yazdırır (`kaza-count-field`); kullanıcı
+  türlerinde ad değişir ve onayla silinir (`kaza-row-delete`). Sağ üstte **+** (`kaza-add`):
+  "Täze kaza görnüşi", ad (örnek "meselem, Oraza kazasy") + sayı. Altta **Kaza taryhy**
+  (`kaza-history`, son kayıt özeti) → yalnız yazılı geçmiş, gün başlıklı, yeniden eskiye.
+  **Grafik yok**, 30 gün özeti yok, yedekleme satırı yok.
+- **Şema v3:** kaza hasabı altı vakitten sonra kullanıcı satırları taşıyabilir (adlar benzersiz,
+  büyük/küçük harf duyarsız; en çok 20 satır). Sürüm 1–2 okunur. Geçmiş artık 31 günle sınırlı
+  değil, son 2000 satır tutulur; silinen satırın geçmişi de silinir, sonraki satır indeksleri kayar.
+
+Aşağısı TARİHSEL (2026-11-22 – 2026-12-24 arası Hasaplar sekmesi).
+
+---
+
+## TARİHSEL: Hasaplar (kullanıcı takipleri) ve alt menü
 
 2026-11-22'de eklendi. Uygulama artık alt menüyle üç sekmeye ayrılır:
 **Kitaphana · Hasaplar · Sazlamalar**. Okuyucu açıkken alt menü görünmez

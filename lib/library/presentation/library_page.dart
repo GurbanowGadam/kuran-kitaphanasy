@@ -8,6 +8,17 @@ import 'book_cover.dart';
 
 export 'book_cover.dart' show BookCover;
 
+/// Gurallar under the shelf (owner 2026-12-24, replacing the Hasaplar tab).
+enum LibraryTool {
+  kaza('tool-kaza', 'Kaza hasaby', Icons.checklist_rtl),
+  imsakiye('tool-imsakiye', 'Imsakiýe', Icons.calendar_month_outlined),
+  religious('tool-religious', 'Dini günler', Icons.event_available_outlined);
+
+  const LibraryTool(this.key, this.label, this.icon);
+  final String key, label;
+  final IconData icon;
+}
+
 class LibraryPage extends StatelessWidget {
   const LibraryPage({
     super.key,
@@ -17,7 +28,11 @@ class LibraryPage extends StatelessWidget {
     this.shelf = shelfBooks,
     this.openShelfBook,
     this.prayerTimes,
+    this.openTool,
   });
+
+  /// Opens a tool of the Gurallar section; no section without it.
+  final void Function(BuildContext context, LibraryTool tool)? openTool;
 
   /// Collapsible prayer-times card shown above the Kurany Kerim card.
   final Widget? prayerTimes;
@@ -90,6 +105,31 @@ class LibraryPage extends StatelessWidget {
                             ),
                           ),
                         ],
+                        if (openTool != null) ...[
+                          const SectionLabel(
+                            'Gurallar',
+                            key: Key('tools-section'),
+                          ),
+                          AppCard(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Gap.s,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final tool in LibraryTool.values)
+                                    Expanded(
+                                      child: _ToolTile(
+                                        tool,
+                                        () => openTool!(context, tool),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -101,6 +141,33 @@ class LibraryPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ToolTile extends StatelessWidget {
+  const _ToolTile(this.tool, this.onTap);
+  final LibraryTool tool;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: Key(tool.key),
+    borderRadius: BorderRadius.circular(Radii.control),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: Gap.m, horizontal: Gap.xs),
+      child: Column(
+        children: [
+          Icon(tool.icon, size: IconSizes.large, color: context.colors.primary),
+          const SizedBox(height: Gap.s),
+          Text(
+            tool.label,
+            textAlign: TextAlign.center,
+            style: context.text.bodyMedium,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _QuranCard extends StatelessWidget {

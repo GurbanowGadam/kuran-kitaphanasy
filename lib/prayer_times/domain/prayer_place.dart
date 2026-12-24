@@ -111,30 +111,21 @@ PrayerMethod methodForCountry(String country) => switch (country) {
   _ => PrayerMethod.muslimWorldLeague,
 };
 
-/// Ikindi (Asr): shadow once the object's length (asr-y ewwel, as in the
-/// Diyanet calendar) or twice (asr-y sany, Abu Hanifa).
+/// Ikindi (Asr): shadow once the object's length (asr-y ewwel, Şafygy) or
+/// twice (asr-y sany, Abu Hanifa). Owner 2026-12-24: only these two, Hanafi
+/// by default for every method (earlier "by method" choice withdrawn).
 enum AsrRule {
-  auto('Usula görä', 'Diýanet: asr-y ewwel, beýlekiler: asr-y sany'),
-  ewwel('Asr-y ewwel', 'Kölege 1 esse · Diýanet, Şafygy'),
+  ewwel('Asr-y ewwel', 'Kölege 1 esse · Şafygy'),
   sany('Asr-y sany', 'Kölege 2 esse · Hanafy');
 
   const AsrRule(this.label, this.detail);
   final String label, detail;
 
-  /// Owner 2026-12-23: Diyanet keeps its own (asr-y ewwel) so the time
-  /// matches Turkish mosques; every other method uses the Hanafi time.
-  Madhab madhabFor(PrayerMethod method) => switch (this) {
-    ewwel => Madhab.shafi,
-    sany => Madhab.hanafi,
-    auto => method == PrayerMethod.turkiye ? Madhab.shafi : Madhab.hanafi,
-  };
+  Madhab get madhab => this == ewwel ? Madhab.shafi : Madhab.hanafi;
 
-  /// [ewwel] or [sany]: what [auto] means for [method].
-  AsrRule effective(PrayerMethod method) =>
-      madhabFor(method) == Madhab.shafi ? ewwel : sany;
-
+  /// Unknown or the withdrawn "auto" (stored before 2026-12-24): Hanafi.
   static AsrRule byName(Object? name) =>
-      values.firstWhere((r) => r.name == name, orElse: () => auto);
+      values.firstWhere((r) => r.name == name, orElse: () => sany);
 }
 
 /// The times of this place could not be calculated (e.g. a polar day).
@@ -198,7 +189,7 @@ class CalculatedPlace implements PrayerPlace {
     final date = DateTime.utc(wall.year, wall.month, wall.day);
     final coordinates = Coordinates(latitude, longitude);
     final params = method.parameters()
-      ..madhab = asr.madhabFor(method)
+      ..madhab = asr.madhab
       ..highLatitudeRule = HighLatitudeRule.recommended(coordinates)
       ..polarCircleResolution = PolarCircleResolution.aqrabYaum;
     if (method == PrayerMethod.ummAlQura && hijri?.dateOf(date)?.month == 9) {

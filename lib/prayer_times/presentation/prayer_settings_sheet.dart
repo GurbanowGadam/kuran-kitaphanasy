@@ -304,11 +304,7 @@ class _PlacePanelState extends State<_PlacePanel> {
                         key: const Key('prayer-asr'),
                         leading: const Icon(Icons.brightness_5_outlined),
                         title: const Text('Ikindi wagty'),
-                        subtitle: Text(
-                          s.asr == AsrRule.auto
-                              ? 'Usula görä: ${place.asr.effective(place.method).label}'
-                              : '${s.asr.label} · ${s.asr.detail}',
-                        ),
+                        subtitle: Text('${s.asr.label} · ${s.asr.detail}'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _pickAsr,
                       ),

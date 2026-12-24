@@ -231,7 +231,7 @@ void main() {
         longitude: 39.83,
         location: tz.getLocation('Asia/Riyadh'),
         method: PrayerMethod.ummAlQura,
-        asr: AsrRule.auto,
+        asr: AsrRule.sany,
         hijri: h,
       );
       // 1448 Ramadan ≈ February 2027.
@@ -393,7 +393,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Öýle 13:08'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ikindi 15:26'), findsOneWidget);
+      // Hanafi asr-y sany by default (owner 2026-12-24); Diyanet's own
+      // calendar (asr-y ewwel) would say 15:26.
+      expect(find.bySemanticsLabel('Ikindi 16:03'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -505,7 +507,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('prayer-asr')),
-          matching: find.text('Usula görä: Asr-y sany'),
+          matching: find.text('Asr-y sany · Kölege 2 esse · Hanafy'),
         ),
         findsOneWidget,
       );
@@ -513,22 +515,25 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('prayer-method-turkiye')));
       await t.pumpAndSettle();
+      // The method no longer changes the asr rule: still Hanafi.
       expect(
         find.descendant(
           of: find.byKey(const Key('prayer-asr')),
-          matching: find.text('Usula görä: Asr-y ewwel'),
+          matching: find.text('Asr-y sany · Kölege 2 esse · Hanafy'),
         ),
         findsOneWidget,
       );
       await t.tap(find.byKey(const Key('prayer-asr')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('prayer-asr-sany')));
+      expect(find.byKey(const Key('prayer-asr-auto')), findsNothing);
+      expect(find.text('Usula görä'), findsNothing);
+      await t.tap(find.byKey(const Key('prayer-asr-ewwel')));
       await t.pumpAndSettle();
       final s = PrayerLocationSettings.fromJson(
         await store.read(PrayerLocation.storeKey),
       );
       expect(s.method, PrayerMethod.turkiye);
-      expect(s.asr, AsrRule.sany);
+      expect(s.asr, AsrRule.ewwel);
     });
 
     testWidgets('Häzirki ýerim: found, or explained with a settings link', (

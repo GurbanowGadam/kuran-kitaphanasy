@@ -17,8 +17,6 @@ Tracker kaza({int days = 10}) => Tracker(
 
 void main() {
   final day1 = DateTime(2026, 11, 20, 9);
-  final day2 = DateTime(2026, 11, 21, 23, 59);
-  final day3 = DateTime(2026, 11, 22, 0, 1);
 
   test('debt counts down, never below zero, and logs the day', () {
     var t = kaza(days: 2);
@@ -45,7 +43,7 @@ void main() {
     expect(Tracker.problem(t), isNull);
   });
 
-  test('kaza history merges taps, keeps 31 days and round trips', () {
+  test('kaza history merges taps, keeps old lines and round trips', () {
     var k = Tracker.kaza(day1).withRemaining(List.filled(6, 50), day1);
     expect(k.log.length, 6);
     final t0 = DateTime(2026, 11, 20, 10);
@@ -68,9 +66,10 @@ void main() {
 
     final json = jsonDecode(jsonEncode(encodeTrackers([k])));
     expect(jsonEncode(encodeTrackers(decodeTrackers(json))), jsonEncode(json));
-    // Older than 31 days falls out on the next change.
-    final later = k.record(2, 1, DateTime(2026, 12, 25, 8));
-    expect(later.log.map((e) => e.item), [2]);
+    // Owner 2026-12-24: the written history keeps old lines (no 31 days).
+    final later = k.record(2, 1, DateTime(2027, 3, 25, 8));
+    expect(later.log.length, k.log.length + 1);
+    expect(later.log.first.time, k.log.first.time);
     expect(later.days['2026-11-20'], 4);
   });
 
@@ -134,59 +133,94 @@ void main() {
     expect(moved.map((t) => t.id), [kazaTrackerId, 'h']);
   });
 
-  test('the book keeps kaza first and never deletes it', () async {
-    final book = TrackerBook(store: MemoryTrackerStore(), clock: () => day1);
+  test('loading keeps only kaza and deletes the other trackers', () async {
+    // Owner 2026-12-24: the Hasaplar tab and every tracker but kaza go.
+    final store = MemoryTrackerStore(
+      jsonEncode(
+        encodeTrackers([
+          const Tracker(id: 'h', name: 'Oraza', kind: TrackerKind.habit),
+          kaza(days: 4),
+          const Tracker(
+            id: 'b',
+            name: 'Kitap',
+            kind: TrackerKind.progress,
+            items: [TrackerItem(label: '', value: 3, target: 300)],
+          ),
+        ]),
+      ),
+    );
+    final book = TrackerBook(store: store, clock: () => day1);
     await book.load();
-    expect(book.trackers.single.id, kazaTrackerId);
-    book.add(const Tracker(id: 'a', name: 'A', kind: TrackerKind.habit));
-    book.add(const Tracker(id: 'b', name: 'B', kind: TrackerKind.habit));
-    book.remove(kazaTrackerId);
-    book.move(1, 0);
-    expect(book.trackers.map((t) => t.id), [kazaTrackerId, 'b', 'a']);
-    book.replaceWith([
-      const Tracker(id: 'c', name: 'C', kind: TrackerKind.habit),
-    ]);
-    expect(book.trackers.map((t) => t.id), [kazaTrackerId, 'c']);
+    await book.flush();
+    expect(book.trackers.map((t) => t.id), [kazaTrackerId]);
+    // The old template kaza was adopted with its numbers.
+    expect(book.kaza!.total, 24);
+    final saved = decodeTrackers(jsonDecode(store.value!));
+    expect(saved.map((t) => t.id), [kazaTrackerId]);
+    expect(jsonDecode(store.value!)['version'], 3);
+
+    // Nothing to delete: nothing written.
+    final quiet = MemoryTrackerStore(store.value);
+    await TrackerBook(store: quiet, clock: () => day1).load();
+    expect(quiet.saves, 0);
   });
 
-  test('progress clamps to target; counter rounds wrap', () {
-    var book = const Tracker(
-      id: 'b',
-      name: 'Kitap',
-      kind: TrackerKind.progress,
-      items: [TrackerItem(label: '', value: 290, target: 300)],
-    );
-    book = book.record(0, 25, day1);
-    expect(book.items.first.value, 300);
-    expect(book.today(day1), 10);
-    expect(book.fraction, 1);
+  test('the user adds, renames and deletes kinds of their own', () {
+    var k = Tracker.kaza(day1);
+    expect(k.rowLabelProblem('Ertir'), isNotNull);
+    expect(k.rowLabelProblem(' '), isNotNull);
+    k = k.addKazaRow('Oraza kazasy', 30, day1);
+    expect(k.items.map((i) => i.label).last, 'Oraza kazasy');
+    expect((k.items[6].value, k.items[6].target), (30, 30));
+    expect(k.isCustomRow(6), isTrue);
+    expect(k.isCustomRow(5), isFalse);
+    // Same name (any case) is refused.
+    expect(k.addKazaRow('oraza KAZASY', 1, day1).items.length, 7);
+    k = k.addKazaRow('Tilawat sejdesi', 0, day1);
+    k = k.record(6, 2, day1).adjustDebt(7, 5, day1).adjustDebt(0, 3, day1);
+    expect(Tracker.problem(k), isNull);
+    // Round trip at version 3.
+    final json = jsonDecode(jsonEncode(encodeTrackers([k])));
+    expect(json['version'], 3);
+    expect(decodeTrackers(json).single.items.length, 8);
 
-    var tesbih = const Tracker(
-      id: 't',
-      name: 'Tesbih',
-      kind: TrackerKind.counter,
-      items: [TrackerItem(label: '', value: 0, target: 33)],
-    );
-    for (var i = 0; i < 33; i++) {
-      tesbih = tesbih.record(0, 1, day1);
-    }
-    expect(tesbih.fraction, 1);
-    tesbih = tesbih.record(0, 1, day1);
-    expect(tesbih.fraction, closeTo(1 / 33, 1e-9));
-    expect(tesbih.resetCount().items.first.value, 0);
-    expect(tesbih.resetCount().today(day1), 34);
+    k = k.renameKazaRow(6, 'Oraza');
+    expect(k.items[6].label, 'Oraza');
+    expect(k.renameKazaRow(0, 'Sabah').items[0].label, 'Ertir');
+    expect(k.renameKazaRow(6, 'Öýle').items[6].label, 'Oraza');
+
+    // Deleting row 6 drops its history and shifts row 7's lines down.
+    final before = k.log.where((e) => e.item == 7).length;
+    k = k.removeKazaRow(6);
+    expect(k.items.map((i) => i.label).skip(6), ['Tilawat sejdesi']);
+    expect(k.log.where((e) => e.item == 6).length, before);
+    expect(k.log.any((e) => e.item >= k.items.length), isFalse);
+    expect(k.removeKazaRow(2).items.length, 7);
+    expect(Tracker.problem(k), isNull);
+
+    // Typing a number sets the remaining count, written as a change.
+    k = k.setRemaining(1, 12, day1);
+    expect(k.items[1].value, 12);
+    expect(k.log.last.kind, TrackerEventKind.debt);
   });
 
-  test('habit streak counts consecutive local days', () {
-    var habit = const Tracker(id: 'h', name: 'Oraza', kind: TrackerKind.habit);
-    habit = habit.toggleDay(day1).toggleDay(day2);
-    expect(habit.streak(day2), 2);
-    // Today still open: yesterday's streak is kept.
-    expect(habit.streak(day3), 2);
-    habit = habit.toggleDay(day3);
-    expect(habit.streak(day3), 3);
-    habit = habit.toggleDay(day2);
-    expect(habit.streak(day3), 1);
+  test('kaza rows: six prayers first, unique names', () {
+    final k = Tracker.kaza(day1).addKazaRow('Oraza', 1, day1);
+    expect(
+      Tracker.problem(
+        k.copyWith(
+          items: [
+            ...k.items,
+            const TrackerItem(label: 'oraza', value: 0, target: 0),
+          ],
+        ),
+      ),
+      'kaza',
+    );
+    expect(
+      Tracker.problem(k.copyWith(items: [...k.items.skip(1), k.items.first])),
+      'kaza',
+    );
   });
 
   test('encode/decode round trips and rejects anything inexact', () {
@@ -202,7 +236,7 @@ void main() {
     }
 
     for (final bad in [
-      mutate((j) => j['version'] = 3),
+      mutate((j) => j['version'] = 4),
       mutate((j) => j['trackers'][0]['log'] = {}),
       mutate((j) => j['format'] = 'other'),
       mutate((j) => j['trackers'][0]['kind'] = 'mystery'),
@@ -222,7 +256,7 @@ void main() {
     final book = TrackerBook(store: store);
     await book.load();
     expect(book.state, TrackerBookState.failed);
-    book.add(kaza());
+    book.adjustDebt(0, 3);
     await book.flush();
     expect(store.saves, 0);
     expect(store.value, '{"format": broken');
@@ -233,43 +267,15 @@ void main() {
     final book = TrackerBook(store: store, clock: () => day1);
     await book.load();
     expect(book.state, TrackerBookState.ready);
-    book.add(
-      const Tracker(
-        id: 't',
-        name: 'Tesbih',
-        kind: TrackerKind.counter,
-        items: [TrackerItem(label: '', value: 0, target: 33)],
-      ),
-    );
+    book.setRemaining(0, 100);
     for (var i = 0; i < 50; i++) {
-      book.record('t', 0, 1);
+      book.record(0, 1);
     }
     await book.flush();
-    expect(store.saves, lessThan(51));
+    expect(store.saves, lessThan(52));
     final restored = TrackerBook(store: store);
     await restored.load();
-    expect(restored.byId('t')!.items.single.value, 50);
-    expect(restored.byId('t')!.today(day1), 50);
-  });
-
-  test('templates all produce valid trackers', () {
-    for (final t in trackerTemplates) {
-      final tracker = Tracker(
-        id: t.key,
-        name: t.name,
-        kind: t.kind,
-        unit: t.unit,
-        step: t.step,
-        items: switch (t.kind) {
-          TrackerKind.debt => [
-            for (final l in t.labels)
-              TrackerItem(label: l, value: 0, target: 0),
-          ],
-          TrackerKind.habit => const [],
-          _ => [TrackerItem(label: '', value: 0, target: t.target)],
-        },
-      );
-      expect(Tracker.problem(tracker), isNull, reason: t.key);
-    }
+    expect(restored.kaza!.items.first.value, 50);
+    expect(restored.kaza!.today(day1), 50);
   });
 }

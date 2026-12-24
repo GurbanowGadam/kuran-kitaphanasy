@@ -43,8 +43,9 @@ class SharedPreferencesTrackerStore implements TrackerStore {
 
 enum TrackerBookState { loading, ready, failed }
 
-/// All trackers plus serialized persistence. While loading failed the book is
-/// read-only, so a corrupt save is kept for a retry instead of being replaced.
+/// The kaza tracker plus serialized persistence. While loading failed the book
+/// is read-only, so a corrupt save is kept for a retry instead of being
+/// replaced.
 class TrackerBook extends ChangeNotifier {
   TrackerBook({required this.store, DateTime Function()? clock})
     : clock = clock ?? DateTime.now;
@@ -56,7 +57,6 @@ class TrackerBook extends ChangeNotifier {
   List<Tracker> _trackers = const [];
   bool _saveFailed = false, _writing = false, _dirty = false, _disposed = false;
   Future<void>? _loading, _flush;
-  int _ids = 0;
 
   TrackerBookState get state => _state;
   List<Tracker> get trackers => _trackers;
@@ -68,13 +68,14 @@ class TrackerBook extends ChangeNotifier {
     _emit();
     try {
       final raw = await store.load();
-      _trackers = List.unmodifiable(
-        withKazaFirst(
-          raw == null ? const [] : decodeTrackers(jsonDecode(raw)),
-          clock(),
-        ),
-      );
+      final saved = raw == null
+          ? const <Tracker>[]
+          : decodeTrackers(jsonDecode(raw));
+      _trackers = List.unmodifiable(kazaOnly(saved, clock()));
       _state = TrackerBookState.ready;
+      // Owner 2026-12-24: trackers other than kaza are deleted. Only after a
+      // successful read, so a corrupt save is never overwritten.
+      if (saved.any((t) => !t.isKaza)) unawaited(_persist());
     } catch (e) {
       debugPrint('Trackers load failed: $e');
       _state = TrackerBookState.failed;
@@ -93,15 +94,15 @@ class TrackerBook extends ChangeNotifier {
     super.dispose();
   }
 
-  String newId() =>
-      't${clock().microsecondsSinceEpoch.toRadixString(36)}${_ids++}';
-
   Tracker? byId(String id) {
     for (final t in _trackers) {
       if (t.id == id) return t;
     }
     return null;
   }
+
+  /// The kaza tracker (always present once loaded).
+  Tracker? get kaza => byId(kazaTrackerId);
 
   void _replaceAll(List<Tracker> next) {
     if (_state != TrackerBookState.ready) return;
@@ -110,71 +111,35 @@ class TrackerBook extends ChangeNotifier {
     unawaited(_persist());
   }
 
-  void add(Tracker t) => _replaceAll([..._trackers, t]);
-
   void update(Tracker t) =>
       _replaceAll([for (final x in _trackers) x.id == t.id ? t : x]);
 
-  /// The pinned kaza tracker (always present once loaded).
-  Tracker? get kaza => byId(kazaTrackerId);
-
-  /// Every tracker except the pinned kaza, in the user's order.
-  List<Tracker> get others => [
-    for (final t in _trackers)
-      if (!t.isKaza) t,
-  ];
-
-  /// The kaza tracker cannot be deleted.
-  void remove(String id) {
-    if (id == kazaTrackerId) return;
-    _replaceAll([
-      for (final x in _trackers)
-        if (x.id != id) x,
-    ]);
+  void _kaza(Tracker Function(Tracker k, DateTime now) change) {
+    final k = kaza;
+    if (k != null) update(change(k, clock()));
   }
 
-  /// Moves within [others]; the kaza tracker stays first.
-  void move(int from, int to) {
-    final next = others;
-    if (from < 0 || from >= next.length) return;
-    final t = next.removeAt(from);
-    next.insert(to.clamp(0, next.length), t);
-    _replaceAll([?kaza, ...next]);
-  }
+  /// Up arrow: one more missed (or [delta] added); negative corrects.
+  void adjustDebt(int item, int delta) =>
+      _kaza((k, now) => k.adjustDebt(item, delta, now));
 
-  /// Debt rows: new debt (positive) or a correction of the count.
-  void adjustDebt(String id, int item, int delta) {
-    final t = byId(id);
-    if (t != null) update(t.adjustDebt(item, delta, clock()));
-  }
+  /// Down arrow: [amount] made up (negative takes it back).
+  void record(int item, int amount) =>
+      _kaza((k, now) => k.record(item, amount, now));
 
-  /// Debt rows: the editor's remaining counts, history kept.
-  void setRemaining(String id, List<int> values) {
-    final t = byId(id);
-    if (t != null) update(t.withRemaining(values, clock()));
-  }
+  /// The count typed on a row.
+  void setRemaining(int item, int value) =>
+      _kaza((k, now) => k.setRemaining(item, value, now));
 
-  void record(String id, int item, int amount) {
-    final t = byId(id);
-    if (t != null) update(t.record(item, amount, clock()));
-  }
+  void addRow(String label, int count) =>
+      _kaza((k, now) => k.addKazaRow(label, count, now));
 
-  void toggleToday(String id) {
-    final t = byId(id);
-    if (t != null) update(t.toggleDay(clock()));
-  }
+  void renameRow(int item, String label) =>
+      _kaza((k, _) => k.renameKazaRow(item, label));
 
-  String exportJson() =>
-      const JsonEncoder.withIndent(' ').convert(encodeTrackers(_trackers));
+  void removeRow(int item) => _kaza((k, _) => k.removeKazaRow(item));
 
-  /// Strictly parses a backup without changing anything.
-  static List<Tracker> parseBackup(String text) =>
-      decodeTrackers(jsonDecode(text.trim()));
-
-  void replaceWith(List<Tracker> trackers) =>
-      _replaceAll(withKazaFirst(trackers, clock()));
-
-  /// Coalesces rapid edits (tesbih taps) into sequential whole-list writes.
+  /// Coalesces rapid taps into sequential whole-list writes.
   Future<void> _persist() {
     _dirty = true;
     if (_writing) return _flush!;

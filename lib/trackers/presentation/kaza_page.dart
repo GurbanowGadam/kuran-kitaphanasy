@@ -1,15 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_ui.dart';
 import '../data/tracker_book.dart';
 import '../domain/tracker.dart';
-import 'amount_dialog.dart';
-import 'tracker_editor.dart';
 
-/// Days shown in the kaza chart and history.
-const kazaHistoryDays = 30;
+/// Title of the kaza tool (Kitaphana → Gurallar).
+const kazaPageTitle = 'Kaza hasaby';
 
 const _months = [
   'ýanwar',
@@ -35,116 +32,54 @@ const _weekdays = [
   'ýekşenbe',
 ];
 
-String _percent(double f) => '${(f * 100).floor()}%';
 String _clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
-/// "Bu gün", "Düýn" or "3 dekabr, çarşenbe".
+/// "3 000": Türkmen thousands with a no-break space.
+String kazaCount(int n) {
+  final digits = n.toString();
+  final out = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write('\u00a0');
+    out.write(digits[i]);
+  }
+  return out.toString();
+}
+
+/// "Bu gün", "Düýn", "3 dekabr, çarşenbe" or, another year, "3 dekabr 2025".
 String kazaDayTitle(DateTime day, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final d = DateTime(day.year, day.month, day.day);
   if (d == today) return 'Bu gün';
   if (d == DateTime(today.year, today.month, today.day - 1)) return 'Düýn';
+  if (d.year != today.year) {
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
   return '${d.day} ${_months[d.month - 1]}, ${_weekdays[d.weekday - 1]}';
 }
 
-/// One history line in Türkmen, e.g. "+3 kaza edildi".
+/// One history line in Türkmen, e.g. "3 kaza edildi".
 String kazaEventText(TrackerEvent e) => switch (e.kind) {
-  TrackerEventKind.done => '+${e.amount} kaza edildi',
-  TrackerEventKind.undo => '${e.amount} yza alyndy',
+  TrackerEventKind.done => '${kazaCount(e.amount)} kaza edildi',
+  TrackerEventKind.undo => '${kazaCount(e.amount)} yza alyndy',
   TrackerEventKind.debt =>
-    e.amount > 0 ? 'Kaza ${e.amount} goşuldy' : 'Kazadan ${-e.amount} aýryldy',
+    e.amount > 0
+        ? '${kazaCount(e.amount)} kaza goşuldy'
+        : '${kazaCount(-e.amount)} kaza aýryldy',
 };
 
-/// Short pinned card at the top of Hasaplar; opens [KazaPage].
-class KazaSummaryCard extends StatelessWidget {
-  const KazaSummaryCard({
-    super.key,
-    required this.kaza,
-    required this.now,
-    required this.onOpen,
-  });
+const _prayerIcons = [
+  Icons.wb_twilight, // Ertir
+  Icons.light_mode_outlined, // Öýle
+  Icons.brightness_5_outlined, // Ikindi
+  Icons.brightness_4_outlined, // Agşam
+  Icons.bedtime_outlined, // Ýassy
+  Icons.auto_awesome_outlined, // Witr
+];
 
-  final Tracker kaza;
-  final DateTime now;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final empty = kaza.totalTarget == 0;
-    final f = kaza.fraction ?? 0;
-    return AppCard(
-      inkKey: const Key('kaza-open'),
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.s, Gap.m),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.mosque_outlined,
-                        size: IconSizes.small,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: Gap.s),
-                      Expanded(
-                        child: Text(
-                          kazaTrackerName,
-                          style: context.text.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Gap.xs),
-                  if (empty)
-                    Text(
-                      'Galan namazlaryňyzy giriziň',
-                      key: const Key('tracker-value-kaza'),
-                      style: context.text.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    )
-                  else ...[
-                    Text(
-                      'Galan: ${kaza.total} namaz',
-                      key: const Key('tracker-value-kaza'),
-                      style: context.text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: Gap.xs),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(value: f, minHeight: 4),
-                    ),
-                    const SizedBox(height: Gap.xs),
-                    Text(
-                      'Bu gün: ${kaza.today(now)} · Tamamlanan: ${_percent(f)}',
-                      key: const Key('kaza-card-note'),
-                      style: context.text.bodySmall,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Kaza detail: remaining per prayer, the last 30 days as a chart, and every
-/// change written out.
+/// Kaza hasaby (owner 2026-12-24): one row per prayer and per kind the user
+/// added; the up arrow adds a missed one, the down arrow marks one made up,
+/// tapping the row types the number. Below, the written history.
 class KazaPage extends StatefulWidget {
   const KazaPage({super.key, required this.book});
   final TrackerBook book;
@@ -156,515 +91,570 @@ class KazaPage extends StatefulWidget {
 class _KazaPageState extends State<KazaPage> {
   TrackerBook get book => widget.book;
 
-  /// Day index (0 = oldest) picked on the chart, or null for today.
-  int? picked;
-
-  Future<void> edit(Tracker kaza) async {
-    final edited = await Navigator.of(context).push<Tracker>(
-      MaterialPageRoute(builder: (_) => TrackerEditor.edit(kaza)),
-    );
-    if (edited == null) return;
-    book.setRemaining(kazaTrackerId, [for (final i in edited.items) i.value]);
+  @override
+  void initState() {
+    super.initState();
+    if (book.state != TrackerBookState.ready) book.load();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: book,
     builder: (context, _) {
-      final kaza = book.kaza;
+      final kaza = book.state == TrackerBookState.ready ? book.kaza : null;
       return Scaffold(
         appBar: AppBar(
-          title: const Text(kazaTrackerName),
+          title: const Text(kazaPageTitle),
           actions: [
-            if (kaza != null)
+            if (kaza != null && kaza.items.length < trackerMaxItems)
               IconButton(
-                key: const Key('kaza-edit'),
-                tooltip: 'Galan sanlary üýtget',
-                onPressed: () => edit(kaza),
-                icon: const Icon(Icons.edit_outlined),
+                key: const Key('kaza-add'),
+                tooltip: 'Täze kaza görnüşi',
+                onPressed: () => _add(kaza),
+                icon: const Icon(Icons.add),
               ),
           ],
         ),
         body: SafeArea(
           top: false,
-          child: kaza == null
-              ? const SizedBox.shrink()
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: content(context, kaza),
-                  ),
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: switch (book.state) {
+                TrackerBookState.loading => const SizedBox.shrink(),
+                TrackerBookState.failed => _failed(context),
+                TrackerBookState.ready =>
+                  kaza == null ? const SizedBox.shrink() : _rows(context, kaza),
+              },
+            ),
+          ),
         ),
       );
     },
   );
 
-  Widget content(BuildContext context, Tracker kaza) {
-    final now = book.clock();
-    final history = _history(kaza, now);
-    final head = <Widget>[
-      if (book.saveFailed)
-        Container(
-          key: const Key('trackers-save-failed'),
-          margin: const EdgeInsets.only(bottom: Gap.m),
-          padding: const EdgeInsets.all(Gap.m),
-          decoration: BoxDecoration(
-            color: context.colors.errorContainer,
-            borderRadius: BorderRadius.circular(Radii.control),
-          ),
-          child: Text(
-            'Soňky üýtgeşmeler ýatda saklanmady. Enjamda boş ýeri barlaň.',
-            style: TextStyle(color: context.colors.onErrorContainer),
-          ),
+  Widget _failed(BuildContext context) => Padding(
+    key: const Key('kaza-load-error'),
+    padding: const EdgeInsets.all(Gap.xl),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Kaza hasaby okalmady. Ýazgyňyz üýtgedilmedi.',
+          textAlign: TextAlign.center,
         ),
-      // The totals are on the Hasaplar card; here the prayers come first.
-      if (kaza.totalTarget == 0) ...[
-        setup(context, kaza),
         const SizedBox(height: Gap.m),
+        FilledButton(
+          key: const Key('kaza-retry'),
+          onPressed: book.load,
+          child: const Text('Täzeden synanyş'),
+        ),
       ],
-      prayers(context, kaza),
-      const SectionLabel('Soňky $kazaHistoryDays gün'),
-      chart(context, kaza, now),
-      const SectionLabel('Taryh'),
-      if (history.isEmpty)
-        Padding(
-          key: const Key('kaza-history-empty'),
-          padding: const EdgeInsets.all(Gap.l),
-          child: Text(
-            'Soňky $kazaHistoryDays günde ýazgy ýok. Namaz kaza edeniňizde '
-            'ýa-da kaza goşanyňyzda şu ýerde görüner.',
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
-        ),
-    ];
-    return ListView.builder(
-      key: const Key('kaza-page'),
-      padding: const EdgeInsets.all(Gap.l),
-      itemCount: head.length + history.length,
-      itemBuilder: (context, i) => i < head.length
-          ? head[i]
-          : historyRow(context, kaza, history[i - head.length], now),
-    );
-  }
-
-  Widget setup(BuildContext context, Tracker kaza) {
-    final colors = context.colors;
-    {
-      return AppCard(
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Galan kaza namazlaryňyzy giriziň',
-                style: context.text.titleSmall,
-              ),
-              const SizedBox(height: Gap.xs),
-              Text(
-                'Ýyl we gün boýunça hemmesine birden ýa-da her wagt üçin '
-                'aýratyn ýazyp bilersiňiz. Soňra okan namazyňyzy belläň.',
-                style: context.text.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: Gap.m),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.icon(
-                  key: const Key('kaza-setup'),
-                  onPressed: () => edit(kaza),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Sanlary giriz'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-  }
-
-  static const _compact = ButtonStyle(
-    visualDensity: VisualDensity.compact,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
   );
 
-  Widget prayers(BuildContext context, Tracker kaza) {
-    final colors = context.colors;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.s, Gap.xs),
-        child: Column(
-          children: [
-            for (final (i, item) in kaza.items.indexed)
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(item.label, style: context.text.bodyLarge),
-                    ),
-                    Tooltip(
-                      message: '${item.label}: san giriz',
-                      child: TextButton(
-                        key: Key('kaza-amount-$i'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          minimumSize: const Size(56, 36),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Gap.s,
-                          ),
-                        ),
-                        onPressed: () =>
-                            askTrackerAmount(context, book, kaza, i),
-                        child: Text(
-                          '${item.value}',
-                          key: Key('kaza-item-$i'),
-                          style: context.text.titleSmall?.copyWith(
-                            color: item.value == 0 ? colors.primary : null,
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      key: Key('kaza-undo-$i'),
-                      tooltip: '${item.label}: yza al',
-                      style: _compact,
-                      onPressed: item.value < (item.target ?? 0)
-                          ? () => book.record(kazaTrackerId, i, -1)
-                          : null,
-                      icon: const Icon(Icons.undo, size: IconSizes.medium),
-                    ),
-                    const SizedBox(width: 2),
-                    IconButton.filledTonal(
-                      key: Key('kaza-done-$i'),
-                      tooltip: '${item.label}: kaza edildi',
-                      style: _compact,
-                      onPressed: item.value > 0
-                          ? () => book.record(kazaTrackerId, i, 1)
-                          : null,
-                      icon: const Icon(Icons.check, size: IconSizes.medium),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+  Widget _rows(BuildContext context, Tracker kaza) {
+    final last = kaza.log.isEmpty ? null : kaza.log.last;
+    final now = book.clock();
+    return ListView(
+      key: const Key('kaza-page'),
+      padding: EdgeInsets.fromLTRB(
+        Gap.l,
+        Gap.s,
+        Gap.l,
+        Gap.xl + MediaQuery.viewPaddingOf(context).bottom,
       ),
-    );
-  }
-
-  Widget chart(BuildContext context, Tracker kaza, DateTime now) {
-    final colors = context.colors;
-    final today = DateTime(now.year, now.month, now.day);
-    final days = [
-      for (var i = kazaHistoryDays - 1; i >= 0; i--)
-        DateTime(today.year, today.month, today.day - i),
-    ];
-    final values = [for (final d in days) kaza.today(d)];
-    final sum = values.fold(0, (a, b) => a + b);
-    final average = sum / kazaHistoryDays;
-    final sel = picked ?? kazaHistoryDays - 1;
-    final peak = values.fold(0, math.max);
-    String? estimate;
-    if (average > 0 && kaza.total > 0) {
-      final left = (kaza.total / average).ceil();
-      estimate =
-          'Şu depgin bilen galanlary takmynan $left günde '
-          'tamamlarsyňyz.';
-    }
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: Gap.l,
-              runSpacing: Gap.xs,
-              children: [
-                Text(
-                  'Jemi: $sum namaz',
-                  key: const Key('kaza-30-total'),
-                  style: context.text.titleSmall,
-                ),
-                Text(
-                  'Günde ortaça: ${average.toStringAsFixed(1)}',
-                  style: context.text.titleSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+      children: [
+        if (book.saveFailed)
+          Container(
+            key: const Key('trackers-save-failed'),
+            margin: const EdgeInsets.only(bottom: Gap.m),
+            padding: const EdgeInsets.all(Gap.m),
+            decoration: BoxDecoration(
+              color: context.colors.errorContainer,
+              borderRadius: BorderRadius.circular(Radii.control),
             ),
-            const SizedBox(height: Gap.m),
-            Text(
-              '${kazaDayTitle(days[sel], now)}: ${values[sel]} namaz',
-              key: const Key('kaza-chart-picked'),
-              style: context.text.bodySmall?.copyWith(color: colors.primary),
-            ),
-            const SizedBox(height: Gap.xs),
-            Semantics(
-              label:
-                  'Soňky $kazaHistoryDays günde $sum namaz kaza edildi. '
-                  'Iň köp: $peak.',
-              child: LayoutBuilder(
-                builder: (context, box) => GestureDetector(
-                  key: const Key('kaza-chart'),
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (d) => setState(
-                    () => picked =
-                        (d.localPosition.dx /
-                                box.maxWidth *
-                                (kazaHistoryDays - 1))
-                            .round()
-                            .clamp(0, kazaHistoryDays - 1),
-                  ),
-                  onHorizontalDragUpdate: (d) => setState(
-                    () => picked =
-                        (d.localPosition.dx /
-                                box.maxWidth *
-                                (kazaHistoryDays - 1))
-                            .round()
-                            .clamp(0, kazaHistoryDays - 1),
-                  ),
-                  child: SizedBox(
-                    height: 110,
-                    width: double.infinity,
-                    child: CustomPaint(
-                      painter: _LinePainter(
-                        values: values,
-                        selected: sel,
-                        line: colors.primary,
-                        area: colors.primary.withValues(alpha: .12),
-                        grid: context.palette.cardBorder,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: Gap.xs),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    '${days.first.day} ${_months[days.first.month - 1]}',
-                    style: context.text.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Gap.s),
-                Flexible(
-                  child: Text(
-                    'Bu gün',
-                    textAlign: TextAlign.end,
-                    style: context.text.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (estimate != null) ...[
-              const SizedBox(height: Gap.m),
-              Text(
-                estimate,
-                key: const Key('kaza-estimate'),
-                style: context.text.bodySmall,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget historyRow(
-    BuildContext context,
-    Tracker kaza,
-    _HistoryRow row,
-    DateTime now,
-  ) {
-    final colors = context.colors;
-    final e = row.event;
-    if (e == null) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.l, Gap.xs, Gap.xs),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                kazaDayTitle(row.day, now),
-                style: context.text.labelLarge?.copyWith(color: colors.primary),
-              ),
-            ),
-            if (kaza.today(row.day) > 0) ...[
-              const SizedBox(width: Gap.s),
-              // Short on purpose, so it stays at the right edge.
-              Text(
-                'Jemi: ${kaza.today(row.day)}',
-                style: context.text.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-    final (icon, color) = switch (e.kind) {
-      TrackerEventKind.done => (Icons.check_circle_outline, colors.primary),
-      TrackerEventKind.undo => (Icons.undo, colors.onSurfaceVariant),
-      TrackerEventKind.debt =>
-        e.amount > 0
-            ? (Icons.add_circle_outline, context.palette.accent)
-            : (Icons.remove_circle_outline, colors.onSurfaceVariant),
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.xs, vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, size: IconSizes.small, color: color),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${kaza.items[e.item].label}  ',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  TextSpan(text: kazaEventText(e)),
-                ],
-              ),
-              style: context.text.bodyMedium,
+            child: Text(
+              'Soňky üýtgeşmeler ýatda saklanmady. Enjamda boş ýeri barlaň.',
+              style: TextStyle(color: context.colors.onErrorContainer),
             ),
           ),
-          const SizedBox(width: Gap.s),
-          Text(
-            _clock(e.time),
-            style: context.text.labelSmall?.copyWith(
+        Text(
+          'Kaza edeniňizde aşak oka, galdyranyňyzda ýokary oka basyň. '
+          'Sany özüňiz ýazmak üçin setire basyň.',
+          key: const Key('kaza-help'),
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: Gap.m),
+        for (var i = 0; i < kaza.items.length; i++) ...[
+          if (i > 0) const SizedBox(height: Gap.xs),
+          _KazaRow(
+            kaza: kaza,
+            item: i,
+            onUp: () => book.adjustDebt(i, 1),
+            onDown: () => book.record(i, 1),
+            onTap: () => _edit(kaza, i),
+          ),
+        ],
+        const SizedBox(height: Gap.l),
+        const Divider(),
+        const SizedBox(height: Gap.s),
+        AppCard(
+          inkKey: const Key('kaza-history'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => KazaHistoryPage(book: book),
+            ),
+          ),
+          child: ListTile(
+            leading: const Icon(Icons.history),
+            title: const Text('Kaza taryhy'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (last != null && last.item < kaza.items.length)
+                  Flexible(
+                    child: Text(
+                      '${kaza.items[last.item].label}, '
+                      '${dayKey(last.time) == dayKey(now) ? _clock(last.time) : kazaDayTitle(last.time, now)}',
+                      key: const Key('kaza-history-last'),
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall,
+                    ),
+                  ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _edit(Tracker kaza, int item) async {
+    final result = await showDialog<_RowEdit>(
+      context: context,
+      builder: (_) => _RowDialog(kaza: kaza, item: item),
+    );
+    if (result == null) return;
+    if (result.delete) {
+      book.removeRow(item);
+      return;
+    }
+    if (result.label != null) book.renameRow(item, result.label!);
+    book.setRemaining(item, result.count);
+  }
+
+  Future<void> _add(Tracker kaza) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _AddSheet(
+      kaza: kaza,
+      onAdd: (label, count) => book.addRow(label, count),
+    ),
+  );
+}
+
+const _arrow = BoxConstraints.tightFor(width: 44, height: 44);
+
+class _KazaRow extends StatelessWidget {
+  const _KazaRow({
+    required this.kaza,
+    required this.item,
+    required this.onUp,
+    required this.onDown,
+    required this.onTap,
+  });
+
+  final Tracker kaza;
+  final int item;
+  final VoidCallback onUp, onDown, onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final row = kaza.items[item];
+    final witr = item == kazaPrayers.length - 1;
+    return AppCard(
+      inkKey: Key('kaza-row-$item'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.xs, Gap.xs),
+        child: Row(
+          children: [
+            Icon(
+              item < _prayerIcons.length
+                  ? _prayerIcons[item]
+                  : Icons.event_note_outlined,
               color: colors.onSurfaceVariant,
             ),
+            const SizedBox(width: Gap.m),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: row.label,
+                  children: [
+                    if (witr)
+                      TextSpan(
+                        text: ' (Hanafylar)',
+                        style: context.text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                style: context.text.titleMedium,
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(Radii.control),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: Key('kaza-up-$item'),
+                    tooltip: '${row.label}: kaza goş',
+                    constraints: _arrow,
+                    padding: EdgeInsets.zero,
+                    onPressed: onUp,
+                    icon: const Icon(Icons.arrow_upward),
+                  ),
+                  // Large counts and large text shrink to fit, never push
+                  // the row wider than a narrow phone.
+                  SizedBox(
+                    width: 72,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        kazaCount(row.value),
+                        key: Key('kaza-value-$item'),
+                        textAlign: TextAlign.center,
+                        style: context.text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('kaza-down-$item'),
+                    tooltip: '${row.label}: kaza edildi',
+                    constraints: _arrow,
+                    padding: EdgeInsets.zero,
+                    color: colors.primary,
+                    onPressed: row.value > 0 ? onDown : null,
+                    icon: const Icon(Icons.arrow_downward),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RowEdit {
+  const _RowEdit({this.count = 0, this.label, this.delete = false});
+  final int count;
+  final String? label;
+  final bool delete;
+}
+
+/// Types a row's remaining count; the user's own rows can also be renamed
+/// or deleted.
+class _RowDialog extends StatefulWidget {
+  const _RowDialog({required this.kaza, required this.item});
+  final Tracker kaza;
+  final int item;
+
+  @override
+  State<_RowDialog> createState() => _RowDialogState();
+}
+
+class _RowDialogState extends State<_RowDialog> {
+  late final row = widget.kaza.items[widget.item];
+  late final count = TextEditingController(text: '${row.value}');
+  late final name = TextEditingController(text: row.label);
+  bool get custom => widget.kaza.isCustomRow(widget.item);
+
+  @override
+  void dispose() {
+    count.dispose();
+    name.dispose();
+    super.dispose();
+  }
+
+  String? get nameProblem => custom
+      ? widget.kaza.rowLabelProblem(name.text, except: widget.item)
+      : null;
+
+  void save() {
+    final n = int.tryParse(count.text.trim());
+    if (n == null || n > trackerMaxValue || nameProblem != null) return;
+    Navigator.pop(
+      context,
+      _RowEdit(count: n, label: custom ? name.text.trim() : null),
+    );
+  }
+
+  Future<void> delete() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('«${row.label}» pozulsynmy?'),
+        content: const Text('Bu kazanyň sany we taryhy pozular.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Ýok'),
+          ),
+          FilledButton(
+            key: const Key('kaza-row-delete-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Poz'),
           ),
         ],
       ),
     );
+    if (sure == true && mounted) {
+      Navigator.pop(context, const _RowEdit(delete: true));
+    }
   }
-}
 
-/// A day header (event == null) or one event, newest first.
-class _HistoryRow {
-  const _HistoryRow(this.day, [this.event]);
-  final DateTime day;
-  final TrackerEvent? event;
-}
-
-List<_HistoryRow> _history(Tracker kaza, DateTime now) {
-  final today = DateTime(now.year, now.month, now.day);
-  final oldest = DateTime(
-    today.year,
-    today.month,
-    today.day - kazaHistoryDays + 1,
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(row.label),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (custom) ...[
+          TextField(
+            key: const Key('kaza-name-field'),
+            controller: name,
+            maxLength: trackerMaxNameLength,
+            decoration: InputDecoration(
+              labelText: 'Ady',
+              errorText: name.text.trim().isEmpty ? null : nameProblem,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: Gap.s),
+        ],
+        TextField(
+          key: const Key('kaza-count-field'),
+          controller: count,
+          autofocus: !custom,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'Galan sany'),
+          onSubmitted: (_) => save(),
+        ),
+      ],
+    ),
+    actions: [
+      if (custom)
+        TextButton(
+          key: const Key('kaza-row-delete'),
+          onPressed: delete,
+          child: Text('Poz', style: TextStyle(color: context.colors.error)),
+        ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Ýatyr'),
+      ),
+      FilledButton(
+        key: const Key('kaza-count-save'),
+        onPressed: save,
+        child: const Text('Sakla'),
+      ),
+    ],
   );
-  final rows = <_HistoryRow>[];
-  String? current;
-  for (final e in kaza.log.reversed) {
-    final t = e.time;
-    if (t.isBefore(oldest)) break;
-    final key = dayKey(t);
-    if (key != current) {
-      current = key;
-      rows.add(_HistoryRow(DateTime(t.year, t.month, t.day)));
-    }
-    rows.add(_HistoryRow(t, e));
-  }
-  return rows;
 }
 
-/// Made-up prayers per day as a line over the last 30 days, with a soft
-/// area below and a guide at the picked day.
-class _LinePainter extends CustomPainter {
-  _LinePainter({
-    required this.values,
-    required this.selected,
-    required this.line,
-    required this.area,
-    required this.grid,
-  });
-
-  final List<int> values;
-  final int selected;
-  final Color line, area, grid;
+/// "+": a kind of kaza of the user's own, e.g. fasting.
+class _AddSheet extends StatefulWidget {
+  const _AddSheet({required this.kaza, required this.onAdd});
+  final Tracker kaza;
+  final void Function(String label, int count) onAdd;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const top = 8.0, bottom = 4.0;
-    final h = size.height - top - bottom;
-    final base = size.height - bottom;
-    final gridPaint = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
-    for (final f in [0.0, .5, 1.0]) {
-      final y = base - h * f;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-    if (values.isEmpty) return;
-    final peak = math.max(1, values.fold(0, math.max));
-    final step = values.length == 1 ? 0.0 : size.width / (values.length - 1);
-    Offset at(int i) => Offset(i * step, base - h * values[i] / peak);
+  State<_AddSheet> createState() => _AddSheetState();
+}
 
-    final path = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      path.lineTo(at(i).dx, at(i).dy);
-    }
-    final fill = Path.from(path)
-      ..lineTo(at(values.length - 1).dx, base)
-      ..lineTo(0, base)
-      ..close();
-    canvas.drawPath(fill, Paint()..color = area);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
-    final p = at(selected.clamp(0, values.length - 1));
-    canvas.drawLine(
-      Offset(p.dx, top),
-      Offset(p.dx, base),
-      Paint()
-        ..color = line.withValues(alpha: .35)
-        ..strokeWidth = 1,
-    );
-    canvas.drawCircle(p, 5, Paint()..color = line);
-    canvas.drawCircle(p, 2.5, Paint()..color = const Color(0xffffffff));
+class _AddSheetState extends State<_AddSheet> {
+  final name = TextEditingController();
+  final count = TextEditingController();
+
+  @override
+  void dispose() {
+    name.dispose();
+    count.dispose();
+    super.dispose();
+  }
+
+  String? get problem => widget.kaza.rowLabelProblem(name.text);
+
+  void add() {
+    if (problem != null) return;
+    final n = count.text.trim().isEmpty ? 0 : int.tryParse(count.text.trim());
+    if (n == null || n > trackerMaxValue) return;
+    widget.onAdd(name.text.trim(), n);
+    Navigator.pop(context);
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) =>
-      old.selected != selected ||
-      old.line != line ||
-      old.area != area ||
-      old.grid != grid ||
-      !_same(old.values, values);
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      Gap.l,
+      0,
+      Gap.l,
+      Gap.l +
+          MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.viewPaddingOf(context).bottom,
+    ),
+    child: Column(
+      key: const Key('kaza-add-sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetTitle(
+          'Täze kaza görnüşi',
+          trailing: IconButton(
+            tooltip: 'Ýap',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close),
+          ),
+        ),
+        Text(
+          'Oraza, tilawat sejdesi ýaly yzarlamak isleýän beýleki kaza '
+          'görnüşleriňizi goşup bilersiňiz.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: Gap.m),
+        TextField(
+          key: const Key('kaza-new-name'),
+          controller: name,
+          autofocus: true,
+          maxLength: trackerMaxNameLength,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: 'Kazanyň ady',
+            hintText: 'meselem, Oraza kazasy',
+            errorText: name.text.trim().isEmpty ? null : problem,
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: Gap.s),
+        TextField(
+          key: const Key('kaza-new-count'),
+          controller: count,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'Kazanyň sany'),
+          onSubmitted: (_) => add(),
+        ),
+        const SizedBox(height: Gap.l),
+        FilledButton(
+          key: const Key('kaza-new-save'),
+          onPressed: problem == null ? add : null,
+          child: const Text('Goş'),
+        ),
+      ],
+    ),
+  );
+}
 
-  static bool _same(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+/// Every change, newest first, under day titles. Text only (owner: no chart).
+class KazaHistoryPage extends StatelessWidget {
+  const KazaHistoryPage({super.key, required this.book});
+  final TrackerBook book;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Kaza taryhy')),
+    body: SafeArea(
+      top: false,
+      child: ListenableBuilder(
+        listenable: book,
+        builder: (context, _) {
+          final kaza = book.kaza;
+          final now = book.clock();
+          final events = kaza == null
+              ? const <TrackerEvent>[]
+              : [
+                  for (final e in kaza.log.reversed)
+                    if (e.item < kaza.items.length) e,
+                ];
+          if (kaza == null || events.isEmpty) {
+            return Center(
+              child: Padding(
+                key: const Key('kaza-history-empty'),
+                padding: const EdgeInsets.all(Gap.xl),
+                child: Text(
+                  'Heniz ýazgy ýok. Kaza goşanyňyzda ýa-da kaza edeniňizde '
+                  'şu ýerde görüner.',
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            );
+          }
+          final rows = <Widget>[];
+          String? day;
+          for (final (n, e) in events.indexed) {
+            final key = dayKey(e.time);
+            if (key != day) {
+              day = key;
+              rows.add(
+                SectionLabel(kazaDayTitle(e.time, now), first: rows.isEmpty),
+              );
+            }
+            rows.add(
+              ListTile(
+                key: Key('kaza-history-row-$n'),
+                dense: true,
+                leading: Text(
+                  _clock(e.time),
+                  style: context.text.bodyMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                title: Text(kaza.items[e.item].label),
+                trailing: Text(
+                  kazaEventText(e),
+                  style: context.text.bodyMedium?.copyWith(
+                    color: e.kind == TrackerEventKind.done
+                        ? context.colors.primary
+                        : context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            );
+          }
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const Key('kaza-history-list'),
+                padding: const EdgeInsets.all(Gap.l),
+                children: rows,
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }

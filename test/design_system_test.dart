@@ -1,11 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuran_kitaphanasy/app/app_ui.dart';
 import 'package:kuran_kitaphanasy/main.dart';
-import 'package:kuran_kitaphanasy/trackers/data/tracker_book.dart';
-import 'package:kuran_kitaphanasy/trackers/domain/tracker.dart';
 
 import 'reader_fixture.dart';
 
@@ -57,16 +53,7 @@ void main() {
   testWidgets('main pages share one header and cards share one color', (
     t,
   ) async {
-    final store = MemoryTrackerStore(
-      jsonEncode(
-        encodeTrackers([
-          const Tracker(id: 'a', name: 'Oraza', kind: TrackerKind.habit),
-        ]),
-      ),
-    );
-    await t.pumpWidget(
-      QuranApp(data: Future.value(fixture()), trackerStore: store),
-    );
+    await t.pumpWidget(QuranApp(data: Future.value(fixture())));
     await t.pumpAndSettle();
     final palette = AppPalette.light;
 
@@ -103,13 +90,14 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('shelf-book-namaz')));
     expect(cardColor(t, find.text('Namaz kitaby')), palette.card);
 
-    await visit('tab-trackers');
-    expect(cardColor(t, find.text('Oraza')), palette.card);
+    // Gurallar under the shelf is an ordinary card too.
+    await t.ensureVisible(find.byKey(const Key('tool-kaza')));
+    expect(cardColor(t, find.text('Kaza hasaby')), palette.card);
 
     await visit('tab-settings');
     expect(cardColor(t, find.text('Garaňky görnüş')), palette.card);
 
     expect(headers.toSet(), hasLength(1));
-    expect(titles, [22, 22, 22]);
+    expect(titles, [22, 22]);
   });
 }

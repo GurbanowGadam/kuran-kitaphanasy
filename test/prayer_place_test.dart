@@ -1,5 +1,6 @@
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_location.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_place.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_timetable.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -14,7 +15,7 @@ CalculatedPlace place(
   double lon,
   String zone, {
   PrayerMethod method = PrayerMethod.turkiye,
-  AsrRule asr = AsrRule.auto,
+  AsrRule asr = AsrRule.ewwel,
 }) => CalculatedPlace(
   name: 'x',
   latitude: lat,
@@ -70,14 +71,15 @@ void main() {
     expect(place(0, 0, 'UTC').separateImsak, isFalse);
   });
 
-  test('asr rule: auto is asr-y ewwel for Diyanet, Hanafi otherwise', () {
-    expect(AsrRule.auto.madhabFor(PrayerMethod.turkiye), Madhab.shafi);
-    expect(
-      AsrRule.auto.madhabFor(PrayerMethod.muslimWorldLeague),
-      Madhab.hanafi,
-    );
-    expect(AsrRule.sany.madhabFor(PrayerMethod.turkiye), Madhab.hanafi);
-    expect(AsrRule.ewwel.madhabFor(PrayerMethod.russia), Madhab.shafi);
+  test('asr rule: only ewwel (Şafygy) and sany (Hanafy); Hanafi default', () {
+    expect(AsrRule.values, [AsrRule.ewwel, AsrRule.sany]);
+    expect(AsrRule.ewwel.madhab, Madhab.shafi);
+    expect(AsrRule.sany.madhab, Madhab.hanafi);
+    expect(AsrRule.ewwel.detail, isNot(contains('Diýanet')));
+    // The withdrawn "auto" and anything unknown read as Hanafi.
+    expect(AsrRule.byName('auto'), AsrRule.sany);
+    expect(AsrRule.byName(null), AsrRule.sany);
+    expect(const PrayerLocationSettings().asr, AsrRule.sany);
     final day = DateTime.utc(2026, 6, 21);
     final ewwel = place(41.01, 28.95, 'Europe/Istanbul').timesOn(day)[4];
     final sany = place(

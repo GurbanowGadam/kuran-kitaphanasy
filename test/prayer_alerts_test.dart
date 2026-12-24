@@ -191,8 +191,10 @@ void main() {
     }
     await settle(t);
     expect(find.text('45 min'), findsOneWidget);
+    // Fridays have the Juma row instead (it failed on Thursday afternoons,
+    // when tomorrow's Juma was the first Öýle alert left).
     final early = notifier.scheduled.firstWhere(
-      (a) => a.time == PrayerTime.oyle && a.kind == AlertKind.before,
+      (a) => a.time == PrayerTime.oyle && a.kind == AlertKind.before && !a.juma,
     );
     expect(early.sound, AlertSound.ses2);
     expect(early.body, startsWith('45 minut galdy'));

@@ -1,7 +1,12 @@
-/// User-defined personal trackers (Hasaplar). Pure, immutable and fully
-/// validated: [decodeTrackers] rejects anything it cannot represent exactly
-/// instead of guessing, so corrupt storage or a bad backup never silently
-/// replaces the user's numbers.
+/// The kaza tracker (Kaza hasaby) and its storage format. Pure, immutable and
+/// fully validated: [decodeTrackers] rejects anything it cannot represent
+/// exactly instead of guessing, so corrupt storage never silently replaces
+/// the user's numbers.
+///
+/// Until 2026-12-24 this was the "Hasaplar" tab with several tracker kinds;
+/// the owner removed it and only the kaza tracker remains. The other kinds are
+/// still decoded so that old saves load (and are then dropped, owner's
+/// decision), never rejected as corrupt.
 library;
 
 import 'dart:math' as math;
@@ -121,8 +126,8 @@ class TrackerEvent {
 const kazaTrackerId = 'kaza';
 const kazaTrackerName = 'Kaza namazlary';
 
-/// History kept for the kaza tracker (the detail page shows 30 days).
-const trackerLogDays = 31;
+/// Kaza history: the most recent lines, however old (owner 2026-12-24:
+/// a written history, no chart).
 const trackerMaxLog = 2000;
 
 /// Taps on the same row within this window become one history line.
@@ -162,8 +167,8 @@ class Tracker {
   /// for a done habit). Drives "Bu gün" and the streak.
   final Map<String, int> days;
 
-  /// Kaza only: what was made up, taken back or added, oldest first, for
-  /// the last [trackerLogDays] days.
+  /// Kaza only: what was made up, taken back or added, oldest first, at
+  /// most [trackerMaxLog] lines.
   final List<TrackerEvent> log;
 
   bool get isKaza => id == kazaTrackerId;
@@ -189,7 +194,7 @@ class Tracker {
   );
 
   /// Appends to the kaza history, merging repeated taps on the same row and
-  /// dropping lines older than [trackerLogDays].
+  /// keeping the last [trackerMaxLog] lines.
   List<TrackerEvent> _history(
     int item,
     TrackerEventKind kind,
@@ -197,16 +202,7 @@ class Tracker {
     DateTime now,
   ) {
     if (!isKaza || amount == 0) return log;
-    final today = DateTime(now.year, now.month, now.day);
-    final oldest = DateTime(
-      today.year,
-      today.month,
-      today.day - trackerLogDays + 1,
-    ).millisecondsSinceEpoch;
-    final next = [
-      for (final e in log)
-        if (e.at >= oldest) e,
-    ];
+    final next = [...log];
     final at = now.millisecondsSinceEpoch;
     final last = next.isEmpty ? null : next.last;
     if (last != null &&
@@ -267,20 +263,6 @@ class Tracker {
       case TrackerKind.habit:
         return null;
     }
-  }
-
-  /// Consecutive active days ending today, or yesterday while today is open.
-  int streak(DateTime now) {
-    var day = DateTime(now.year, now.month, now.day);
-    if ((days[dayKey(day)] ?? 0) <= 0) {
-      day = day.subtract(const Duration(days: 1));
-    }
-    var n = 0;
-    while ((days[dayKey(day)] ?? 0) > 0) {
-      n++;
-      day = DateTime(day.year, day.month, day.day - 1);
-    }
-    return n;
   }
 
   Map<String, int> _logged(int amount, DateTime now) {
@@ -374,19 +356,83 @@ class Tracker {
     return t;
   }
 
-  /// Habit only: marks or unmarks [now]'s day.
-  Tracker toggleDay(DateTime now) {
-    if (kind != TrackerKind.habit) return this;
-    final key = dayKey(now);
-    final next = Map<String, int>.of(days);
-    if (next.remove(key) == null) next[key] = 1;
-    return copyWith(days: next);
+  /// Kaza only: rows after the six prayers are the user's own kinds
+  /// (e.g. "Oraza kazasy").
+  bool isCustomRow(int item) =>
+      isKaza && item >= kazaPrayers.length && item < items.length;
+
+  /// Kaza only: null when [label] can name a new or renamed row, else why not.
+  String? rowLabelProblem(String label, {int? except}) {
+    final name = label.trim();
+    if (name.isEmpty) return 'Adyny ýazyň.';
+    if (name.length > trackerMaxNameLength) return 'Ady gaty uzyn.';
+    final taken = {
+      for (var i = 0; i < items.length; i++)
+        if (i != except) items[i].label.trim().toLowerCase(),
+    };
+    if (taken.contains(name.toLowerCase())) return 'Bu at eýýäm bar.';
+    return null;
   }
 
-  /// Counter only: starts a new round; the day log is kept.
-  Tracker resetCount() => kind != TrackerKind.counter || items.isEmpty
+  /// Kaza only: adds the user's own kind with [count] remaining (history
+  /// says it was added).
+  Tracker addKazaRow(String label, int count, DateTime now) {
+    if (!isKaza ||
+        items.length >= trackerMaxItems ||
+        rowLabelProblem(label) != null) {
+      return this;
+    }
+    final value = count.clamp(0, trackerMaxValue);
+    final added = copyWith(
+      items: [
+        ...items,
+        TrackerItem(label: label.trim(), value: 0, target: 0),
+      ],
+    );
+    return added.adjustDebt(items.length, value, now);
+  }
+
+  /// Kaza only: renames one of the user's own rows.
+  Tracker renameKazaRow(int item, String label) {
+    if (!isCustomRow(item) || rowLabelProblem(label, except: item) != null) {
+      return this;
+    }
+    return copyWith(
+      items: [
+        for (var i = 0; i < items.length; i++)
+          i == item ? items[i].copyWith(label: label.trim()) : items[i],
+      ],
+    );
+  }
+
+  /// Kaza only: deletes one of the user's own rows with its history lines.
+  Tracker removeKazaRow(int item) {
+    if (!isCustomRow(item)) return this;
+    return copyWith(
+      items: [
+        for (var i = 0; i < items.length; i++)
+          if (i != item) items[i],
+      ],
+      log: List.unmodifiable([
+        for (final e in log)
+          if (e.item != item)
+            e.item < item
+                ? e
+                : TrackerEvent(
+                    at: e.at,
+                    item: e.item - 1,
+                    kind: e.kind,
+                    amount: e.amount,
+                  ),
+      ]),
+    );
+  }
+
+  /// Kaza only: sets [item]'s remaining count to [value] (typed by hand).
+  Tracker setRemaining(int item, int value, DateTime now) =>
+      item < 0 || item >= items.length
       ? this
-      : copyWith(items: [items.first.copyWith(value: 0)]);
+      : adjustDebt(item, value - items[item].value, now);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -439,14 +485,18 @@ class Tracker {
         return 'days';
       }
     }
-    if (t.isKaza &&
-        (t.kind != TrackerKind.debt ||
-            t.items.length != kazaPrayers.length ||
-            [
-              for (var i = 0; i < kazaPrayers.length; i++)
-                t.items[i].label == kazaPrayers[i],
-            ].contains(false))) {
-      return 'kaza';
+    if (t.isKaza) {
+      // The six prayers first, then the user's own kinds (version 3).
+      if (t.kind != TrackerKind.debt ||
+          t.items.length < kazaPrayers.length ||
+          [
+            for (var i = 0; i < kazaPrayers.length; i++)
+              t.items[i].label == kazaPrayers[i],
+          ].contains(false)) {
+        return 'kaza';
+      }
+      final names = [for (final i in t.items) i.label.trim().toLowerCase()];
+      if (names.toSet().length != names.length) return 'kaza';
     }
     if (t.log.isNotEmpty && !t.isKaza) return 'log';
     if (t.log.length > trackerMaxLog) return 'log';
@@ -529,7 +579,7 @@ class Tracker {
             throw const FormatException('item'),
       ],
       days: _days(rawDays),
-      // Version 1 had no history; version 2 always writes it.
+      // Version 1 had no history; later versions always write it.
       log: version == 1
           ? (json.containsKey('log')
                 ? throw const FormatException('log')
@@ -543,7 +593,9 @@ class Tracker {
 }
 
 /// 2: kaza history (`log`). Version 1 data is read as having none.
-const trackerSchemaVersion = 2;
+/// 3 (2026-12-24): the kaza tracker may have the user's own rows after the
+/// six prayers; versions 1 and 2 are still read.
+const trackerSchemaVersion = 3;
 const trackerFormat = 'kuran-kitaphanasy-hasaplar';
 
 Map<String, dynamic> encodeTrackers(List<Tracker> trackers) => {
@@ -556,7 +608,7 @@ Map<String, dynamic> encodeTrackers(List<Tracker> trackers) => {
 List<Tracker> decodeTrackers(Object? json) {
   if (json is! Map ||
       json['format'] != trackerFormat ||
-      (json['version'] != 1 && json['version'] != trackerSchemaVersion) ||
+      !const {1, 2, trackerSchemaVersion}.contains(json['version']) ||
       json['trackers'] is! List) {
     throw const FormatException('envelope');
   }
@@ -586,8 +638,8 @@ bool _adoptable(Tracker t) {
       t.name.toLowerCase().contains('kaza');
 }
 
-/// Puts the pinned kaza tracker first, adopting a kaza tracker made from the
-/// old template (same six rows) or adding an empty one.
+/// Puts the kaza tracker first, adopting a kaza tracker made from the old
+/// template (same six rows) or adding an empty one.
 List<Tracker> withKazaFirst(List<Tracker> list, DateTime now) {
   var kaza = list.where((t) => t.isKaza).firstOrNull;
   var rest = [
@@ -613,53 +665,8 @@ List<Tracker> withKazaFirst(List<Tracker> list, DateTime now) {
   return [kaza ?? Tracker.kaza(now), ...rest];
 }
 
-/// Ready-made starting points; every field stays editable.
-class TrackerTemplate {
-  const TrackerTemplate({
-    required this.key,
-    required this.title,
-    required this.description,
-    required this.kind,
-    required this.name,
-    this.unit = '',
-    this.step = 1,
-    this.target,
-    this.labels = const [],
-  });
-
-  final String key, title, description, name, unit;
-  final TrackerKind kind;
-  final int step;
-  final int? target;
-  final List<String> labels;
-}
-
-const trackerTemplates = [
-  TrackerTemplate(
-    key: 'book',
-    title: 'Kitap okamak',
-    description: 'Okan sahypalaryňyz we kitabyň tamamlanyşy.',
-    kind: TrackerKind.progress,
-    name: 'Kitap okamak',
-    unit: 'sahypa',
-    step: 10,
-    target: 300,
-  ),
-  TrackerTemplate(
-    key: 'hatym',
-    title: 'Hatym',
-    description: 'Kurany Kerimi 604 sahypa boýunça tamamlamak.',
-    kind: TrackerKind.progress,
-    name: 'Hatym',
-    unit: 'sahypa',
-    step: 20,
-    target: 604,
-  ),
-  TrackerTemplate(
-    key: 'habit',
-    title: 'Gündelik endik',
-    description: 'Oraza, sadaka ýaly her gün belleýän işiňiz.',
-    kind: TrackerKind.habit,
-    name: 'Gündelik endik',
-  ),
+/// What is kept on load (owner 2026-12-24: the Hasaplar tab and every tracker
+/// but kaza are deleted): the kaza tracker alone, adopted or fresh.
+List<Tracker> kazaOnly(List<Tracker> list, DateTime now) => [
+  withKazaFirst(list, now).first,
 ];

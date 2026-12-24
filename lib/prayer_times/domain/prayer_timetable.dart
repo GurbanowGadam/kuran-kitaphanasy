@@ -97,7 +97,8 @@ String countdownText(int minutes) {
 String clockText(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
-const _months = [
+/// Türkmen month names, January first (lower case, as in running text).
+const monthNames = [
   'ýanwar',
   'fewral',
   'mart',
@@ -111,8 +112,21 @@ const _months = [
   'noýabr',
   'dekabr',
 ];
+
+/// Türkmen weekday names, Monday first, and their calendar abbreviations.
+const weekdayNames = [
+  'duşenbe',
+  'sişenbe',
+  'çarşenbe',
+  'penşenbe',
+  'anna',
+  'şenbe',
+  'ýekşenbe',
+];
+const weekdayShort = ['Db', 'Sb', 'Çb', 'Pb', 'An', 'Şb', 'Ýb'];
+
 String dateText(DateTime wall) =>
-    '${wall.day} ${_months[wall.month - 1]} ${wall.year}';
+    '${wall.day} ${monthNames[wall.month - 1]} ${wall.year}';
 
 /// Parses the bundled table; any deviation throws [FormatException].
 List<PrayerProvince> parsePrayerTimetable(Object? json) {

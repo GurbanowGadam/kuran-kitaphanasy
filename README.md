@@ -35,11 +35,13 @@ Lebap, Mary) yedi vakitli il tablosundan; dünyanın diğer yerleri (telefonun y
 çevrimdışı şehir listesi) ülkeye göre seçilen yöntemle cihazda hesaplanır, altı vakit, yerel saatle.
 Tek ayar düğmesi: Ýerleşýän ýeri · Bildirişler. Bkz. `docs/NAMAZ_WAGTLARY.md`.
 
-Alt menü (yalnız simgeler): **Kitaphana · Hasaplar · Tesbih · Sazlamalar**. Tesbih: büyük
-boncuğa dokunarak sayma, 33/99/100 turlar, titreşim (bkz. `docs/TESBIH.md`). Hasaplar, kullanıcının kendi takipleridir
-(en üstte sabit "Kaza namazlary" — kısa kart, dokununca 30 günlük grafik ve yazılı geçmiş —
-ardından kitap/hatim ilerlemesi, günlük alışkanlık veya özel takip);
-yalnız cihazda tutulur, Sazlamalar'dan panoya yedeklenip geri yüklenebilir.
+Kitapların altında **Gurallar**: **Kaza hasaby** (altı vakit ve kullanıcının eklediği kaza
+türleri; yukarı ok = kaçırılan, aşağı ok = kaza edilen, satıra dokununca sayı yazılır; yazılı geçmiş),
+**Imsakiýe** (seçili yerin aylık vakit tablosu, bu yıl ve gelecek yıl) ve **Dini günler**
+(mübarek geceler ve bayramlar, Ümmü'l-Kura). Hepsi yalnız cihazda.
+
+Alt menü (yalnız simgeler): **Kitaphana · Tesbih · Sazlamalar** (Hasaplar sekmesi 2026-12-24'te
+kaldırıldı). Tesbih: büyük boncuğa dokunarak sayma, 33/99/100 turlar, titreşim (bkz. `docs/TESBIH.md`).
 Sazlamalar'da tema, indirilen seslerin yönetimi ve kaynak/gizlilik bilgisi bulunur.
 Ayrıntılar: [HASAPLAR](docs/HASAPLAR.md).
 
@@ -89,8 +91,8 @@ ile gizlice imzalanmaz. Telefon kurulumu ve görsel onay ayrı bir entegrasyon a
   [yerel tercihler](lib/reader/settings/reader_preferences.dart).
 - Uygulama kabuğu ve alt menü: [app](lib/app/app.dart), [Hakkında](lib/app/about_dialog.dart);
   [Sazlamalar](lib/settings/settings_page.dart);
-  Hasaplar: [model](lib/trackers/domain/tracker.dart), [depolama](lib/trackers/data/tracker_book.dart),
-  [ekran](lib/trackers/presentation/trackers_page.dart), [form](lib/trackers/presentation/tracker_editor.dart).
+  Kaza hasaby: [model](lib/trackers/domain/tracker.dart), [depolama](lib/trackers/data/tracker_book.dart),
+  [ekran](lib/trackers/presentation/kaza_page.dart).
 - Namaz wagtlary: [tablo ve hesap](lib/prayer_times/domain/prayer_timetable.dart),
   [kart](lib/prayer_times/presentation/prayer_times_card.dart),
   üretici `tools/namaz_wagtlary/build_wagtlar.py`.
@@ -108,7 +110,7 @@ ile gizlice imzalanmaz. Telefon kurulumu ve görsel onay ayrı bir entegrasyon a
 ## Gizlilik ve çevrimdışı çalışma
 
 Okuma için hesap, backend, analitik, reklam, uzaktan font veya içerik indirmesi
-gerekmez. Yerel okuma tercihleri/son konum, yer imleri ve hasaplar cihazda tutulur; uygulamayı
+gerekmez. Yerel okuma tercihleri/son konum, yer imleri ve kaza hasaby cihazda tutulur; uygulamayı
 silmek bu yerel veriyi kaldırır. Android release manifesti yalnız **INTERNET** izni
 ister: tek ağ isteği, kullanıcının seçtiği ses indirmesidir (Google Drive; IP adresi ve
 teknik istek bilgileri Google'a ulaşır). Birleşik pakette ses oynatıcının (media3) eklediği

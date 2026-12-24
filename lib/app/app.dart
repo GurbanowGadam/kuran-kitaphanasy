@@ -12,7 +12,7 @@ import '../reader/settings/reader_preferences.dart';
 import '../audio/quran_audio_controller.dart';
 import '../settings/settings_page.dart';
 import '../trackers/data/tracker_book.dart';
-import '../trackers/presentation/trackers_page.dart';
+import '../trackers/presentation/kaza_page.dart';
 import '../tesbih/data/tesbih_store.dart';
 import '../tesbih/presentation/tesbih_page.dart';
 import '../books/data/book_repository.dart';
@@ -25,7 +25,9 @@ import '../prayer_times/domain/prayer_timetable.dart';
 import '../prayer_times/domain/world_cities.dart';
 import '../prayer_times/location/device_location.dart';
 import '../prayer_times/location/prayer_location_controller.dart';
+import '../prayer_times/presentation/monthly_times_page.dart';
 import '../prayer_times/presentation/prayer_times_card.dart';
+import '../prayer_times/presentation/religious_days_page.dart';
 
 class QuranApp extends StatefulWidget {
   const QuranApp({
@@ -82,12 +84,9 @@ class _QuranAppState extends State<QuranApp> {
   LibraryBook? selectedBook;
   late final ShelfRepository shelfRepository = ShelfRepository();
 
-  /// Bottom navigation: 0 Kitaphana, 1 Hasaplar, 2 Tesbih, 3 Sazlamalar.
+  /// Bottom navigation: 0 Kitaphana, 1 Tesbih, 2 Sazlamalar. (The Hasaplar
+  /// tab was removed 2026-12-24; kaza is a Kitaphana tool, read on opening.)
   int tab = 0;
-
-  /// Hasaplar storage is read only once its tab is first opened, so startup
-  /// and the library never wait for it.
-  bool trackersOpened = false;
 
   late final PrayerAlerts alerts = PrayerAlerts(
     store: store,
@@ -117,7 +116,7 @@ class _QuranAppState extends State<QuranApp> {
   void openAlerts(BuildContext context) =>
       showPrayerAlertsSheet(context, alerts, soundPreview);
 
-  /// Tesbih is built (and its storage read) on first visit, like Hasaplar.
+  /// Tesbih is built (and its storage read) on first visit.
   bool tesbihOpened = false;
   late final TesbihBook tesbih = TesbihBook(
     widget.tesbihStore ??
@@ -125,6 +124,8 @@ class _QuranAppState extends State<QuranApp> {
             ? MemoryTesbihStore()
             : SharedPreferencesTesbihStore()),
   );
+
+  /// The kaza tracker, read when Kaza hasaby is first opened.
   late final TrackerBook trackers = TrackerBook(
     store:
         widget.trackerStore ??
@@ -210,6 +211,26 @@ class _QuranAppState extends State<QuranApp> {
     });
   }
 
+  Future<List<PrayerProvince>> loadTimetable() =>
+      (widget.loadPrayerTimetable ?? loadBundledPrayerTimetable)();
+  Future<HijriCalendar> loadHijri() =>
+      (widget.loadHijriCalendar ?? loadBundledHijriCalendar)();
+
+  void openTool(BuildContext context, LibraryTool tool) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => switch (tool) {
+            LibraryTool.kaza => KazaPage(book: trackers),
+            LibraryTool.imsakiye => MonthlyTimesPage(
+              location: prayerLocation,
+              load: loadTimetable,
+              loadHijri: loadHijri,
+            ),
+            LibraryTool.religious => ReligiousDaysPage(loadHijri: loadHijri),
+          },
+        ),
+      );
+
   void setTheme(bool value) {
     setState(() => dark = value);
     libraryWriter.schedule({'version': 1, 'dark': dark});
@@ -252,14 +273,11 @@ class _QuranAppState extends State<QuranApp> {
                         LibraryPage(
                           dark: dark,
                           books: repository.books,
+                          openTool: openTool,
                           prayerTimes: PrayerTimesCard(
                             store: store,
-                            load:
-                                widget.loadPrayerTimetable ??
-                                loadBundledPrayerTimetable,
-                            loadHijri:
-                                widget.loadHijriCalendar ??
-                                loadBundledHijriCalendar,
+                            load: loadTimetable,
+                            loadHijri: loadHijri,
                             location: prayerLocation,
                             alertsPanel: (context) => PrayerAlertsPanel(
                               alerts: alerts,
@@ -282,16 +300,12 @@ class _QuranAppState extends State<QuranApp> {
                                 ),
                               ),
                         ),
-                        trackersOpened
-                            ? TrackersPage(book: trackers)
-                            : const SizedBox.shrink(),
                         tesbihOpened
                             ? TesbihPage(book: tesbih)
                             : const SizedBox.shrink(),
                         SettingsPage(
                           dark: dark,
                           setDark: setTheme,
-                          trackers: trackers,
                           openAlerts: openAlerts,
                           audio: () => audio,
                           surahNames: () async =>
@@ -308,8 +322,7 @@ class _QuranAppState extends State<QuranApp> {
                       selectedIndex: tab,
                       onDestinationSelected: (i) => setState(() {
                         tab = i;
-                        if (i == 1) trackersOpened = true;
-                        if (i == 2) tesbihOpened = true;
+                        if (i == 1) tesbihOpened = true;
                       }),
                       destinations: [
                         const NavigationDestination(
@@ -317,12 +330,6 @@ class _QuranAppState extends State<QuranApp> {
                           icon: Icon(Icons.auto_stories_outlined),
                           selectedIcon: Icon(Icons.auto_stories),
                           label: 'Kitaphana',
-                        ),
-                        const NavigationDestination(
-                          key: Key('tab-trackers'),
-                          icon: Icon(Icons.checklist_outlined),
-                          selectedIcon: Icon(Icons.checklist),
-                          label: 'Hasaplar',
                         ),
                         const NavigationDestination(
                           key: Key('tab-tesbih'),
