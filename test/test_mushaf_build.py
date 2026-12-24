@@ -33,6 +33,10 @@ class PaletteTest(unittest.TestCase):
 
 
 class ManifestTest(unittest.TestCase):
+    # The pictures left the app on 2026-12-24 (docs/MUSHAF.md); the builder
+    # stays for a later decision and is checked again once they are rebuilt.
+    @unittest.skipUnless((ROOT / 'assets/mushaf/manifest.json').exists(),
+                         'mushaf pictures removed 2026-12-24')
     def test_committed_manifest_records_the_red_palette(self):
         manifest = json.loads((ROOT / 'assets/mushaf/manifest.json').read_text(encoding='utf-8'))
         self.assertEqual(manifest['source']['printRed'], list(mushaf.PRINT_RED))

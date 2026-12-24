@@ -43,7 +43,7 @@ extension _ReaderSearch on _ReaderState {
           );
           search.markedOptions = pick.options;
           // The meal must be on screen to show the result.
-          if (mode == 'arabic' || mode == 'mushaf') mode = 'both';
+          if (mode == 'arabic') mode = 'both';
         });
         persist();
         await revealVerse(data, hit.firstVerse);

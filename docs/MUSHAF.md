@@ -1,3 +1,21 @@
+# Mushaf görnüşi — KALDIRILDI (2026-12-24)
+
+Sahibin isteğiyle ("şimdilik kaldır, sonra detaylı araştıracağız") Mushaf görünümü
+uygulamadan tamamen çıkarıldı:
+
+- Menüde `mode-mushaf` yok; `lib/reader/presentation/mushaf_page.dart` ve okuyucudaki
+  mushaf dalları silindi. Kayıtlı tercih `mode: mushaf` "Arapça + Türkmençe" açılır.
+- `assets/mushaf/` (605 WebP, ~34 MB + manifest) depodan ve `pubspec.yaml`'dan silindi:
+  gizlemek yetmezdi, resimler APK'da kalır ve dağıtılmış olurdu (hak kararı açık).
+  İndirme boyutu yeniden ~6 MB.
+- Geri getirme: üretici `tools/mushaf/build_mushaf.py` ve testi duruyor (manifest testi
+  resimler yokken atlanır); kod ve resimler git geçmişinde: 63f0b5d (görünüm), 636b681
+  (resimler + baskı kırmızısı). Önce yeniden dağıtım izni araştırılmalı.
+
+Aşağısı TARİHSEL.
+
+---
+
 # Mushaf görnüşi (2026-12-23)
 
 Okuyucunun sağ üstündeki görünüm menüsüne (`mode-dropdown`) dördüncü seçenek

@@ -129,7 +129,8 @@ class ReaderPreferences {
     }
     return ReaderPreferences(
       page: page,
-      mode: ['both', 'arabic', 'translation', 'mushaf'].contains(raw['mode'])
+      // 'mushaf' (2026-12-23/24, removed) and unknown modes open as 'both'.
+      mode: ['both', 'arabic', 'translation'].contains(raw['mode'])
           ? raw['mode'] as String
           : 'both',
       vertical: switch (raw['pageTurn']) {

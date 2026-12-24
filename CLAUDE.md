@@ -52,8 +52,9 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
   meal/düşündiriş araması (Arapça yok). Ayrıntı: docs/KURAN_ARAMA.md
 - `lib/reader/presentation/quran_navigation_sheet.dart` + `domain/quran_juz.dart` — Süreler·Paralar·Sahypa
   paneli; cüz = basılı sayfa 20n−19 (Diyanet düzeni). Ayrıntı: docs/KURAN_GEZINME.md
-- `lib/reader/presentation/mushaf_page.dart` — "Mushaf" görünümü: PDF sayfa resimleri `assets/mushaf/pages/` (git'te, ~35 MB,
-  üretici `tools/mushaf/build_mushaf.py`, sabit baskı kırmızısı; hak kararı açık). Ayrıntı: docs/MUSHAF.md
+- "Mushaf" görünümü (PDF sayfa resimleri) 2026-12-24'te sahibin isteğiyle **kaldırıldı** (kod + `assets/mushaf/`
+  silindi, pakette yok; kayıtlı `mushaf` modu 'both' açılır). Geri getirmek için: üretici
+  `tools/mushaf/build_mushaf.py` duruyor, kod/resimler git geçmişinde (63f0b5d, 636b681). Ayrıntı: docs/MUSHAF.md
 - `lib/reader/settings/reader_preferences.dart` — sürümlü tercih şeması, `PreferenceWriter` (debounce)
 - `lib/audio/` — `quran_audio_controller` (seçim/kuyruk durumu), `audio_catalog` (tam-sure
   modeli + doğrulama), `audio_download` (akışlı indirme, artımlı SHA-256, atomik kurulum),

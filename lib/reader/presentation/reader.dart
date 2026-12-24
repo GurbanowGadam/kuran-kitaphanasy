@@ -9,7 +9,6 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../../app/app_ui.dart';
 import '../data/reader_data.dart';
 import '../domain/quran_search.dart';
-import 'mushaf_page.dart';
 import 'quran_navigation_sheet.dart';
 import 'quran_search_sheet.dart';
 import '../../audio/quran_audio_controller.dart';
@@ -742,7 +741,6 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
               'both': 'Arapça + Türkmençe',
               'arabic': 'Arapça',
               'translation': 'Türkmençe',
-              'mushaf': 'Mushaf',
             };
             return Scaffold(
               appBar: fullscreen
@@ -858,8 +856,6 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                   child: PinchTextSize(
                     onStart: () => pinchBase = (arabicSize, translationSize),
                     onScale: (f) {
-                      // The mushaf page is shown whole, never zoomed.
-                      if (mode == 'mushaf') return;
                       final (arabic, translation) = pinchedSizes(f);
                       if (arabic == arabicSize &&
                           translation == translationSize) {
@@ -870,14 +866,11 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                         translationSize = translation;
                       });
                     },
-                    label: mode == 'mushaf'
-                        ? null
-                        : () => switch (mode) {
-                            'arabic' => '${arabicSize.round()}',
-                            'translation' => '${translationSize.round()}',
-                            _ =>
-                              '${arabicSize.round()} · ${translationSize.round()}',
-                          },
+                    label: () => switch (mode) {
+                      'arabic' => '${arabicSize.round()}',
+                      'translation' => '${translationSize.round()}',
+                      _ => '${arabicSize.round()} · ${translationSize.round()}',
+                    },
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -926,34 +919,26 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                                           data.pages[i],
                                                           data,
                                                         ),
-                                                        // The printed page carries its own
-                                                        // number (owner 2026-12-23).
-                                                        if (mode == 'mushaf')
-                                                          const SizedBox(
-                                                            height: 16,
-                                                          )
-                                                        else
-                                                          Padding(
-                                                            padding:
-                                                                const EdgeInsets.only(
-                                                                  bottom: 16,
-                                                                ),
-                                                            child: Text(
-                                                              'Sahypa ${i + 1}',
-                                                              key: Key(
-                                                                'page-end-${data.pages[i].id}',
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets.only(
+                                                                bottom: 16,
                                                               ),
-                                                              textAlign:
-                                                                  TextAlign
-                                                                      .center,
-                                                              style:
-                                                                  Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .textTheme
-                                                                      .labelMedium,
+                                                          child: Text(
+                                                            'Sahypa ${i + 1}',
+                                                            key: Key(
+                                                              'page-end-${data.pages[i].id}',
                                                             ),
+                                                            textAlign: TextAlign
+                                                                .center,
+                                                            style:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .textTheme
+                                                                    .labelMedium,
                                                           ),
+                                                        ),
                                                         Divider(
                                                           key: Key(
                                                             'page-divider-${data.pages[i].id}',
