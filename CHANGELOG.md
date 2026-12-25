@@ -1,3 +1,23 @@
+# Kuran Kitaphanasy 1.2.0 (versionCode 5) — 2026-12-25
+
+1.1.0+4 üretimde (2026-12-22) olduktan sonraki ilk güncelleme adayı.
+
+- Namaz wagtlary bütün dünyada: ülke → şehir seçimi (GeoNames, çevrimdışı) veya yaklaşık konum
+  (`ACCESS_COARSE_LOCATION`, yalnız cihazda); Türkmenistan resmî tablosuyla kalır, diğer ülkeler
+  `adhan_dart` ile cihazda hesaplanır; ülkeye göre varsayılan yöntem, Ikindi Hanafy varsayılan.
+- Kart: tek sazlama düğmesi (Ýerleşýän ýeri · Bildirişler), kısa etiketler (Agyz/Gün), Häzir/Indiki
+  kutuları ve açıklama satırı; geri sayım dakika başında güncellenir.
+- Kitaphana'da "Gurallar": Kaza hasaby (↑/↓, kendi türleri, yazılı geçmiş), Namaz senenamasy
+  (aylık vakitler, eski adı Imsakiýe), Dini günler (bu yıl ve gelecek yıl), Tesbih kısayolu.
+- Hasaplar sekmesi ve pano yedeği kaldırıldı; kaza dışındaki takipler ilk açılışta silinir,
+  kaza sayıları korunur. Alt menü: Kitaphana · Tesbih · Sazlamalar.
+- Kuran okuyucusu: Süreler · Paralar · Sahypa gezinme paneli; tüm kitaplarda varsayılan
+  sayfa geçişi Aşak-ýokary.
+- Tesbih yeniden tasarlandı (maksat seçimi, 33 boncuklu halka, bugün/jemi kartları).
+- Performans: şehir listesi ve arama dizini arka planda, daha hızlı metin katlama, bildirimler
+  yalnız değişeni yeniden planlar, kapak küçük çözülür. Ayrıntı: docs/PERFORMANS.md
+- Mushaf görünümü denendi ve bu sürümde yok (sahibin kararı).
+
 # Kuran Kitaphanasy 1.1.0 (versionCode 4) — 2026-12-06
 
 Kapalı testten (1.0.0+3) sonra; üretime aday.

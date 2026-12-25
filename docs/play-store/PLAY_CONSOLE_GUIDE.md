@@ -1,7 +1,7 @@
 # Play Console'a yükleme rehberi — 1.0.0+3 (ilk yükleme)
 
-> **Güncel (2026-12-06):** kapalı test bitti; 1.1.0+4 ve üretime geçiş adımları
-> `URETIME_BASVURUSU.md`'de. Bu belgedeki tablo ve ekran görüntüsü satırı 1.0.0+3'e aittir (TARİHSEL).
+> **Güncel (2026-12-25):** 1.2.0+5 güncellemesi `SURUM_1.2.0.md`'de. (2026-12-06: kapalı test bitti;
+> 1.1.0+4 ve üretime geçiş adımları `URETIME_BASVURUSU.md`'de.) Bu belgedeki tablo ve ekran görüntüsü satırı 1.0.0+3'e aittir (TARİHSEL).
 
 Sahip için adım adım yol. Sıra önemlidir. Hesap türü: **kişisel** → üretime çıkmadan
 önce kapalı test zorunluluğu var (adım 7).

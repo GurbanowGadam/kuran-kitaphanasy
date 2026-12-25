@@ -1,13 +1,14 @@
 # Google Play Data Safety — sahibin karar çalışma notu
 
-Hedef: Android 1.1.0+4 (1.0.0+3'ten beri yeni veri akışı yok: namaz vakti bildirimleri, hasaplar ve tesbih yalnız cihazda; konum izni yok, il elle seçilir). Bu hazır doldurulmuş form, hukukî görüş veya “veri toplanmaz” garantisi değildir. Güncel Play tanımları ve final uygulama davranışı üzerinden sahibi karar vermelidir. Bu görev Console'a erişmedi ve üçüncü tarafların günlüklerini denetlemedi.
+Hedef: Android 1.2.0+5. 1.1.0+4'e göre tek yeni akış **yaklaşık konum** (`ACCESS_COARSE_LOCATION`): yalnız cihazda en yakın şehri bulmak için okunur, hiçbir yere gönderilmez (ayrıntı `../PRIVACY.md` "Namaz vakitleri için konum"). Google'ın tanımında cihazdan çıkmayan veri "toplanan" sayılmaz; beyan bu yüzden değişmez. Pano yedeği 1.2.0'da kaldırıldı. (TARİHSEL — 1.1.0+4: konum izni yoktu, il elle seçiliyordu.) Bu hazır doldurulmuş form, hukukî görüş veya “veri toplanmaz” garantisi değildir. Güncel Play tanımları ve final uygulama davranışı üzerinden sahibi karar vermelidir. Bu görev Console'a erişmedi ve üçüncü tarafların günlüklerini denetlemedi.
 
 ## Koddan gözlenen veri akışı
 
 | Akış | Gözlem | Form için kalan karar |
 | --- | --- | --- |
 | Okuma konumu, tema/font, yer imi adları | Yerel tercihler; uygulama kodunda geliştiriciye yükleme yolu yok | Sadece cihazda işleme ile cihaz dışı toplama ayrımını güncel tanımlara göre yapın; final SDK ve backup kapsamını doğrulayın |
-| Hasaplar (kullanıcı takipleri) ve pano yedeği | Yerel depolama; yedek yalnız kullanıcı isteğiyle sistem panosuna kopyalanır, uygulama göndermez | Cihaz dışına uygulama tarafından aktarım yok; yeni izin/SDK yok. Okuma tercihleriyle aynı "yalnız cihazda" değerlendirmesi |
+| Yaklaşık konum (1.2.0) | Android `LocationManager`, yalnız ön planda; en yakın şehrin adı/saat dilimi yerelde saklanır, ham koordinat saklanmaz, ağ isteği yok | Cihaz dışına aktarım yok → "toplanmaz". Konum SDK'sı yok |
+| Kaza hasaby (TARİHSEL: Hasaplar ve pano yedeği, 1.2.0'da kaldırıldı) | Yerel depolama | Cihaz dışına uygulama tarafından aktarım yok; yeni izin/SDK yok. Okuma tercihleriyle aynı "yalnız cihazda" değerlendirmesi |
 | İndirilmiş ses ve zamanlama/doğrulama dosyaları | Uygulamaya ait kalıcı yerel depo, yerelden oynatma | İndirme sırasında oluşan ağ verisini sesin yerel saklanmasından ayrı değerlendirin |
 | Google Drive ses isteği | Kullanıcı başlatır; Google IP, istenen dosya kimliği, istek zamanı ve HTTP teknik bilgilerini alabilir | Google'ın rolü, amaçları, saklaması ve bağımsız kullanımı araştırılmadan “toplama/paylaşma yok” seçmeyin |
 | Hesap/reklam/analitik | İncelenen uygulama kapsamı bunları sunmuyor | Final geçişli/native SDK'lar ve son paket için tekrar doğrulayın; kodda görünmemek üçüncü taraf davranışı hakkında garanti değildir |

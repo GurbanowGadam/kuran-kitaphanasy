@@ -1,6 +1,6 @@
 # Google Play yayın kontrol listesi — hedef 1.0.0+3 (TARİHSEL)
 
-> 1.1.0+4 / üretime geçiş için güncel liste: `docs/play-store/URETIME_BASVURUSU.md`.
+> Güncel: 1.2.0+5 → `docs/play-store/SURUM_1.2.0.md`. (1.1.0+4 / üretime geçiş: `docs/play-store/URETIME_BASVURUSU.md`.)
 
 Durum: yerel doküman/mağaza metni hazırlığı. Aşağıdaki kutular gerçek kanıtla sahibi tarafından kapatılır. Bu çalışma test çalıştırma, imzalı AAB doğrulama, yükleme veya mağaza onayı beyanı değildir. Önceki test kayıtları kendi sürümlerine aittir.
 

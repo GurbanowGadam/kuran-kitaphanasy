@@ -15,7 +15,7 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
             '«Namaz kitaby» (2013) we «Oraza kitaby» (2019): Türkmenistanyň Müftüsiniň müdiriýeti, Türkmen döwlet neşirýat gullugy (PDF). Tekst üýtgedilmän berilýär; arapça ýazgylar we suratlar kitabyň özünden alnan şekillerdir.\n\n'
             'Tekstler we şriftler enjamda saklanýar; okamak üçin internet gerek däl. Hasap, mahabat ýa-da analitika ýok. Okalyş ýagdaýy diňe şu enjamda saklanýar.\n\n'
             'Ses çeşmesi: MP3Quran (mp3quran.net). Asyl süre ýazgylary we aýat wagtlary saklanýar. Sesler diňe ulanyjy ýüklenenden soň enjamdan diňlenýär; awtomatik internet arkaly çalynmaýar. Ýüklemäge taýýarlanylýan ýazgylar entek elýeterli däl.\n\n'
-            'Programma wersiýasy: 1.1.0. Material Icons: Apache 2.0.\n\n'
+            'Programma wersiýasy: 1.2.0. Material Icons: Apache 2.0.\n\n'
             'Arapça ýazuw şrifti: DiyanetAmasya. Türkmençe ýazuw şrifti: Noto Serif (SIL Open Font License).',
           ),
           SizedBox(height: 16),
@@ -76,7 +76,7 @@ Future<void> showAboutSources(BuildContext context) => showDialog<void>(
         onPressed: () => showLicensePage(
           context: ctx,
           applicationName: 'Kuran Kitaphanasy',
-          applicationVersion: '1.1.0',
+          applicationVersion: '1.2.0',
         ),
         child: const Text('Şrift ygtyýarnamalary'),
       ),

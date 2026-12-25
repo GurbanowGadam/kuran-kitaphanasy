@@ -1,7 +1,7 @@
 name: kuran_kitaphanasy
 description: Kuran Kitaphanasy — arapça we türkmençe offline okyjy.
 publish_to: 'none'
-version: 1.1.0+4
+version: 1.2.0+5
 environment:
   sdk: ^3.13.5
 dependencies:
