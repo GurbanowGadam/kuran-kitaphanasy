@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/app/app_theme.dart';
 import 'package:kuran_kitaphanasy/main.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/hijri_calendar.dart';
 import 'package:kuran_kitaphanasy/prayer_times/domain/prayer_location.dart';
@@ -52,7 +53,7 @@ void main() {
   }
 
   group('Kitaphana', () {
-    testWidgets('no Hasaplar tab; Gurallar under the shelf has three tools', (
+    testWidgets('no Hasaplar tab; Gurallar under the shelf has four tools', (
       t,
     ) async {
       await pumpApp(t);
@@ -66,12 +67,18 @@ void main() {
         ('tool-kaza', 'Kaza hasaby'),
         ('tool-imsakiye', 'Imsakiýe'),
         ('tool-religious', 'Dini günler'),
+        ('tool-tesbih', 'Tesbih'),
       ]) {
         expect(
           find.descendant(of: find.byKey(Key(key)), matching: find.text(label)),
           findsOneWidget,
         );
       }
+      // Medium icons, not large ones (owner 2026-12-25).
+      expect(
+        t.getSize(find.byKey(const Key('tool-kaza-icon'))).height,
+        IconSizes.medium,
+      );
       // Sazlamalar no longer copies or restores a backup.
       await t.tap(find.byKey(const Key('tab-settings')));
       await t.pumpAndSettle();
@@ -95,6 +102,17 @@ void main() {
         await t.pumpAndSettle();
       }
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('Tesbih tool is a shortcut to the Tesbih tab', (t) async {
+      await pumpApp(t);
+      await openTool(t, 'tool-tesbih');
+      expect(find.byKey(const Key('tesbih-tap')), findsOneWidget);
+      expect(
+        t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+      expect(find.byType(AppBar), findsNothing);
     });
   });
 

@@ -36,15 +36,7 @@ String _clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// "3 000": Türkmen thousands with a no-break space.
-String kazaCount(int n) {
-  final digits = n.toString();
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write('\u00a0');
-    out.write(digits[i]);
-  }
-  return out.toString();
-}
+String kazaCount(int n) => groupedNumber(n);
 
 /// "Bu gün", "Düýn", "3 dekabr, çarşenbe" or, another year, "3 dekabr 2025".
 String kazaDayTitle(DateTime day, DateTime now) {

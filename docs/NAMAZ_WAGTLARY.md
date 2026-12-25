@@ -62,13 +62,20 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
   JO/PS Ürdün; SG/MY/BN Singapur; ID Endonezya; MA Fas; DZ Cezayir; TN Tunus;
   PT Portekiz; diğerleri Muslim World League. Elle 19 yöntemden biri seçilebilir
   (Şii ön ayarları ve UOIF 12° listede yok).
+- **Vakit hücreleri (sahip örneği 2026-12-25):** kısa ad üstte, saat altta, simge yok.
+  Türkmenistan'da "Agyz · Ertir · Gün · Öýle · Ikindi · Agşam · Ýassy"; şimdiki vakit açık gri
+  kutuda "Häzir" (`prayer-now-marker`), sıradaki yeşil kutuda "Indiki" (`prayer-next-marker`;
+  Ýassy'den sonra sıradaki yarının vakti olduğundan işaretlenmez). Altında açıklama
+  (`prayer-legend`): "Agyz: Agyz beklemek · Gün: Gün dogýar". Ekran okuyucu tam adı okur.
 - **Ikindi (sahip 2026-12-24):** yalnız iki seçenek, **Asr-y ewwel** ("Kölege 1 esse · Şafygy")
   ve **Asr-y sany** ("Kölege 2 esse · Hanafy"); varsayılan her yöntemde Hanefi. Eski kayıttaki
   `auto` Hanefi okunur. Not: Türkiye'de ikindi bu yüzden Diyanet takviminden ~35–40 dk geç
   (İstanbul 23.12.2026: 16:03 / Diyanet 15:26); Şafii seçilirse Diyanet'le aynı.
   (TARİHSEL, 2026-12-23: "yönteme göre" — Diyanet → asr-ı evvel, diğerleri Hanefi.)
 - **İmsak:** hesaplanan yerlerde Agyz beklemek = Ertir (Diyanet'teki gibi, fecr). Kartta
-  6 vakit, birleşik hücre "Ertir / Agyz beklemek" (sahip). Bildirimlerde ayrı imsak satırı
+  6 vakit, birleşik hücrenin adı yalnız **"Ertir"** (sahip 2026-12-25; bildirim başlıkları ve
+  Imsakiýe sütunu da öyle), satırın altında "Gün: Gün dogýar · Agyz beklemek Ertir bilen deň".
+  (TARİHSEL: 2026-12-23 – 12-25 "Ertir / Agyz beklemek".) Bildirimlerde ayrı imsak satırı
   yok. Ümmü'l-Kura'da Ramazan'da Ýassy +30 dk (Hicri tablodan).
 - **Yüksek enlem:** 48° üstü "gecenin 1/7'si", altı "gece yarısı" kuralı
   (`HighLatitudeRule.recommended`); kutup gün/gecesinde `aqrabYaum` (en yakın normal gün).

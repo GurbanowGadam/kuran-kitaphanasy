@@ -216,20 +216,30 @@ class _QuranAppState extends State<QuranApp> {
   Future<HijriCalendar> loadHijri() =>
       (widget.loadHijriCalendar ?? loadBundledHijriCalendar)();
 
-  void openTool(BuildContext context, LibraryTool tool) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => switch (tool) {
-            LibraryTool.kaza => KazaPage(book: trackers),
-            LibraryTool.imsakiye => MonthlyTimesPage(
-              location: prayerLocation,
-              load: loadTimetable,
-              loadHijri: loadHijri,
-            ),
-            LibraryTool.religious => ReligiousDaysPage(loadHijri: loadHijri),
-          },
-        ),
-      );
+  void openTool(BuildContext context, LibraryTool tool) {
+    if (tool == LibraryTool.tesbih) {
+      // A shortcut: the same Tesbih tab as the bottom menu's.
+      setState(() {
+        tab = 1;
+        tesbihOpened = true;
+      });
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => switch (tool) {
+          LibraryTool.kaza => KazaPage(book: trackers),
+          LibraryTool.imsakiye => MonthlyTimesPage(
+            location: prayerLocation,
+            load: loadTimetable,
+            loadHijri: loadHijri,
+          ),
+          LibraryTool.religious => ReligiousDaysPage(loadHijri: loadHijri),
+          LibraryTool.tesbih => const SizedBox.shrink(),
+        },
+      ),
+    );
+  }
 
   void setTheme(bool value) {
     setState(() => dark = value);

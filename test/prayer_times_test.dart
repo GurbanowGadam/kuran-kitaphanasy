@@ -207,6 +207,36 @@ void main() {
           .isSelected,
       Tristate.isTrue,
     );
+    // Owner's sample 2026-12-25: short labels, Häzir/Indiki, a legend.
+    String cellText(PrayerTime p) => t
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byKey(Key('prayer-time-${p.name}')),
+            matching: find.byType(Text),
+          ),
+        )
+        .first
+        .data!;
+    expect(cellText(PrayerTime.imsak), 'Agyz');
+    expect(cellText(PrayerTime.ertir), 'Ertir');
+    expect(cellText(PrayerTime.gunDogyar), 'Gün');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('prayer-time-oyle')),
+        matching: find.byKey(const Key('prayer-now-marker')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('prayer-time-ikindi')),
+        matching: find.byKey(const Key('prayer-next-marker')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Häzir'), findsOneWidget);
+    expect(find.text('Indiki'), findsOneWidget);
+    expect(find.text('Agyz: Agyz beklemek · Gün: Gün dogýar'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('prayer-pick-province')));
     await t.pumpAndSettle();

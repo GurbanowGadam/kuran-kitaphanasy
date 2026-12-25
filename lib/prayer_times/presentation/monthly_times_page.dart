@@ -174,7 +174,6 @@ class _MonthState extends State<_Month> {
         : null;
     String header(PrayerTime t) => switch (t) {
       PrayerTime.imsak => 'Agyz\nbeklemek',
-      PrayerTime.ertir when !place.separateImsak => 'Ertir /\nAgyz b.',
       PrayerTime.gunDogyar => 'Gün',
       _ => t.label,
     };

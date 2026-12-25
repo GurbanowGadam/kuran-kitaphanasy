@@ -1,9 +1,25 @@
-# Tesbih (alt menü, 3. sekme)
+# Tesbih (alt menü, 2. sekme)
+
+## Güncel tasarım (2026-12-25, sahibin örnek resmi)
+
+Yukarıdan aşağı: başlık "Tesbih" → **Maksat** kartı (33 · 99 · 100 · Çäksiz; seçili olan yeşil
+tonlu; `tesbih-target`, her bölüm `tesbih-target-<n>`, Çäksiz = 0) → açık yeşil büyük daire
+(`tesbih-tap`), çevresinde 33 küçük boncuk; tur ilerledikçe boncuklar koyulaşır (99/100'de
+orantılı, Çäksiz'de 33'lük döngü), içinde sayı (`tesbih-count`), "/ 33" ve "+1" → **Aýlaw N**
+(`tesbih-rounds`, eskiden "Aýlaw: N") → "Yza al" (`tesbih-undo`) ve "Nola gaýtar"
+(`tesbih-reset`) kart düğmeleri → **Bu gün** / **Jemi** kartları (`tesbih-stats`, değerler
+`tesbih-today` / `tesbih-total`, binlik ayırıcı boşluk: "1 253") → **Wibrasiýa: açyk/ýapyk**
+anahtarı (`tesbih-haptics`). Başlıktaki titreşim/sıfırlama düğmeleri kaldırıldı. Tur bitince
+daire bir an koyulaşır ve tüm boncuklar dolar. Kitaphana → Gurallar'daki **Tesbih**
+(`tool-tesbih`) bu sekmeye geçiş kısayoludur.
+
+Aşağıdaki "Davranış" bölümü geçerli; görünümle ilgili eski satırlar (altın halka, başlıktaki
+düğme, dikey ortalama, `∞`) TARİHSEL.
 
 Durum: 2026-11-29. Sahibin isteği: Hasaplar'ın sağına ayrı bir tesbih bölümü; Hasaplar'daki
 "Tesbih" şablonu kaldırıldı. Tasarım ve mantık Claude'a bırakıldı, sahip değerlendirecek.
 
-Alt menü: **Kitaphana · Hasaplar · Tesbih · Sazlamalar** (anahtar `tab-tesbih`). İkon,
+Alt menü: **Kitaphana · Tesbih · Sazlamalar** (Hasaplar 2026-12-24'te kaldırıldı; TARİHSEL: Kitaphana · Hasaplar · Tesbih · Sazlamalar) (anahtar `tab-tesbih`). İkon,
 Material'da karşılığı olmadığı için çizilmiş boncuk halkası + püskül (`TesbihIcon`).
 
 ## Davranış

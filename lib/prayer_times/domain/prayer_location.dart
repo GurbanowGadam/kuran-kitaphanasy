@@ -234,11 +234,25 @@ PrayerPlace resolvePrayerPlace(
 }
 
 /// Label of a time at a place: calculated places show Agyz beklemek and
-/// Ertir as one time (owner 2026-12-23: six times outside Türkmenistan).
+/// Ertir as one time, named just "Ertir" (owner 2026-12-23: six times
+/// outside Türkmenistan; 2026-12-25: "sadece Ertir yazması yeterli").
 String prayerLabel(PrayerTime t, PrayerPlace place) =>
-    !place.separateImsak && t == PrayerTime.ertir
-    ? 'Ertir / Agyz beklemek'
+    !place.separateImsak && (t == PrayerTime.ertir || t == PrayerTime.imsak)
+    ? PrayerTime.ertir.label
     : t.label;
+
+/// Short cell label of the times row: "Agyz" and "Gün" keep seven times
+/// readable on a narrow phone; the legend under the row spells them out.
+String prayerShortLabel(PrayerTime t, PrayerPlace place) => switch (t) {
+  PrayerTime.imsak when place.separateImsak => 'Agyz',
+  PrayerTime.gunDogyar => 'Gün',
+  _ => prayerLabel(t, place),
+};
+
+/// The line under the times row explaining the short labels.
+String prayerLegend(PrayerPlace place) => place.separateImsak
+    ? 'Agyz: Agyz beklemek · Gün: Gün dogýar'
+    : 'Gün: Gün dogýar · Agyz beklemek Ertir bilen deň';
 
 /// The times shown for a place (Agyz beklemek hidden when merged).
 List<PrayerTime> shownTimes(PrayerPlace place) => [

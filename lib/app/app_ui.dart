@@ -4,6 +4,18 @@ import 'app_theme.dart';
 
 export 'app_theme.dart';
 
+/// A count with no-break spaces between thousands ("1 253"), so a
+/// number never wraps.
+String groupedNumber(int n) {
+  final digits = n.abs().toString();
+  final out = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write('\u00a0');
+    out.write(digits[i]);
+  }
+  return out.toString();
+}
+
 /// Shared header of the main pages (Kitaphana, Hasaplar, Tesbih, Sazlamalar):
 /// same height, icon, type and full-width divider on every tab.
 class AppPageHeader extends StatelessWidget {

@@ -214,7 +214,7 @@ void main() {
         );
         expect(shownTimes(place), isNot(contains(PrayerTime.imsak)));
         expect(shownTimes(place), hasLength(6));
-        expect(prayerLabel(PrayerTime.ertir, place), 'Ertir / Agyz beklemek');
+        expect(prayerLabel(PrayerTime.ertir, place), 'Ertir');
         final late = prayerDayAt(place, DateTime.utc(2026, 12, 23, 23));
         expect(late.next.time, PrayerTime.ertir);
         expect(late.current, PrayerTime.yassy);
@@ -267,7 +267,7 @@ void main() {
       final ertir = plan.firstWhere(
         (a) => a.time == PrayerTime.ertir && a.kind == AlertKind.at,
       );
-      expect(ertir.title, 'Ertir / Agyz beklemek 06:47');
+      expect(ertir.title, 'Ertir 06:47');
       expect(ertir.at, DateTime.utc(2026, 12, 23, 3, 47)); // UTC+3
       expect(ertir.body, 'Wagt girdi · Istanbul, Türkiýe');
       final pinned = planPinned(
@@ -276,7 +276,7 @@ void main() {
         now: DateTime.utc(2026, 12, 23, 0),
         days: 1,
       );
-      expect(pinned.first.title, 'Ertir / Agyz beklemek 06:47');
+      expect(pinned.first.title, 'Ertir 06:47');
     });
   });
 
@@ -388,14 +388,23 @@ void main() {
       expect(find.byKey(const Key('prayer-time-imsak')), findsNothing);
       expect(find.byKey(const Key('prayer-time-divider')), findsNWidgets(5));
       // 09:00 UTC = 12:00 in Istanbul; Öýle (Diyanet 13:08) is next.
-      expect(
-        find.bySemanticsLabel('Ertir / Agyz beklemek 06:47'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Ertir 06:47'), findsOneWidget);
       expect(find.bySemanticsLabel('Öýle 13:08'), findsOneWidget);
       // Hanafi asr-y sany by default (owner 2026-12-24); Diyanet's own
       // calendar (asr-y ewwel) would say 15:26.
       expect(find.bySemanticsLabel('Ikindi 16:03'), findsOneWidget);
+      // Just "Ertir" (owner 2026-12-25), with a note under the row.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('prayer-time-ertir')),
+          matching: find.text('Ertir'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Gün: Gün dogýar · Agyz beklemek Ertir bilen deň'),
+        findsOneWidget,
+      );
       expect(t.takeException(), isNull);
     });
 

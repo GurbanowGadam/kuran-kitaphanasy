@@ -81,11 +81,12 @@ void main() {
 
     await tapBead(t, 30);
     expect(text(t, 'tesbih-count'), '0');
-    expect(text(t, 'tesbih-rounds'), 'Aýlaw: 1');
+    expect(text(t, 'tesbih-rounds'), 'Aýlaw 1');
     // The round end is a real double vibration, not another tick.
     expect(vibrations, ['roundDone']);
     expect(haptics, everyElement('HapticFeedbackType.lightImpact'));
-    expect(text(t, 'tesbih-stats'), 'Bu gün: 33 · Jemi: 33');
+    expect(text(t, 'tesbih-today'), '33');
+    expect(text(t, 'tesbih-total'), '33');
     await t.pump(const Duration(seconds: 1));
     expect(saved(store)['total'], 33);
   });
@@ -100,34 +101,71 @@ void main() {
     await t.pumpAndSettle();
     expect(text(t, 'tesbih-count'), '1');
 
-    await tapVisible(t, find.text('∞'));
+    await tapVisible(t, find.text('Çäksiz'));
     await tapBead(t, 40);
     expect(text(t, 'tesbih-count'), '41');
-    expect(text(t, 'tesbih-rounds'), 'Aýlaw: 0');
+    expect(text(t, 'tesbih-rounds'), 'Aýlaw 0');
   });
 
   testWidgets('reset asks first; vibration can be turned off', (t) async {
     final store = await openTesbih(t);
     await tapBead(t, 5);
-    await t.tap(find.byKey(const Key('tesbih-reset')));
-    await t.pumpAndSettle();
+    await tapVisible(t, find.byKey(const Key('tesbih-reset')));
     await t.tap(find.text('Ýatyr'));
     await t.pumpAndSettle();
     expect(text(t, 'tesbih-count'), '5');
-    await t.tap(find.byKey(const Key('tesbih-reset')));
-    await t.pumpAndSettle();
+    await tapVisible(t, find.byKey(const Key('tesbih-reset')));
     await t.tap(find.byKey(const Key('tesbih-reset-confirm')));
     await t.pumpAndSettle();
     expect(text(t, 'tesbih-count'), '0');
-    expect(text(t, 'tesbih-stats'), 'Bu gün: 5 · Jemi: 5');
+    expect(text(t, 'tesbih-today'), '5');
+    expect(text(t, 'tesbih-total'), '5');
 
-    await t.tap(find.byKey(const Key('tesbih-haptics')));
-    await t.pumpAndSettle();
+    await tapVisible(t, find.byKey(const Key('tesbih-haptics')));
+    expect(find.text('Wibrasiýa: ýapyk'), findsOneWidget);
     haptics.clear();
     await tapBead(t, 2);
     expect(haptics, isEmpty);
     await t.pump(const Duration(seconds: 1));
     expect(saved(store)['haptics'], isFalse);
+  });
+
+  testWidgets('owner\'s layout: Maksat, bead, buttons, stat cards', (t) async {
+    final store = MemoryTesbihStore(
+      jsonEncode({...const TesbihState().toJson(), 'total': 1253}),
+    );
+    await openTesbih(t, store: store);
+    expect(find.text('Maksat'), findsOneWidget);
+    for (final label in ['33', '99', '100', 'Çäksiz']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('tesbih-target')),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('+1'), findsOneWidget);
+    expect(text(t, 'tesbih-rounds'), 'Aýlaw 0');
+    expect(find.text('Yza al'), findsOneWidget);
+    expect(find.text('Nola gaýtar'), findsOneWidget);
+    expect(find.text('Bu gün'), findsOneWidget);
+    expect(text(t, 'tesbih-total'), '1\u00a0253');
+    expect(find.text('Wibrasiýa: açyk'), findsOneWidget);
+    // Top to bottom as in the sample.
+    double top(Finder f) => t.getTopLeft(f).dy;
+    expect(
+      top(find.byKey(const Key('tesbih-target'))),
+      lessThan(top(find.byKey(const Key('tesbih-tap')))),
+    );
+    expect(
+      top(find.byKey(const Key('tesbih-tap'))),
+      lessThan(top(find.byKey(const Key('tesbih-undo')))),
+    );
+    expect(
+      top(find.byKey(const Key('tesbih-undo'))),
+      lessThan(top(find.byKey(const Key('tesbih-stats')))),
+    );
   });
 
   testWidgets('state is restored on the next start', (t) async {

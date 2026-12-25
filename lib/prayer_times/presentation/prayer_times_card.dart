@@ -285,6 +285,15 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     }
     final hijriDate = hijri!.dateOf(wall);
     final shown = shownTimes(place);
+    // "Indiki" marks the next time only when it is today's (after Ýassy the
+    // next is tomorrow's, not the one in this row); a merged Agyz beklemek
+    // is the Ertir cell.
+    final nextTime = !place.separateImsak && day.next.time == PrayerTime.imsak
+        ? PrayerTime.ertir
+        : day.next.time;
+    final nextShown = day.next.at == day.times[nextTime.index]
+        ? nextTime
+        : null;
     return Column(
       key: const Key('prayer-details'),
       mainAxisSize: MainAxisSize.min,
@@ -364,7 +373,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.s, Gap.m, Gap.s, Gap.l),
+          padding: const EdgeInsets.fromLTRB(Gap.s, Gap.m, Gap.s, Gap.m),
           // Thin separators keep neighbouring times visibly apart.
           child: IntrinsicHeight(
             child: Row(
@@ -387,12 +396,25 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                     child: _TimeCell(
                       time: t,
                       label: prayerLabel(t, place),
+                      short: prayerShortLabel(t, place),
                       at: day.times[t.index],
                       current: t == day.current,
+                      next: t == nextShown,
                     ),
                   ),
                 ],
               ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
+          child: Text(
+            prayerLegend(place),
+            key: const Key('prayer-legend'),
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
             ),
           ),
         ),
@@ -476,37 +498,43 @@ class _TimeCell extends StatelessWidget {
   const _TimeCell({
     required this.time,
     required this.label,
+    required this.short,
     required this.at,
     required this.current,
+    required this.next,
   });
   final PrayerTime time;
-  final String label;
-  final DateTime at;
-  final bool current;
 
-  static const _icons = {
-    PrayerTime.imsak: Icons.nights_stay_outlined,
-    PrayerTime.ertir: Icons.wb_twilight,
-    PrayerTime.gunDogyar: Icons.wb_sunny_outlined,
-    PrayerTime.oyle: Icons.light_mode_outlined,
-    PrayerTime.ikindi: Icons.brightness_5_outlined,
-    PrayerTime.agsam: Icons.brightness_4_outlined,
-    PrayerTime.yassy: Icons.bedtime_outlined,
-  };
+  /// Full name, for screen readers; [short] is what the cell shows.
+  final String label, short;
+  final DateTime at;
+  final bool current, next;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = current ? palette.accent : context.colors.onSurfaceVariant;
+    final colors = context.colors;
+    // Owner's sample 2026-12-25: label over the time, the current time in a
+    // light box with "Häzir", the next one in a green box with "Indiki".
+    final labelColor = next
+        ? palette.accent
+        : current
+        ? colors.onSurface
+        : colors.onSurfaceVariant;
+    final marker = current ? 'Häzir' : (next ? 'Indiki' : null);
     return Container(
       key: Key('prayer-time-${time.name}'),
       margin: const EdgeInsets.symmetric(horizontal: 2),
-      padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: Gap.xs),
-      decoration: current
+      padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 2),
+      decoration: current || next
           ? BoxDecoration(
-              color: context.colors.onSurface.withValues(alpha: .08),
+              color: next
+                  ? palette.accent.withValues(alpha: .12)
+                  : colors.onSurface.withValues(alpha: .06),
               borderRadius: BorderRadius.circular(Radii.control),
-              border: Border.all(color: palette.accent.withValues(alpha: .55)),
+              border: next
+                  ? Border.all(color: palette.accent.withValues(alpha: .45))
+                  : null,
             )
           : null,
       child: Semantics(
@@ -516,26 +544,17 @@ class _TimeCell extends StatelessWidget {
         excludeSemantics: true,
         child: Column(
           children: [
-            Icon(_icons[time], color: color, size: IconSizes.medium),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 30,
-              // Break only between words ("Gün / dogýar"), never inside one;
-              // shrink when a word is still wider than the cell.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label.contains(' / ')
-                      ? label.replaceAll(' / ', ' /\n')
-                      : label.replaceAll(' ', '\n'),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: context.text.labelSmall?.copyWith(
-                    color: color,
-                    height: 1.15,
-                    letterSpacing: 0,
-                    fontWeight: current ? FontWeight.w700 : FontWeight.w500,
-                  ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                short,
+                maxLines: 1,
+                style: context.text.labelSmall?.copyWith(
+                  color: labelColor,
+                  letterSpacing: 0,
+                  fontWeight: current || next
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                 ),
               ),
             ),
@@ -545,13 +564,29 @@ class _TimeCell extends StatelessWidget {
               child: Text(
                 clockText(at),
                 style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.onSurface,
+                  color: next ? palette.accent : colors.onSurface,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
+            if (marker != null) ...[
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  marker,
+                  key: Key(
+                    current ? 'prayer-now-marker' : 'prayer-next-marker',
+                  ),
+                  style: context.text.labelSmall?.copyWith(
+                    color: next ? palette.accent : colors.onSurfaceVariant,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
