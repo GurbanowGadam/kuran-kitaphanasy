@@ -26,7 +26,7 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
 - `lib/trackers/{domain,data,presentation}` — "Kaza hasaby" (Kitaphana → Gurallar; Hasaplar sekmesi ve
   pano yedeği 2026-12-24'te kaldırıldı, kaza dışı takipler yüklemede silinir); katı JSON şeması (v3),
   bozuk kayıt üzerine yazılmaz. Anahtar `kuran_kitaphanasy.trackers` değişmemeli. Ayrıntı: docs/HASAPLAR.md
-- Gurallar (`lib/library/presentation/library_page.dart` `LibraryTool`): Kaza hasaby, Imsakiýe
+- Gurallar (`lib/library/presentation/library_page.dart` `LibraryTool`): Kaza hasaby, Namaz senenamasy (eski adı Imsakiýe)
   (`prayer_times/presentation/monthly_times_page.dart`), Dini günler (`domain/religious_days.dart`)
 - `lib/prayer_times/{domain,presentation}` — Kitaphana üstündeki açılır "Namaz wagtlary" kartı;
   `assets/namaz_wagtlary/wagtlar.json` (Aşgabat=Ahal + 5 welaýat × 366 gün, UTC+5; ham `namaz_wagtlary/` git dışı), üretici

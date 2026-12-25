@@ -64,9 +64,9 @@ void main() {
       final tools = t.getTopLeft(find.byKey(const Key('tools-section'))).dy;
       expect(tools, greaterThan(shelf));
       for (final (key, label) in [
-        ('tool-kaza', 'Kaza hasaby'),
-        ('tool-imsakiye', 'Imsakiýe'),
-        ('tool-religious', 'Dini günler'),
+        ('tool-kaza', 'Kaza\nhasaby'),
+        ('tool-imsakiye', 'Namaz\nsenenamasy'),
+        ('tool-religious', 'Dini\ngünler'),
         ('tool-tesbih', 'Tesbih'),
       ]) {
         expect(
@@ -89,7 +89,7 @@ void main() {
     testWidgets('each tool opens its page', (t) async {
       await pumpApp(t);
       for (final (key, title) in [
-        ('tool-imsakiye', 'Imsakiýe'),
+        ('tool-imsakiye', 'Namaz senenamasy'),
         ('tool-religious', 'Dini günler'),
         ('tool-kaza', 'Kaza hasaby'),
       ]) {
@@ -124,6 +124,25 @@ void main() {
         t.widget<Text>(find.byKey(const Key('religious-year'))).style?.fontSize,
         18,
       );
+    });
+
+    testWidgets('four tools fit a 320px phone with large text', (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(t);
+      await t.scrollUntilVisible(
+        find.byKey(const Key('tool-imsakiye')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(t.takeException(), isNull);
+      final tile = t.getRect(find.byKey(const Key('tool-imsakiye')));
+      // On screen, after FittedBox shrinking.
+      final word = t.getRect(find.text('Namaz\nsenenamasy'));
+      expect(word.width, lessThanOrEqualTo(tile.width));
     });
 
     testWidgets('Tesbih tool is a shortcut to the Tesbih tab', (t) async {

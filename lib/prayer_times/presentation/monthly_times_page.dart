@@ -8,7 +8,7 @@ import '../domain/prayer_timetable.dart';
 import '../location/prayer_location_controller.dart';
 
 /// Title of the monthly timetable tool (Kitaphana → Gurallar).
-const monthlyTimesTitle = 'Imsakiýe';
+const monthlyTimesTitle = 'Namaz senenamasy'; // owner 2026-12-25 (was Imsakiýe)
 
 /// The months that can be shown: this year and the next (owner 2026-12-24:
 /// in 2026, 2026 and 2027, never 2028).

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/app_ui.dart';
 
 import '../../books/domain/book_document.dart';
+import '../../prayer_times/presentation/monthly_times_page.dart'
+    show monthlyTimesTitle;
 import '../../tesbih/presentation/tesbih_page.dart' show TesbihIcon;
 import '../domain/book.dart';
 import 'book_cover.dart';
@@ -12,7 +14,7 @@ export 'book_cover.dart' show BookCover;
 /// Gurallar under the shelf (owner 2026-12-24, replacing the Hasaplar tab).
 enum LibraryTool {
   kaza('tool-kaza', 'Kaza hasaby', Icons.checklist_rtl),
-  imsakiye('tool-imsakiye', 'Imsakiýe', Icons.calendar_month_outlined),
+  imsakiye('tool-imsakiye', monthlyTimesTitle, Icons.calendar_month_outlined),
   religious('tool-religious', 'Dini günler', Icons.event_available_outlined),
 
   /// A shortcut to the Tesbih tab (owner 2026-12-25), drawn with its own
@@ -173,11 +175,16 @@ class _ToolTile extends StatelessWidget {
                 : Icon(tool.icon, key: Key('${tool.key}-icon')),
           ),
           const SizedBox(height: Gap.xs),
-          Text(
-            tool.label,
-            textAlign: TextAlign.center,
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.onSurface,
+          // One word per line, shrunk rather than broken inside a word
+          // ("Namaz / senenamasy" on a narrow phone with large text).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              tool.label.replaceAll(' ', '\n'),
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.onSurface,
+              ),
             ),
           ),
         ],

@@ -75,7 +75,7 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
   (TARİHSEL, 2026-12-23: "yönteme göre" — Diyanet → asr-ı evvel, diğerleri Hanefi.)
 - **İmsak:** hesaplanan yerlerde Agyz beklemek = Ertir (Diyanet'teki gibi, fecr). Kartta
   6 vakit, birleşik hücrenin adı yalnız **"Ertir"** (sahip 2026-12-25; bildirim başlıkları ve
-  Imsakiýe sütunu da öyle), satırın altında "Gün: Gün dogýar · Agyz beklemek Ertir bilen deň".
+  Namaz senenamasy sütunu da öyle), satırın altında "Gün: Gün dogýar · Agyz beklemek Ertir bilen deň".
   (TARİHSEL: 2026-12-23 – 12-25 "Ertir / Agyz beklemek".) Bildirimlerde ayrı imsak satırı
   yok. Ümmü'l-Kura'da Ramazan'da Ýassy +30 dk (Hicri tablodan).
 - **Yüksek enlem:** 48° üstü "gecenin 1/7'si", altı "gece yarısı" kuralı
@@ -93,9 +93,13 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
 - **Kayıt:** `_namaz_wagtlary` sürüm 2 (`kind` province|city|gps, `province`, `city`
   özeti, `method` null=ülkeye göre, `asr`, `expanded`, `locationAsked`); sürüm 1 okunur.
 
-## Imsakiýe ve Dini günler (2026-12-24)
+## Namaz senenamasy ve Dini günler (2026-12-24)
 
-Kitaphana → Gurallar. **Imsakiýe** (`presentation/monthly_times_page.dart`): seçili yerin
+Ad (sahip 2026-12-25): **Namaz senenamasy** (TARİHSEL: "Imsakiýe"). Türkmence kaynaklar
+Ramazan tablosuna "agyz beklenýän we açylýan wagtlar" diyor; sayfa yıl boyu olduğu için "namaz
+takvimi" seçildi. Anahtarlar değişmedi (`tool-imsakiye`, `monthly_times_page.dart`).
+
+Kitaphana → Gurallar. **Namaz senenamasy** (`presentation/monthly_times_page.dart`): seçili yerin
 aylık tablosu, kartla aynı `PrayerPlace.timesOn` (Türkmenistan tablodan 7 sütun — Agyz
 beklemek ayrı, sahip kararı —, hesaplanan yerde 6 sütun, yöntem · ikindi başlıkta). Aylar:
 bu yılın Ocak'ı – gelecek yılın Aralık'ı (sahip: 2026'da 2026–2027, 2028 yok). Bugün

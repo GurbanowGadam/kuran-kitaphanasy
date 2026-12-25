@@ -92,7 +92,7 @@ void main() {
 
     // Gurallar under the shelf is an ordinary card too.
     await t.ensureVisible(find.byKey(const Key('tool-kaza')));
-    expect(cardColor(t, find.text('Kaza hasaby')), palette.card);
+    expect(cardColor(t, find.text('Kaza\nhasaby')), palette.card);
 
     await visit('tab-settings');
     expect(cardColor(t, find.text('Garaňky görnüş')), palette.card);

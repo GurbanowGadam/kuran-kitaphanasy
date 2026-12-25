@@ -37,7 +37,7 @@ Tek ayar düğmesi: Ýerleşýän ýeri · Bildirişler. Bkz. `docs/NAMAZ_WAGTLA
 
 Kitapların altında **Gurallar**: **Kaza hasaby** (altı vakit ve kullanıcının eklediği kaza
 türleri; yukarı ok = kaçırılan, aşağı ok = kaza edilen, satıra dokununca sayı yazılır; yazılı geçmiş),
-**Imsakiýe** (seçili yerin aylık vakit tablosu, bu yıl ve gelecek yıl) ve **Dini günler**
+**Namaz senenamasy** (2026-12-25'e kadar "Imsakiýe"; seçili yerin aylık vakit tablosu, bu yıl ve gelecek yıl) ve **Dini günler**
 (mübarek geceler ve bayramlar, Ümmü'l-Kura). Hepsi yalnız cihazda. Dördüncü kutu **Tesbih**
 sekmesine kısayoldur.
 
