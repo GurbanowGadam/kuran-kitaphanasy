@@ -128,13 +128,13 @@ class _ReligiousDaysPageState extends State<ReligiousDaysPage> {
                     Text(
                       '$year',
                       key: const Key('religious-year'),
-                      style: context.text.titleLarge,
+                      style: context.text.titleMedium,
                     ),
                     Text(
                       hijriFirst == hijriLast
                           ? 'Hijri $hijriFirst'
                           : 'Hijri $hijriFirst – $hijriLast',
-                      style: context.text.bodyMedium?.copyWith(
+                      style: context.text.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
@@ -184,10 +184,10 @@ class _ReligiousDaysPageState extends State<ReligiousDaysPage> {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.only(top: Gap.s + 2),
+                            padding: const EdgeInsets.only(top: Gap.s),
                             child: Container(
-                              width: upcoming ? 14 : 10,
-                              height: upcoming ? 14 : 10,
+                              width: upcoming ? 12 : 8,
+                              height: upcoming ? 12 : 8,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: upcoming
@@ -204,7 +204,7 @@ class _ReligiousDaysPageState extends State<ReligiousDaysPage> {
                     const SizedBox(width: Gap.m),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: Gap.l),
+                        padding: const EdgeInsets.only(bottom: Gap.m),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -221,7 +221,7 @@ class _ReligiousDaysPageState extends State<ReligiousDaysPage> {
                                 Flexible(
                                   child: Text(
                                     r.name,
-                                    style: context.text.titleMedium?.copyWith(
+                                    style: context.text.titleSmall?.copyWith(
                                       color: past ? dim : null,
                                       fontWeight: upcoming
                                           ? FontWeight.w700
@@ -231,16 +231,16 @@ class _ReligiousDaysPageState extends State<ReligiousDaysPage> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: Gap.xs),
+                            const SizedBox(height: 2),
                             Text(
                               religiousDateText(r),
-                              style: context.text.bodyMedium?.copyWith(
+                              style: context.text.bodySmall?.copyWith(
                                 color: past ? dim : colors.onSurface,
                               ),
                             ),
                             Text(
                               religiousHijriText(r),
-                              style: context.text.bodyMedium?.copyWith(
+                              style: context.text.bodySmall?.copyWith(
                                 color: past ? dim : colors.onSurfaceVariant,
                               ),
                             ),

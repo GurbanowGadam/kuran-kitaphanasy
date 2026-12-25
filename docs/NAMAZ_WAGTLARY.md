@@ -66,7 +66,8 @@ ikonu) birleşti; açılan panelde iki sekme: **Ýerleşýän ýeri** (`tab-plac
   Türkmenistan'da "Agyz · Ertir · Gün · Öýle · Ikindi · Agşam · Ýassy"; şimdiki vakit açık gri
   kutuda "Häzir" (`prayer-now-marker`), sıradaki yeşil kutuda "Indiki" (`prayer-next-marker`;
   Ýassy'den sonra sıradaki yarının vakti olduğundan işaretlenmez). Altında açıklama
-  (`prayer-legend`): "Agyz: Agyz beklemek · Gün: Gün dogýar". Ekran okuyucu tam adı okur.
+  (`prayer-legend`, sola yaslı — sahip 2026-12-25): "Agyz: Agyz beklemek · Gün: Gün dogýar".
+  Ekran okuyucu tam adı okur.
 - **Ikindi (sahip 2026-12-24):** yalnız iki seçenek, **Asr-y ewwel** ("Kölege 1 esse · Şafygy")
   ve **Asr-y sany** ("Kölege 2 esse · Hanafy"); varsayılan her yöntemde Hanefi. Eski kayıttaki
   `auto` Hanefi okunur. Not: Türkiye'de ikindi bu yüzden Diyanet takviminden ~35–40 dk geç

@@ -175,7 +175,7 @@ class _KazaPageState extends State<KazaPage> {
           'Kaza edeniňizde aşak oka, galdyranyňyzda ýokary oka basyň. '
           'Sany özüňiz ýazmak üçin setire basyň.',
           key: const Key('kaza-help'),
-          style: context.text.bodyMedium?.copyWith(
+          style: context.text.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,
           ),
         ),
@@ -201,23 +201,27 @@ class _KazaPageState extends State<KazaPage> {
             ),
           ),
           child: ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('Kaza taryhy'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (last != null && last.item < kaza.items.length)
-                  Flexible(
-                    child: Text(
-                      '${kaza.items[last.item].label}, '
-                      '${dayKey(last.time) == dayKey(now) ? _clock(last.time) : kazaDayTitle(last.time, now)}',
-                      key: const Key('kaza-history-last'),
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall,
+            leading: const Icon(Icons.history, size: IconSizes.small),
+            title: Text('Kaza taryhy', style: context.text.bodyLarge),
+            // The last entry never takes the whole row on a narrow phone.
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (last != null && last.item < kaza.items.length)
+                    Flexible(
+                      child: Text(
+                        '${kaza.items[last.item].label}, '
+                        '${dayKey(last.time) == dayKey(now) ? _clock(last.time) : kazaDayTitle(last.time, now)}',
+                        key: const Key('kaza-history-last'),
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall,
+                      ),
                     ),
-                  ),
-                const Icon(Icons.chevron_right),
-              ],
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
             ),
           ),
         ),
@@ -250,7 +254,11 @@ class _KazaPageState extends State<KazaPage> {
   );
 }
 
-const _arrow = BoxConstraints.tightFor(width: 44, height: 44);
+// One step smaller than before (owner 2026-12-25: "biraz küçült").
+const _arrow = BoxConstraints.tightFor(width: 40, height: 40);
+final _arrowStyle = IconButton.styleFrom(
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
 
 class _KazaRow extends StatelessWidget {
   const _KazaRow({
@@ -282,6 +290,7 @@ class _KazaRow extends StatelessWidget {
                   ? _prayerIcons[item]
                   : Icons.event_note_outlined,
               color: colors.onSurfaceVariant,
+              size: IconSizes.small,
             ),
             const SizedBox(width: Gap.m),
             Expanded(
@@ -298,7 +307,7 @@ class _KazaRow extends StatelessWidget {
                       ),
                   ],
                 ),
-                style: context.text.titleMedium,
+                style: context.text.titleSmall,
               ),
             ),
             Container(
@@ -315,19 +324,21 @@ class _KazaRow extends StatelessWidget {
                     constraints: _arrow,
                     padding: EdgeInsets.zero,
                     onPressed: onUp,
+                    iconSize: 20,
+                    style: _arrowStyle,
                     icon: const Icon(Icons.arrow_upward),
                   ),
                   // Large counts and large text shrink to fit, never push
                   // the row wider than a narrow phone.
                   SizedBox(
-                    width: 72,
+                    width: 64,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         kazaCount(row.value),
                         key: Key('kaza-value-$item'),
                         textAlign: TextAlign.center,
-                        style: context.text.titleMedium?.copyWith(
+                        style: context.text.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
@@ -341,6 +352,8 @@ class _KazaRow extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     color: colors.primary,
                     onPressed: row.value > 0 ? onDown : null,
+                    iconSize: 20,
+                    style: _arrowStyle,
                     icon: const Icon(Icons.arrow_downward),
                   ),
                 ],

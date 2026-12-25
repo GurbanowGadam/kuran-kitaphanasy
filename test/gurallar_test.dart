@@ -104,6 +104,28 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
+    testWidgets('Kaza and Dini günler use the smaller sizes', (t) async {
+      await pumpApp(t);
+      await openTool(t, 'tool-kaza');
+      final label = t.widget<Text>(
+        find
+            .descendant(
+              of: find.byKey(const Key('kaza-row-0')),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      expect(label.style?.fontSize, 16);
+      expect(t.getSize(find.byKey(const Key('kaza-up-0'))).height, 40);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await openTool(t, 'tool-religious');
+      expect(
+        t.widget<Text>(find.byKey(const Key('religious-year'))).style?.fontSize,
+        18,
+      );
+    });
+
     testWidgets('Tesbih tool is a shortcut to the Tesbih tab', (t) async {
       await pumpApp(t);
       await openTool(t, 'tool-tesbih');

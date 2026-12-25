@@ -237,6 +237,13 @@ void main() {
     expect(find.text('Häzir'), findsOneWidget);
     expect(find.text('Indiki'), findsOneWidget);
     expect(find.text('Agyz: Agyz beklemek · Gün: Gün dogýar'), findsOneWidget);
+    // The legend starts at the left edge with the times, not centred.
+    expect(
+      t.getTopLeft(find.byKey(const Key('prayer-legend'))).dx,
+      lessThan(
+        t.getTopLeft(find.byKey(const Key('prayer-time-imsak'))).dx + 16,
+      ),
+    );
 
     await t.tap(find.byKey(const Key('prayer-pick-province')));
     await t.pumpAndSettle();

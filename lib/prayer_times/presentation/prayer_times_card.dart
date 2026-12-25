@@ -409,12 +409,16 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
-          child: Text(
-            prayerLegend(place),
-            key: const Key('prayer-legend'),
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
+          // Left-aligned (owner 2026-12-25).
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              prayerLegend(place),
+              key: const Key('prayer-legend'),
+              textAlign: TextAlign.start,
+              style: text.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ),
         ),
