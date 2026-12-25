@@ -35,14 +35,32 @@ class WorldCity {
 /// Lower-case with Türkmen, Turkish and common Latin accents folded to
 /// ASCII, so "asgabat" finds "Aşgabat" and "koln" finds "Köln".
 String foldPlaceName(String text) {
+  final lower = text.replaceAll('İ', 'i').toLowerCase();
+  // Most names are plain ASCII once lower-cased: nothing left to fold.
+  var ascii = true;
+  for (var i = 0; i < lower.length; i++) {
+    if (lower.codeUnitAt(i) >= 0x80) {
+      ascii = false;
+      break;
+    }
+  }
+  if (ascii) return lower;
   final out = StringBuffer();
-  for (final rune in text.replaceAll('İ', 'i').toLowerCase().runes) {
+  for (final rune in lower.runes) {
     if (rune == 0x307) continue; // combining dot above (i̇)
-    final c = String.fromCharCode(rune);
-    out.write(_folds[c] ?? c);
+    final folded = _runeFolds[rune];
+    folded == null ? out.writeCharCode(rune) : out.write(folded);
   }
   return out.toString();
 }
+
+/// [_folds] keyed by code point, so folding needs no String per letter.
+final _runeFolds = {
+  for (final e in _folds.entries) e.key.runes.single: e.value,
+};
+
+/// The fold table, for the equivalence test only.
+const placeNameFoldsForTest = _folds;
 
 const _folds = {
   'ş': 's',
@@ -171,13 +189,16 @@ class WorldCities {
     }
     if (cities.isEmpty) throw bad('empty');
     final used = {for (final c in cities) c.country};
+    final sortKey = {
+      for (final code in used) code: foldPlaceName(countries[code] as String),
+    };
     final listed =
         [for (final code in used) (code: code, name: countries[code] as String)]
           ..sort((a, b) {
             if (a.code == 'TM' || b.code == 'TM') {
               return a.code == 'TM' ? (b.code == 'TM' ? 0 : -1) : 1;
             }
-            return foldPlaceName(a.name).compareTo(foldPlaceName(b.name));
+            return sortKey[a.code]!.compareTo(sortKey[b.code]!);
           });
     return WorldCities._(List.unmodifiable(cities), [
       for (final c in cities)

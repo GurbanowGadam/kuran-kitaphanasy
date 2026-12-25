@@ -236,6 +236,8 @@ class _BookReaderPageState extends State<BookReaderPage> {
                   ? PageView.builder(
                       key: const Key('book-pages'),
                       controller: pageController,
+                      // Neighbouring pages are laid out while idle.
+                      allowImplicitScrolling: true,
                       itemCount: doc.pages.length,
                       onPageChanged: (i) {
                         setState(() => index = i);

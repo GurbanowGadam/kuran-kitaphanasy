@@ -188,6 +188,57 @@ void main() {
     expect(textOf(t, 'prayer-countdown'), countdownText(left));
   });
 
+  testWidgets('countdown turns at the minute; asleep in the background', (
+    t,
+  ) async {
+    var clock = tm(14, 0).add(const Duration(seconds: 30));
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PrayerTimesCard(
+            store: MemoryReaderStore(),
+            load: () async => provinces,
+            loadHijri: () async => hijri,
+            now: () => clock,
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    String left() => countdownText(
+      minutesUntil(
+        turkmenistanNow(clock),
+        prayerDay(ahal, turkmenistanNow(clock)).next.at,
+      ),
+    );
+    Future<void> live(Duration d) async {
+      // Real time: the clock and the timers move together, second by second.
+      for (var i = 0; i < d.inSeconds; i++) {
+        clock = clock.add(const Duration(seconds: 1));
+        await t.pump(const Duration(seconds: 1));
+      }
+    }
+
+    final first = textOf(t, 'prayer-countdown');
+    expect(first, left());
+    // The minute turns 30 s later: shown within a second, not up to 20 s late.
+    await live(const Duration(seconds: 31));
+    expect(textOf(t, 'prayer-countdown'), isNot(first));
+    expect(textOf(t, 'prayer-countdown'), left());
+
+    // Back from the background (the clock moved, no timer ran): current at
+    // once, not at the next tick.
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    clock = clock.add(const Duration(minutes: 5));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    expect(textOf(t, 'prayer-countdown'), left());
+  });
+
   testWidgets('expands to all seven times and remembers province', (t) async {
     final store = await pumpCard(t, now: tm(14, 0));
     await t.tap(find.byKey(const Key('prayer-toggle')));

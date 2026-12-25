@@ -3,6 +3,9 @@
 /// matched ranges index into the stored text unchanged.
 library;
 
+import 'dart:isolate';
+import 'dart:typed_data';
+
 import '../data/reader_data.dart';
 
 /// How a search word must sit in the text.
@@ -166,12 +169,36 @@ const minTermLength = 2;
 /// Lower-cases (one code unit for one, so ranges map back to the source)
 /// and, unless [exact], folds Türkmen letters to their base letter.
 String foldText(String text, {bool exact = false}) {
-  final out = StringBuffer();
-  for (final unit in text.codeUnits) {
-    out.writeCharCode(_fold(unit, exact));
+  // Hot path (the search index folds ~5 million code units): ASCII is
+  // lower-cased inline, every other unit is folded once and remembered.
+  // Same result as folding each unit on its own (text_fold_equivalence_test).
+  final n = text.length;
+  final out = Uint16List(n);
+  final memo = exact ? _exactMemo : _foldMemo;
+  for (var i = 0; i < n; i++) {
+    final u = text.codeUnitAt(i);
+    if (u < 0x80) {
+      out[i] = u >= 0x41 && u <= 0x5a ? u + 0x20 : u;
+    } else {
+      // 0 = not folded yet (no unit at or above 0x80 folds to 0).
+      var f = memo[u];
+      if (f == 0) memo[u] = f = _fold(u, exact);
+      out[i] = f;
+    }
   }
-  return out.toString();
+  return String.fromCharCodes(out);
 }
+
+final _foldMemo = Uint16List(0x10000), _exactMemo = Uint16List(0x10000);
+
+/// Each text folded, then folded exactly: `[f0, e0, f1, e1, …]`.
+List<String> foldTexts(List<String> texts) => [
+  for (final t in texts) ...[foldText(t), foldText(t, exact: true)],
+];
+
+/// [foldTexts] in a background isolate.
+Future<List<String>> foldTextsInBackground(List<String> texts) =>
+    Isolate.run(() => foldTexts(texts), debugName: 'quran-search-index');
 
 int _fold(int unit, bool exact) {
   final c = String.fromCharCode(unit);
@@ -240,23 +267,86 @@ class QuranSearchIndex {
   factory QuranSearchIndex(ReaderData data) {
     final cached = _cache[data];
     if (cached != null) return cached;
+    final raw = _rawEntries(data);
+    return _cache[data] = QuranSearchIndex._(data, [
+      for (final e in raw)
+        _Entry(
+          e.$1,
+          e.$2,
+          e.$3,
+          e.$4,
+          foldText(e.$4),
+          foldText(e.$4, exact: true),
+        ),
+    ]);
+  }
+
+  /// The index if it is built, or can be built at once (small data, as in
+  /// tests); else null, and [load] builds it.
+  static QuranSearchIndex? ready(ReaderData data) {
+    final cached = _cache[data];
+    if (cached != null) return cached;
+    return _textLength(data) < _backgroundFrom ? QuranSearchIndex(data) : null;
+  }
+
+  /// Builds the index with the folding (millions of characters) done in
+  /// [fold], by default a background isolate, so the UI never stalls.
+  static Future<QuranSearchIndex> load(
+    ReaderData data, {
+    Future<List<String>> Function(List<String> texts)? fold,
+  }) async {
+    final cached = ready(data);
+    if (cached != null) return cached;
+    final raw = _rawEntries(data);
+    final folded = await (fold ?? foldTextsInBackground)([
+      for (final e in raw) e.$4,
+    ]);
+    final again = _cache[data];
+    if (again != null) return again;
+    return _cache[data] = QuranSearchIndex._(data, [
+      for (var i = 0; i < raw.length; i++)
+        _Entry(
+          raw[i].$1,
+          raw[i].$2,
+          raw[i].$3,
+          raw[i].$4,
+          folded[2 * i],
+          folded[2 * i + 1],
+        ),
+    ]);
+  }
+
+  static const _backgroundFrom = 200000;
+
+  static int _textLength(ReaderData data) {
+    var n = 0;
+    for (final b in data.translations) {
+      n += b.text.length;
+    }
+    for (final t in data.footnotes.values) {
+      n += t.length;
+    }
+    return n;
+  }
+
+  static List<(SearchHitKind, TranslationBlock, String?, String)> _rawEntries(
+    ReaderData data,
+  ) {
     final blockOfNote = <String, TranslationBlock>{};
     for (final b in data.translations) {
       for (final id in b.footnoteIds) {
         blockOfNote.putIfAbsent(id, () => b);
       }
     }
-    final entries = <_Entry>[];
-    for (final b in data.translations) {
-      entries.add(_Entry(SearchHitKind.meal, b, null, b.text));
-      for (final id in b.footnoteIds) {
+    return [
+      for (final b in data.translations) ...[
+        (SearchHitKind.meal, b, null, b.text),
         // A note shared by several groups is listed once, at its first.
-        if (identical(blockOfNote[id], b)) {
-          entries.add(_Entry(SearchHitKind.note, b, id, data.footnotes[id]!));
-        }
-      }
-    }
-    return _cache[data] = QuranSearchIndex._(data, entries);
+        for (final id in b.footnoteIds)
+          if (identical(blockOfNote[id], b))
+            (SearchHitKind.note, b, id, data.footnotes[id]!),
+      ],
+    ];
   }
 
   static final _cache = Expando<QuranSearchIndex>('quran-search');
@@ -400,9 +490,14 @@ class QuranSearchIndex {
 }
 
 class _Entry {
-  _Entry(this.kind, this.block, this.noteId, this.text)
-    : folded = foldText(text),
-      exact = foldText(text, exact: true);
+  _Entry(
+    this.kind,
+    this.block,
+    this.noteId,
+    this.text,
+    this.folded,
+    this.exact,
+  );
   final SearchHitKind kind;
   final TranslationBlock block;
   final String? noteId;

@@ -63,6 +63,8 @@ ve Oraza kitaby (2019), PDF'ten üretilmiş, çevrimdışı. (Hadis yer tutucusu
   Depolama anahtarı `quran_audio/mp3quran-0.0.1/...` değişmemeli (indirilmiş sesler kaybolur).
 - Testlerde ses sahteleri ve fikstürleri: `test/audio_fakes.dart`
 - Kök `lib/library.dart`, `lib/reader_data.dart`, `lib/surah_opening.dart` yalnız uyumluluk export'ları
+- Performans kararları ve ölçüm yöntemi (profile APK'sı Play kimliğini kullanır, telefona kurma!):
+  docs/PERFORMANS.md
 - `tools/` içerik edinme/doğrulama (Python), `tools/mp3quran/` ses kataloğu hattı,
   `tools/release/` ürün kimliği/ikon/yayın denetimi, `tools/legacy/` ÇALIŞTIRILMAZ
 - `assets/data/` çalışma verisi, `assets/sources/` dondurulmuş kaynak kanıtları + hash'ler

@@ -35,11 +35,15 @@ class SharedPreferencesTesbihStore implements TesbihStore {
   }
 }
 
-/// Loads once, then writes every change in order (latest wins).
+/// Loads once, then writes changes in order (latest wins). States that
+/// arrive while a write is running collapse into one: fast counting makes
+/// one disk write at a time, never a queue, and the last state always lands.
 class TesbihBook {
   TesbihBook(this.store);
   final TesbihStore store;
   Future<void> _writing = Future.value();
+  String? _pending;
+  bool _busy = false;
 
   Future<TesbihState> load() async {
     try {
@@ -51,8 +55,23 @@ class TesbihBook {
   }
 
   void save(TesbihState state) {
-    final text = jsonEncode(state.toJson());
-    _writing = _writing.then((_) => store.save(text)).catchError((Object _) {});
+    _pending = jsonEncode(state.toJson());
+    if (!_busy) _writing = _drain();
+  }
+
+  Future<void> _drain() async {
+    _busy = true;
+    try {
+      while (_pending != null) {
+        final text = _pending!;
+        _pending = null;
+        try {
+          await store.save(text);
+        } catch (_) {}
+      }
+    } finally {
+      _busy = false;
+    }
   }
 
   Future<void> flush() => _writing;

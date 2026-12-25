@@ -47,6 +47,13 @@ Durum: 2026-11-30 (ilk sürüm, sahip test edip tartışacak). Örnek: sahibin g
   kanalın sesi sonradan değişmez), `prayer_alerts_sheet.dart` (arayüz).
 - Saat: Türkmenistan duvar saati − 5 sa = UTC anı; `tz.UTC` ile kurulur (saat dilimi veritabanı
   yüklenmez). İl, namaz kartındaki seçimdir; değişince yeniden planlanır.
+- **Fark planlama (2026-12-25, performans):** eklenti her `zonedSchedule`'da kayıtlı tüm
+  bildirimleri Gson ile okuyup yazıyor (O(n²), Android ana iş parçacığı). Sürecin ilk planı eskisi
+  gibi tam (hepsini iptal + yeniden kur; zorla durdurma alarmları siler ve süreci de bitirir).
+  Aynı süreçte sonraki planlar (ön plana dönüş, ayar) yalnız farkı uygular: her bildirimin
+  `payload`'ı imzasıdır (zaman, metin, kanal, kesin/kesin değil; `alerts/notification_diff.dart`),
+  bekleyenlerle karşılaştırılır; değişmeyene dokunulmaz, yalnız bekleyen ve artık istenmeyen
+  iptal edilir (görüntülenmiş bildirim silinmez). Test: `test/notification_diff_test.dart`.
 - 14 gün × en fazla 14 uyarı + cuma ≈ 200 alarm (Android sınırı 500). Uygulama 14 günden uzun
   açılmazsa uyarılar biter — bilinen sınır (arka plan görevi eklenmedi).
 - Sesler: `tools/sounds/build_notification_sounds.py` (ffmpeg) kaynakları git dışı

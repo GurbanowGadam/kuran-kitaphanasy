@@ -31,7 +31,12 @@ class QuranAudioController extends ChangeNotifier {
   }) : _directory = directory ?? getApplicationSupportDirectory,
        _catalogLoader =
            catalogLoader ??
-           (() => rootBundle.loadString('assets/data/audio_catalog.json')),
+           // 3.6 MB: decoded once into the controller, never kept raw in
+           // the asset cache.
+           (() => rootBundle.loadString(
+             'assets/data/audio_catalog.json',
+             cache: false,
+           )),
        _playerFactory = playerFactory ?? JustAudioPlayback.new,
        _downloader = downloader ?? driveDownload,
        _openingAssetLoader =

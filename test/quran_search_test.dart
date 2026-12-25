@@ -21,6 +21,34 @@ void main() {
     }
   });
 
+  test('the real index is built in the background, same results', () async {
+    // A second copy of the data, so the synchronous index is not reused.
+    final copy = ReaderData.fromDocuments({
+      for (final name in ReaderData.datasets)
+        name: jsonDecode(File('assets/data/$name.json').readAsStringSync()),
+    });
+    expect(QuranSearchIndex.ready(copy), isNull);
+    var folded = 0;
+    final built = await QuranSearchIndex.load(
+      copy,
+      fold: (texts) async {
+        folded = texts.length;
+        return foldTexts(texts);
+      },
+    );
+    expect(folded, greaterThan(5000));
+    expect(identical(QuranSearchIndex.ready(copy), built), isTrue);
+    for (final q in ['namaz', 'sabyr', 'Allah', 'ýagşylyk', '2:255']) {
+      final a = index.search(q), b = built.search(q);
+      expect(b.matches, a.matches, reason: q);
+      expect(
+        [for (final h in b.hits) '${h.block.surah}:${h.block.fromAyah}'],
+        [for (final h in a.hits) '${h.block.surah}:${h.block.fromAyah}'],
+        reason: q,
+      );
+    }
+  });
+
   test('query: words and quoted phrases, repeats dropped', () {
     final q = parseQuery(' Namaz  «sabyr edijiler»,  namaz ');
     expect(q.terms, ['sabyr edijiler', 'namaz']);

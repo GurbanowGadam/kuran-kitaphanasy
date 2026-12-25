@@ -1,9 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/library/presentation/book_cover.dart';
+import 'package:kuran_kitaphanasy/main.dart';
 
 import 'reader_fixture.dart';
 
 void main() {
+  test('the cover is decoded at its shown size, never upscaled', () {
+    expect(coverDecodeWidth(1), 216);
+    expect(coverDecodeWidth(2.625), 567);
+    expect(coverDecodeWidth(4), 848);
+  });
+
+  testWidgets('the cover image asks for the shown size', (t) async {
+    await t.pumpWidget(QuranApp(data: Future.value(fixture())));
+    await t.pumpAndSettle();
+    final image = t.widget<Image>(
+      find.byKey(const Key('mushaf-cover-artwork')),
+    );
+    expect(image.image, isA<ResizeImage>());
+    expect((image.image as ResizeImage).width, coverDecodeWidth(3));
+  });
+
   testWidgets('Home restores mode, physical page and each page scroll', (
     t,
   ) async {

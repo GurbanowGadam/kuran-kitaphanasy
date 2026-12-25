@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuran_kitaphanasy/tesbih/data/tesbih_store.dart';
 import 'package:kuran_kitaphanasy/tesbih/domain/tesbih.dart';
 
 void main() {
@@ -105,4 +109,41 @@ void main() {
     expect(partly.select('elhamdulilla').current.count, 0);
     expect(partly.total, 0);
   });
+
+  test('fast taps: saves coalesce, the last state is always written', () async {
+    final store = _SlowStore();
+    final book = TesbihBook(store);
+    var s = const TesbihState();
+    for (var i = 0; i < 50; i++) {
+      s = s.tap(day1).state;
+      book.save(s);
+    }
+    // One write is running; the 49 states behind it collapse into one.
+    store.release();
+    await Future<void>.delayed(Duration.zero);
+    store.release();
+    await book.flush();
+    expect(store.writes.length, 2);
+    expect(jsonDecode(store.writes.last)['total'], 50);
+  });
+}
+
+class _SlowStore implements TesbihStore {
+  final writes = <String>[];
+  final _gates = <Completer<void>>[];
+  void release() {
+    for (final g in _gates) {
+      if (!g.isCompleted) g.complete();
+    }
+  }
+
+  @override
+  Future<String?> load() async => null;
+  @override
+  Future<void> save(String value) async {
+    final gate = Completer<void>();
+    _gates.add(gate);
+    await gate.future;
+    writes.add(value);
+  }
 }

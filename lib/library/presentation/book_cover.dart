@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../domain/book.dart';
 
+/// Pixel width to decode the cover at: its largest shown width (216 dp)
+/// on this screen, never more than the artwork's own 848 px.
+int coverDecodeWidth(double devicePixelRatio) =>
+    (216 * devicePixelRatio).ceil().clamp(1, 848);
+
 /// Owner-approved artwork, retouched for Türkmen lettering and bundled offline.
 /// This is an application illustration, not an official publisher's book cover.
 class BookCover extends StatelessWidget {
@@ -36,6 +41,12 @@ class BookCover extends StatelessWidget {
               semanticLabel: 'KURANY KERIM — TÜRKMENÇE MANY TERJIMESI',
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
+              // Decoded at the size it is shown (at most 216 dp), not the
+              // full 848×1264 artwork: ~4.3 MB of bitmap down to ~2 MB on a
+              // typical phone, decoded faster on the first screen.
+              cacheWidth: coverDecodeWidth(
+                MediaQuery.devicePixelRatioOf(context),
+              ),
             ),
           ),
         ),

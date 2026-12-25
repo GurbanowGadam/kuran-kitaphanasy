@@ -52,7 +52,9 @@ class QuranSearchSheet extends StatefulWidget {
 
 class _QuranSearchSheetState extends State<QuranSearchSheet> {
   late final field = TextEditingController(text: widget.initialText);
-  late final index = QuranSearchIndex(widget.data);
+
+  /// Null until the index is built (real data: in the background).
+  late QuranSearchIndex? index = QuranSearchIndex.ready(widget.data);
   late QuranSearchOptions options = widget.initialOptions;
   QuranSearchResult result = QuranSearchResult.empty;
   final scroll = ScrollController();
@@ -61,6 +63,15 @@ class _QuranSearchSheetState extends State<QuranSearchSheet> {
   void initState() {
     super.initState();
     _run();
+    if (index == null) {
+      QuranSearchIndex.load(widget.data).then((built) {
+        if (!mounted) return;
+        setState(() {
+          index = built;
+          _run();
+        });
+      });
+    }
   }
 
   @override
@@ -71,6 +82,12 @@ class _QuranSearchSheetState extends State<QuranSearchSheet> {
   }
 
   void _run() {
+    final index = this.index;
+    if (index == null) {
+      // Still building: the typed text is searched as soon as it is ready.
+      widget.onChanged?.call(field.text, options);
+      return;
+    }
     var next = index.search(field.text, options: options);
     // A surah filter where nothing occurs any more is dropped.
     if (options.surah != null &&
@@ -134,7 +151,14 @@ class _QuranSearchSheetState extends State<QuranSearchSheet> {
             ),
           ),
           _filters(context),
-          const Divider(height: 1),
+          // The first opening builds the index in the background.
+          if (index == null)
+            const LinearProgressIndicator(
+              key: Key('quran-search-preparing'),
+              minHeight: 1,
+            )
+          else
+            const Divider(height: 1),
           Expanded(child: _results(context, colors, keyboard)),
         ],
       ),

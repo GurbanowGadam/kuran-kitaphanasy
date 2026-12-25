@@ -12,9 +12,15 @@ import 'device_location.dart';
 
 const worldCitiesAsset = 'assets/namaz_wagtlary/cities.json';
 
-Future<WorldCities> loadBundledWorldCities() async => WorldCities.parse(
-  jsonDecode(await rootBundle.loadString(worldCitiesAsset)),
+/// 1.7 MB of cities: decoded and indexed in a background isolate (on the
+/// UI isolate it stalled the first frames when the place is "Häzirki ýerim").
+Future<WorldCities> loadBundledWorldCities() async => compute(
+  parseWorldCities,
+  await rootBundle.loadString(worldCitiesAsset, cache: false),
+  debugLabel: 'world-cities',
 );
+
+WorldCities parseWorldCities(String raw) => WorldCities.parse(jsonDecode(raw));
 
 /// Türkmen message for a failed "Häzirki ýerim".
 String locationFailureText(LocationFailure f) => switch (f) {

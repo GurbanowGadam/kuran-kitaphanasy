@@ -956,6 +956,10 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
                                   : PageView.builder(
                                       key: const Key('quran-pages'),
                                       controller: pages,
+                                      // Lays out the neighbouring pages while
+                                      // idle, so a swipe never waits for a
+                                      // whole Arabic + meal page.
+                                      allowImplicitScrolling: true,
                                       // Türkmen-only follows ordinary LTR books;
                                       // Arabic-containing modes retain RTL paging.
                                       reverse: mode != 'translation',

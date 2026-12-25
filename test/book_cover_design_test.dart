@@ -24,7 +24,9 @@ void main() {
       );
       expect(imageFinder, findsOneWidget);
       final image = t.widget<Image>(imageFinder);
-      expect((image.image as AssetImage).assetName, coverAsset);
+      // Decoded at its shown size (ResizeImage), still the same artwork.
+      final provider = image.image as ResizeImage;
+      expect((provider.imageProvider as AssetImage).assetName, coverAsset);
       expect(image.fit, BoxFit.contain);
       expect(image.semanticLabel, 'KURANY KERIM — TÜRKMENÇE MANY TERJIMESI');
       expect(

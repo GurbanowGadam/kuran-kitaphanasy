@@ -4,6 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'reader_fixture.dart';
 
 void main() {
+  testWidgets('the next page is laid out before the swipe starts', (t) async {
+    await openReader(t);
+    final view = t.widget<PageView>(find.byKey(const Key('quran-pages')));
+    expect(view.allowImplicitScrolling, isTrue);
+    // Page 1 is shown; page 2 already exists off-screen.
+    expect(find.byKey(const Key('reading-surface-1')), findsOneWidget);
+    expect(
+      find.byKey(const Key('reading-surface-2'), skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('reading-surface-2')), findsNothing);
+  });
+
   testWidgets(
     'Physical pages swipe right to advance; vertical scrolling stays on page and bounds hold',
     (t) async {

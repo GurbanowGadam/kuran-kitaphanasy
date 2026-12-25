@@ -36,7 +36,11 @@ arama detaylı olsun"). Yalnız Türkmençe meal ve düşündirişler aranır; A
 - Paylaşılan bir not, ilk meal grubunda bir kez listelenir.
 - Arayüz: `lib/reader/presentation/quran_search_sheet.dart`; okuyucu bağlantısı
   `reader_search.dart` (`part`). Gezinti yer imi atlamasını (`jumpToBookmark`) kullanır.
-- Ölçüm (masaüstü, JIT): dizin ~80 ms, arama 5–12 ms.
+- Ölçüm (masaüstü, JIT): dizin ~80 ms, arama 5–12 ms. (TARİHSEL.) 2026-12-25: `foldText` hızlandı
+  (ASCII satır içi, diğer harfler bir kez katlanıp tabloda), dizin ~45 ms; gerçek veride katlama
+  arka plan isolate'inde (`QuranSearchIndex.load`, panel ilk açılışta ince ilerleme çubuğu
+  `quran-search-preparing`). Küçük veri (testler) eşzamanlı (`ready`). Eşdeğerlik:
+  `test/text_fold_equivalence_test.dart`. Bkz. docs/PERFORMANS.md
 - Testler: `test/quran_search_test.dart` (gerçek veri: `namaz` sözün başı 93, doly söz 33 meal grubu),
   `test/quran_search_reader_test.dart` (akış, not, 2:7, süre adı, Arapça kip, 320 px + büyük yazı).
 

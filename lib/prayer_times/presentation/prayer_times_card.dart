@@ -16,14 +16,34 @@ import 'prayer_settings_sheet.dart';
 const prayerTimetableAsset = 'assets/namaz_wagtlary/wagtlar.json';
 const hijriCalendarAsset = 'assets/namaz_wagtlary/hijri_umalqura.json';
 
-Future<List<PrayerProvince>> loadBundledPrayerTimetable() async =>
-    parsePrayerTimetable(
-      jsonDecode(await rootBundle.loadString(prayerTimetableAsset)),
+/// Parsed once and shared by the card, the alerts, Namaz senenamasy and Dini
+/// günler (each used to decode the file again). The raw text is not kept in
+/// the asset cache; a failed read is retried on the next call.
+Future<List<PrayerProvince>> loadBundledPrayerTimetable() =>
+    _timetable ??= _once(
+      () async => parsePrayerTimetable(
+        jsonDecode(
+          await rootBundle.loadString(prayerTimetableAsset, cache: false),
+        ),
+      ),
+      () => _timetable = null,
     );
 
-Future<HijriCalendar> loadBundledHijriCalendar() async => parseHijriCalendar(
-  jsonDecode(await rootBundle.loadString(hijriCalendarAsset)),
+Future<HijriCalendar> loadBundledHijriCalendar() => _hijri ??= _once(
+  () async => parseHijriCalendar(
+    jsonDecode(await rootBundle.loadString(hijriCalendarAsset, cache: false)),
+  ),
+  () => _hijri = null,
 );
+
+Future<List<PrayerProvince>>? _timetable;
+Future<HijriCalendar>? _hijri;
+
+Future<T> _once<T>(Future<T> Function() load, void Function() forget) =>
+    load().catchError((Object e) {
+      forget();
+      throw e;
+    });
 
 /// Collapsible "next prayer time" card shown at the top of Kitaphana.
 class PrayerTimesCard extends StatefulWidget {
@@ -56,7 +76,8 @@ class PrayerTimesCard extends StatefulWidget {
   State<PrayerTimesCard> createState() => _PrayerTimesCardState();
 }
 
-class _PrayerTimesCardState extends State<PrayerTimesCard> {
+class _PrayerTimesCardState extends State<PrayerTimesCard>
+    with WidgetsBindingObserver {
   List<PrayerProvince>? provinces;
   HijriCalendar? hijri;
   bool failed = false;
@@ -69,15 +90,43 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
     super.initState();
     unawaited(location.load());
     unawaited(_load());
-    // Minute resolution is enough; a short period keeps the countdown honest
-    // after the app returns from the background.
-    ticker = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (mounted && provinces != null) setState(() {});
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _tick();
+  }
+
+  /// One wake-up per minute, just after the minute turns (the countdown has
+  /// minute resolution), and none while the app is in the background.
+  void _tick() {
+    ticker?.cancel();
+    final now = widget.now();
+    ticker = Timer(
+      Duration(
+        milliseconds: 60000 - (now.second * 1000 + now.millisecond) + 50,
+      ),
+      () {
+        if (!mounted) return;
+        if (provinces != null) setState(() {});
+        _tick();
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Current at once on return, then on the minute again.
+      if (provinces != null) setState(() {});
+      _tick();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      ticker?.cancel();
+      ticker = null;
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     ticker?.cancel();
     if (widget.location == null) location.dispose();
     super.dispose();

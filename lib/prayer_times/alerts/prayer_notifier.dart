@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notification_diff.dart';
 import 'prayer_alerts.dart';
 
 /// The platform side of prayer alerts. Tests use a fake.
@@ -52,6 +53,12 @@ class NoopPrayerNotifier implements PrayerNotifier {
 class LocalPrayerNotifier implements PrayerNotifier {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// Whether this process already made one full pass. Only then are the
+  /// pending payloads trusted: a force stop clears Android's alarms but not
+  /// the plugin's list, and it also ends the process, so every cold start
+  /// schedules everything again.
+  bool _fullPassDone = false;
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -174,8 +181,9 @@ class LocalPrayerNotifier implements PrayerNotifier {
   }) async {
     await init();
     if (!_ready) return;
-    await _plugin.cancelAllPendingNotifications();
     // Remove the pinned line on screen; a fresh one follows when enabled.
+    // (Before reading the pending list: cancelling an id also cancels a
+    // pending alarm with that id.)
     for (final n in await _plugin.getActiveNotifications()) {
       if (n.channelId == pinnedChannel.id && n.id != null) {
         await _plugin.cancel(id: n.id!);
@@ -184,6 +192,31 @@ class LocalPrayerNotifier implements PrayerNotifier {
     final mode = exact
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
+    final wanted = <int, String>{
+      for (final line in pinned)
+        if (line.start != null) line.id: pinnedSignature(line, exact: exact),
+      for (final a in alerts)
+        a.id: alertSignature(a, channelId: channel(a.sound).id, exact: exact),
+    };
+    final Set<int> toSchedule;
+    if (_fullPassDone) {
+      // Same process: change only what differs (usually nothing, or the
+      // alerts at the end of the 14-day window).
+      final diff = notificationDiff(
+        pending: {
+          for (final p in await _plugin.pendingNotificationRequests())
+            p.id: p.payload,
+        },
+        wanted: wanted,
+      );
+      for (final id in diff.cancel) {
+        await _plugin.cancel(id: id);
+      }
+      toSchedule = diff.schedule;
+    } else {
+      await _plugin.cancelAllPendingNotifications();
+      toSchedule = wanted.keys.toSet();
+    }
     for (final line in pinned) {
       final start = line.start;
       if (start == null) {
@@ -193,7 +226,7 @@ class LocalPrayerNotifier implements PrayerNotifier {
           body: line.body,
           notificationDetails: pinnedDetails(line, DateTime.now().toUtc()),
         );
-      } else {
+      } else if (toSchedule.contains(line.id)) {
         await _plugin.zonedSchedule(
           id: line.id,
           scheduledDate: tz.TZDateTime.from(start, tz.UTC),
@@ -201,10 +234,12 @@ class LocalPrayerNotifier implements PrayerNotifier {
           body: line.body,
           androidScheduleMode: mode,
           notificationDetails: pinnedDetails(line, start),
+          payload: wanted[line.id],
         );
       }
     }
     for (final a in alerts) {
+      if (!toSchedule.contains(a.id)) continue;
       final c = channel(a.sound);
       await _plugin.zonedSchedule(
         id: a.id,
@@ -212,6 +247,7 @@ class LocalPrayerNotifier implements PrayerNotifier {
         title: a.title,
         body: a.body,
         androidScheduleMode: mode,
+        payload: wanted[a.id],
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             c.id,
@@ -229,5 +265,6 @@ class LocalPrayerNotifier implements PrayerNotifier {
         ),
       );
     }
+    _fullPassDone = true;
   }
 }
