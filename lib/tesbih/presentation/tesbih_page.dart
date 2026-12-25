@@ -210,7 +210,7 @@ class _TargetPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.palette.accent;
+    final accent = context.colors.primary;
     return AppCard(
       key: const Key('tesbih-target'),
       child: Padding(
@@ -341,7 +341,7 @@ class _HapticsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.palette.accent;
+    final accent = context.colors.primary;
     return AppCard(
       inkKey: const Key('tesbih-haptics-row'),
       onTap: () => onChanged(!on),
@@ -421,14 +421,14 @@ class _Bead extends StatelessWidget {
           painter: _BeadRingPainter(
             lit: lit,
             count: beads,
-            on: palette.accent,
+            on: colors.primary,
             off: palette.cardBorder,
           ),
           child: Padding(
             padding: EdgeInsets.all(ring + Gap.s),
             child: Material(
               color: Color.alphaBlend(
-                palette.accent.withValues(alpha: flash ? .22 : .12),
+                colors.primary.withValues(alpha: flash ? .22 : .12),
                 palette.card,
               ),
               shape: const CircleBorder(),
@@ -463,7 +463,7 @@ class _Bead extends StatelessWidget {
                       Text(
                         '+1',
                         style: context.text.titleSmall?.copyWith(
-                          color: palette.accent,
+                          color: colors.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
