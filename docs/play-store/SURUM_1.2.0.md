@@ -69,10 +69,23 @@ eski inceleme iptal olur, yenisi baştan başlar. Önerilen: 4 yayına girdikten
 
 ## 7. Ekran görüntüleri
 
-BEKLİYOR: yeni 01…08 görüntüleri telefonda ayrı, boş bir kopyayla (`.shots` kimliği, sahibin
-verisi etkilenmez) çekilecek; telefon 2026-12-25'te bağlantıyı kopardı. Gelene kadar eski
-görüntülerden yalnız güncel kalanlar kullanılabilir: 02 (okuma), 03 (arama), 04 (bildirimler),
-08 (Namaz kitaby). 01, 05, 06, 07 eskidir.
+`assets/screenshots/01…08-*.png` (1080×2125), 2026-12-25'te Galaxy A15'te çekildi. Sahibin
+verisine dokunulmadı: ayrı, boş bir debug kopyası (`tm.kuran.kitaphanasy.shots`, geçici
+gradle eki) kuruldu, örnek kaza sayıları ve tesbih sayısı girildi, konum izni verilmedi (Ahal
+welaýaty), sonra kopya kaldırıldı. Durum/gezinme çubukları kırpıldı (2:1 sınırına uyar).
+Console'da eski 8 görüntüyü silin, bunları sırayla yükleyin:
+
+1. `01-kitaphana-namaz-wagtlary` — Kitaphana, açık namaz kartı (Häzir/Indiki)
+2. `02-arapca-turkmence` — Fatyha, Arapça + Türkmençe
+3. `03-gozleg` — "sabyr" araması
+4. `04-yerlesyan-yeri` — yer seçimi (Häzirki ýerim, ülke, welaýatlar)
+5. `05-wagt-bildirisleri` — vakit bildirimleri
+6. `06-gurallar` — Kurany Kerim, Namaz we oraza rafı, Gurallar
+7. `07-kaza-hasaby` — örnek sayılarla Kaza hasaby
+8. `08-tesbih` — Tesbih (21/33, Aýlaw 1)
+
+TARİHSEL: 1.1.0+4'ün 04-wagt-bildirisleri (eski düzen), 05-hasaplar, 06-kaza-namazlary,
+07-tesbih, 08-namaz-kitaby görüntüleri git geçmişinde.
 
 ## Kullanıcı verisi ve güncelleme
 

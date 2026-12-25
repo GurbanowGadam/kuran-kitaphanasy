@@ -111,7 +111,7 @@ Crashlytics), hesap veya başka bir SDK eklenirse beyan güncellenmelidir.
 | Uygulama adı, kısa ve tam açıklama | `STORE_LISTING_TK.md` (Türkmençe) veya `STORE_LISTING_TR.md` (Türkçe) |
 | Uygulama simgesi 512×512 | `docs/play-store/assets/play-icon-512.png` |
 | Öne çıkan görsel 1024×500 | `docs/play-store/assets/feature-graphic-1024x500.png` |
-| Telefon ekran görüntüleri | `docs/play-store/assets/screenshots/01…08-*.png` (1080×2125; 1.1.0+4 için 2026-12-06'da yeniden çekildi — 1.0.0+3'ün 7 görüntüsü git geçmişinde; Galaxy A15, durum/gezinme çubukları kırpıldı → 2:1 sınırına uyar). Sırayla yükleyin. |
+| Telefon ekran görüntüleri | `docs/play-store/assets/screenshots/01…08-*.png` (1080×2125; 1.2.0+5 için 2026-12-25'te yeniden çekildi, liste `SURUM_1.2.0.md` §7; 1.1.0+4 için 2026-12-06'da çekilmişti — 1.0.0+3'ün 7 görüntüsü git geçmişinde; Galaxy A15, durum/gezinme çubukları kırpıldı → 2:1 sınırına uyar). Sırayla yükleyin. |
 | Kategori | **Kitaplar ve Referans** (Books & Reference) |
 | E-posta | `kurankitaphanasy@gmail.com` |
 | Web sitesi (isteğe bağlı) | `https://gurbanowgadam.github.io/kuran-kitaphanasy/` |
